@@ -55,5 +55,7 @@
 <div id="toast" aria-live="polite"></div>
 <div id="nogl" hidden><div class="panel"><h2>Your lantern needs WebGL</h2><p>This browser can't show 3D right now. Try updating it or enabling hardware acceleration.</p></div></div>
 <script type="module" src="game.js"></script>
+<style>#title>*{zoom:var(--tz,1)}</style>
+<script>/* fit the title screen to short viewports (portal frames, landscape phones) */(function(){var t,k='';function fit(){t=t||document.getElementById('title');if(!t||!t.getClientRects().length)return;var key=innerWidth+'x'+innerHeight;if(key!==k){k=key;t.style.setProperty('--tz','1');return}var z=parseFloat(t.style.getPropertyValue('--tz'))||1,sh=t.scrollHeight,ch=t.clientHeight;if(sh>ch+2&&z>.5)t.style.setProperty('--tz',Math.max(.5,z*ch/sh*.97).toFixed(3))}setInterval(fit,250)})();</script>
 </body>
 </html>

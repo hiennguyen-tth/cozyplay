@@ -208,3 +208,6 @@ kbd{background:#efe7ff;border-radius:6px;padding:1px 6px;font-family:inherit;fon
   .mcard{top:calc(62px + env(safe-area-inset-top))}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+
+/* short viewports (portal frames, landscape phones): keep the logo in the flow and size it by height */
+@media (max-height:600px){#title .logo{position:relative;top:auto;margin-bottom:2px}.logo .w1{font-size:clamp(28px,9vh,92px)}.logo .w2{font-size:clamp(34px,11vh,112px)}#title{justify-content:center;padding-bottom:calc(12px + env(safe-area-inset-bottom))}}

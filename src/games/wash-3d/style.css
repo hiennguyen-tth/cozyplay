@@ -134,3 +134,6 @@ button:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #7c5cff}
 @media (max-width:420px){.rot .rl{display:none}.tool{width:56px;height:56px}.prog{margin-top:8px}}
 @media (max-height:500px){.logo .l2{font-size:56px}#title{padding-top:12px}.sheet{bottom:6px;padding:10px 14px}.stars{font-size:28px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+
+/* short viewports (portal frames, landscape phones): size the logo by height so it never clips */
+@media (max-height:600px){.logo .l1{font-size:clamp(14px,5vh,34px)}.logo .l2{font-size:clamp(36px,13vh,112px)}}

@@ -71,5 +71,7 @@
 <div id="fx" aria-live="polite"></div>
 <div id="nogl" class="scr hidden"><div class="card"><h2>Oh no — no 3D here</h2><p>Satisfying Wash 3D needs WebGL 2. Try updating your browser or turning on hardware acceleration.</p></div></div>
 <script type="module" src="game.js"></script>
+<style>#title>*{zoom:var(--tz,1)}</style>
+<script>/* fit the title screen to short viewports (portal frames, landscape phones) */(function(){var t,k='';function fit(){t=t||document.getElementById('title');if(!t||!t.getClientRects().length)return;var key=innerWidth+'x'+innerHeight;if(key!==k){k=key;t.style.setProperty('--tz','1');return}var z=parseFloat(t.style.getPropertyValue('--tz'))||1,sh=t.scrollHeight,ch=t.clientHeight;if(sh>ch+2&&z>.5)t.style.setProperty('--tz',Math.max(.5,z*ch/sh*.97).toFixed(3))}setInterval(fit,250)})();</script>
 </body>
 </html>

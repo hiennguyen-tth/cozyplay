@@ -89,8 +89,8 @@ def build(target, slug):
             s = s.replace("const BASE = '/api/pp';", f"const ORIGIN = '{ORIGIN}';\nconst BASE = ORIGIN + '/api/pp';")
             s = s.replace("? u : null);", "? (u[0] === '/' ? ORIGIN + u : u) : null);", 1)
             assert "ORIGIN + u" in s
-        if target == "jam":
-            s = s.replace("▶ Watch ad: ", "🎁 Bonus: ").replace("Watch ad: ", "Bonus: ")
+        # no ads in jam builds nor in CrazyGames Basic Launch: label bonuses honestly
+        s = s.replace("▶ Watch ad: ", "🎁 Bonus: ").replace("Watch ad: ", "Bonus: ")
         if f.name == "index.html" and f.parent == out:
             s = re.sub(r'"three":"[^"]+"', '"three":"./vendor/three/build/three.module.js"', s)
             s = re.sub(r'"three/addons/":"[^"]+"', '"three/addons/":"./vendor/three/examples/jsm/"', s)

@@ -139,3 +139,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 }
 @media (max-height:500px){.logo{font-size:56px;padding-top:8px}.tbtns{flex-direction:row;width:auto}.btn.big{width:auto}.priv{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+
+/* short viewports (portal frames, landscape phones): size the logo by height so it never clips */
+@media (max-height:600px){.logo{font-size:clamp(36px,12vh,118px);padding-top:calc(38px + var(--st))}.tbtns .btn{white-space:nowrap}}
