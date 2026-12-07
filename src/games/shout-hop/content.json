@@ -1,0 +1,56 @@
+{
+  "title": "Shout Hop – Voice-Controlled Jumping Game | Play Free Online",
+  "description": "Shout to jump, hum to walk! Guide Pip the fluffy chick across 36 floating-island levels with your voice — or play in tap mode. Free, no download.",
+  "name": "Shout Hop",
+  "tagline": "The louder you shout, the higher you hop!",
+  "genre": "Voice-controlled platformer",
+  "how_to_play": [
+    "Tap \"Play with voice\" and allow the microphone, or choose tap mode if you prefer silence.",
+    "Do the quick mic check: stay quiet, say \"ahh\" softly, then shout — the game learns your voice range.",
+    "Hum or talk softly to make Pip walk forward.",
+    "Shout to jump: a short yelp is a small hop, a big shout launches Pip high into the sky.",
+    "In tap mode, hold WALK to move, hold JUMP to charge and release to leap (keyboard: arrow right and Space).",
+    "Collect coins and the three golden feathers, touch flags to save your spot, and land in the nest to finish."
+  ],
+  "tips": [
+    "Keep a steady low hum while walking so Pip doesn't stop at the edge of a platform.",
+    "You can make a jump higher by getting louder right after takeoff.",
+    "Wait for moving platforms to swing close before you jump — standing still is safe.",
+    "Bouncy mushrooms launch you very high; use them to reach the tall islands.",
+    "Golden feathers float above platforms and usually need a medium hop, not a full shout.",
+    "Recalibrate the mic in settings if you move to a louder or quieter room.",
+    "Beat the par time for an extra star — every level shows it on the end card."
+  ],
+  "features": [
+    "Play with your voice: walk by humming, jump by shouting, with live volume meter",
+    "36 levels across three cozy 3D worlds plus a new Daily Challenge every day",
+    "Full tap and keyboard controls, so it is playable anywhere",
+    "Moving platforms, bouncy mushrooms, checkpoints and three stars per level",
+    "Hat shop with nine silly hats, rank badges, streaks and global leaderboards",
+    "Private by design: the microphone is only measured for loudness on your device"
+  ],
+  "about": "Shout Hop is a cheerful 3D side-scroller where your voice is the controller. Pip, a round little chick with a megaphone for a beak, walks forward when you hum and jumps when you shout — and the louder you are, the higher Pip flies. Floating islands drift over a sparkling sea, cotton-candy clouds and a golden sunset lagoon, with moving platforms, springy mushrooms and plenty of coins to grab along the way. Levels start gentle and slowly ask for bigger shouts, better timing and braver leaps over the water.\n\nIt is perfect for a laugh with friends or a silly moment on stream: every level ends with a shareable card showing your loudest shout and your highest hop. Prefer to stay quiet? Tap mode lets you hold to walk and charge your jumps with a finger or the keyboard. The microphone is only analysed for loudness on your own device; nothing is recorded or uploaded. Earn stars, unlock hats, climb the ranks and try the daily course to see how you compare.",
+  "faq": [
+    [
+      "Does Shout Hop record my voice?",
+      "No. The game only measures how loud the sound is, live on your device. Nothing is recorded, saved or sent anywhere."
+    ],
+    [
+      "Can I play without a microphone?",
+      "Yes. Choose tap mode: hold WALK to move and hold then release JUMP to leap. On a computer use the right arrow and Space."
+    ],
+    [
+      "Why does Pip jump when I don't want it to?",
+      "Background noise can be loud enough to count as a shout. Open settings and recalibrate the mic in your current room."
+    ],
+    [
+      "How do I earn three stars?",
+      "Finish the level, beat the par time and collect all three golden feathers."
+    ],
+    [
+      "What is the Daily Challenge?",
+      "A new course every day that is the same for everyone, with its own leaderboard."
+    ]
+  ],
+  "accent": "#ff5d8f"
+}

@@ -1,0 +1,55 @@
+{
+  "title": "Camo Critter – Hide & Seek Camouflage Game, Play Free Online",
+  "description": "Paint your squishy critter to match cosy dollhouse rooms, then hold still while a flashlight robot searches. 32 levels plus a daily challenge.",
+  "name": "Camo Critter",
+  "tagline": "Paint yourself. Blend in. Don't get spotted!",
+  "genre": "Puzzle / Hide and Seek",
+  "how_to_play": [
+    "Tap any surface in the room (floor, rug, sofa, shelf, even a wall) to hop your critter onto it.",
+    "Tap the dropper, then a surface, to copy its exact colour and pattern. Or pick a paint from the palette.",
+    "Choose a pose: Flat for flat things, Ball for round things like cushions, Tall next to books and bottles.",
+    "Watch the Camo meter. Stay away from edges, where your outline gives you away.",
+    "Press Ready before the timer runs out. The seeker robot then sweeps the room with its flashlight.",
+    "Survive the search to earn up to three stars, based on how well you blended in."
+  ],
+  "tips": [
+    "Copying the spot you are sitting on is the fastest way to a high Camo score.",
+    "Big flat areas like rugs and tabletops are safer than small objects, because none of your outline hangs over an edge.",
+    "Furniture blocks the flashlight. Hiding behind a sofa or under a table can save a weak disguise.",
+    "Lantern drones look down from above, so the tops of tall furniture are not always safe in later levels.",
+    "Patterned surfaces are harder to match perfectly. Plain spots are easier for quick hides.",
+    "Collect stars to unlock new critters, and come back every day for the Daily Challenge to grow your streak."
+  ],
+  "features": [
+    "32 handcrafted-feeling procedural dollhouse rooms across seven cosy themes",
+    "Real colour science: camouflage is scored with perceptual colour difference and pattern matching",
+    "Tense seek phase with flashlight cones, line-of-sight checks, heartbeats and slow-motion near misses",
+    "Daily Challenge with global leaderboards, streaks and Bronze to Diamond ranks",
+    "Seven unlockable critter skins, from bunny ears to a tiny golden crown",
+    "Plays instantly in the browser on phone, tablet and desktop"
+  ],
+  "about": "Camo Critter is a cosy take on hide-and-seek. You are a small, squishy critter in a miniature dollhouse room, and a curious robot with a flashlight is about to come looking. You have a few seconds to find a spot, copy the colour and pattern of the surface under you, and squash into the right shape before the search begins.\n\nEach room is a little diorama full of striped wallpaper, checkered tablecloths, wooden floors and shelves of colourful books. That makes every surface a possible hiding place and a small puzzle: a pale bedsheet, a mint fridge door or a striped beach towel might be the perfect disguise, if you can find a spot where your outline doesn't stick out. Early levels are relaxed, with one slow seeker. Later rooms add more seekers, floating lantern drones, busier patterns and less time. Earn stars, unlock new critters, and test your eye in the Daily Challenge, where everyone hides in the same room. Short rounds, gentle music and plenty of suspense make it a perfect quick break, and there's always one more room to try.",
+  "faq": [
+    [
+      "Is Camo Critter free?",
+      "Yes. It is completely free and runs in your browser with no download or sign-up. Optional ads can give small bonuses, but you never need them to finish a level."
+    ],
+    [
+      "How is my Camo score calculated?",
+      "The game compares your critter's colour and pattern with the surfaces under and around it, using a perceptual colour model. Poses that suit the surface and spots away from edges score higher."
+    ],
+    [
+      "What is the Daily Challenge?",
+      "Each day everyone gets the same seeded room. Your score goes on a global leaderboard, and playing on consecutive days builds your streak."
+    ],
+    [
+      "Does it work on phones?",
+      "Yes. It is designed for touch screens in portrait mode and also plays with a mouse and keyboard on desktop."
+    ],
+    [
+      "How do I unlock new critters?",
+      "Earn stars by staying hidden. Each critter unlocks at a total star count shown in the Critters menu."
+    ]
+  ],
+  "accent": "#3fbf7f"
+}

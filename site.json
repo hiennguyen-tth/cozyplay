@@ -1,0 +1,16 @@
+{
+  "base_url": "https://cozyplay.pages.dev",
+  "site_name": "CozyPlay",
+  "tagline": "Free cozy 3D games you can play instantly in your browser \u2014 no download, no sign-up.",
+  "contact_email": "nguyenvanhien200895@gmail.com",
+  "adsense_client": "ca-pub-2330743593269954",
+  "games": [
+    "postcard-planet",
+    "camo-critter",
+    "shout-hop",
+    "wash-3d",
+    "snow-globe",
+    "cat-cafe",
+    "lanternfall"
+  ]
+}

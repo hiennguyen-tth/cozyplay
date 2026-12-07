@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Snow Globe Village — CozyPlay</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="app">
+<canvas id="c" aria-label="Snow globe village 3D scene"></canvas>
+<canvas id="cf" aria-hidden="true"></canvas>
+<div id="fly" aria-hidden="true"></div>
+<div id="ui" class="off">
+<div id="top">
+<div class="pill" id="pCheer" title="Cheer"><i data-i="star" class="gold"></i><b id="cheer">0</b></div>
+<div class="pill" id="pLvl" title="Village level"><span id="lv">1</span><div class="bar"><i id="xpb"></i></div></div>
+<div class="pill dbl" id="pDbl" hidden>2× <b id="dblT">5:00</b></div>
+<div class="sp"></div>
+<button class="rb" id="bNight" aria-label="Toggle night"></button>
+<button class="rb" id="bPhoto" aria-label="Photo mode" data-i="cam"></button>
+<button class="rb" id="bSet" aria-label="Settings" data-i="gear"></button>
+</div>
+<div id="side">
+<button class="rb" id="bAdv" aria-label="Advent calendar" data-i="cal"><span class="dot" hidden></span></button>
+<button class="rb" id="bGoals" aria-label="Goals" data-i="goal"><span class="dot" hidden></span></button>
+<button class="rb gold" id="bCatch" aria-label="Snowflake Catch" data-i="flake"></button>
+<button class="rb" id="bLB" aria-label="Leaderboards" data-i="cup"></button>
+</div>
+<div id="goalCard" role="status"></div>
+<div id="bottom">
+<button id="bCollect" class="chip" hidden><i data-i="star" class="gold"></i>Collect all</button>
+<div class="row">
+<button id="bShake" class="big blue" aria-label="Shake the globe"><i data-i="globe"></i><span>Shake</span><em id="cool"></em></button>
+<button id="bBuild" class="big" aria-label="Build and decorate"><i data-i="build"></i><span>Build</span></button>
+<button id="bDbl" class="big ad" aria-label="Watch ad: double cheer 5 min"><i data-i="play"></i><span>2× Cheer</span></button>
+</div>
+</div>
+<div id="drawer" aria-label="Decorations">
+<div class="dh"><b>Decorate your village</b><button class="rb sm" id="bDrawX" aria-label="Close" data-i="x"></button></div>
+<div id="cards"></div>
+</div>
+<div id="placeBar"><span id="placeTxt">Tap a glowing spot</span><button class="chip" id="bCancel">Cancel</button></div>
+</div>
+<div id="catchHud" class="off">
+<div class="pill"><i data-i="flake" class="gold"></i><b id="cScore">0</b></div>
+<div class="pill dbl" id="cCombo"></div>
+<div class="pill timer"><b id="cTime">30</b>s</div>
+</div>
+<div id="title" class="off">
+<div class="logo"><span>Snow Globe</span><span>Village</span></div>
+<p class="sub">Build a cozy winter town inside a giant snow globe</p>
+<div class="chips" id="tChips"></div>
+<button id="bPlay" class="play">Play</button>
+<div class="trow">
+<button id="bDaily" class="chip"><i data-i="flake" class="gold"></i><span>Daily Challenge <small id="dailyT"></small></span></button>
+<button id="bTLB" class="chip" aria-label="Leaderboards"><i data-i="cup"></i>Leaderboard</button>
+</div>
+</div>
+<div id="load"><div class="gs"></div><p>Shaking up the snow…</p><div class="lbar"><i id="lbar"></i></div></div>
+<div id="modal" class="off" role="dialog" aria-modal="true"><div id="mc"></div></div>
+<div id="photoUI" class="off"><button class="chip" id="bShare2"><i data-i="share"></i>Share</button><button class="chip" id="bPhotoX">Exit photo</button></div>
+<div id="hand" class="off" aria-hidden="true"><i data-i="hand"></i><span id="handTxt"></span></div>
+<div id="toast" role="status" aria-live="polite"></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "title": "Lanternfall Daily – Play Free Online Dungeon Roguelite",
+  "description": "Descend a lantern-lit 3D dungeon in this turn-based roguelite. Same dungeon for everyone each day: one ranked run, unlimited practice. Play free.",
+  "name": "Lanternfall Daily",
+  "tagline": "One dungeon. Everyone gets the same one today. How deep can your lantern go?",
+  "genre": "Roguelite RPG",
+  "how_to_play": [
+    "Pick a class: the sturdy Knight, the sharp-eyed Ranger or the fiery Mage.",
+    "Move one tile per turn by tapping a neighbouring tile, swiping, or using WASD / arrow keys.",
+    "Walk into a monster to attack it. Enemies only act after you do, so plan each step.",
+    "Use your class skill, potions and scrolls with the buttons at the bottom (or Q, E and 1–3).",
+    "Level up to choose one of three perks, and grab better gear from chests along the way.",
+    "Find the glowing stairs to go deeper. Every fifth floor, defeat the Hollow Warden to unlock them.",
+    "Play today's Daily for the ranked leaderboard, or start an Adventure run with a fresh dungeon."
+  ],
+  "tips": [
+    "Fight in corridors so only one enemy can reach you at a time.",
+    "Bone Archers shoot from range. Break line of sight behind a door or corner, then close in.",
+    "Kill Hex Shamans first. They keep summoning wisps while they stay alive.",
+    "When the Warden's floor glows red, step out of the 3×3 zone before its slam lands.",
+    "Moss Golems only move every other turn, so you can often walk away from them.",
+    "Save a Scroll of Blink for emergencies. It teleports you to the safest spot you have seen.",
+    "Use practice runs to learn today's map before you spend your one ranked attempt."
+  ],
+  "features": [
+    "A new shared daily dungeon with one ranked attempt and unlimited practice",
+    "Three classes with unique skills and a 1-of-3 perk choice on every level-up",
+    "Five monster behaviours plus a boss every five floors",
+    "Lantern-lit low-poly 3D visuals with fog of war, particles and bouncy animation",
+    "Global leaderboards, daily streaks and weekly season badges from Bronze to Diamond",
+    "Class levels that unlock extra perks and collectable lantern colours"
+  ],
+  "about": "Lanternfall Daily is a cozy-dark dungeon crawler where every step counts. You carry a small lantern into a procedurally generated low-poly dungeon. Its warm light shows only what is nearby, and everything beyond fades into shadow. The game is turn-based, so you can take your time: monsters move only after you do. You read their patterns, pick your fights in narrow corridors, and decide when to drink that last potion.\n\nEach day, every player gets the same seeded dungeon. You get one ranked descent for the global leaderboard and unlimited practice on the same map, so you can learn its layout first. Your score is based on how deep you go, how many monsters you defeat and how much gold you collect. Between dailies, Adventure mode generates a fresh dungeon every run. It lets your class levels unlock extra perks and new lantern colours. Runs take just a few minutes, which suits a quick break or a long streak.",
+  "faq": [
+    ["Is Lanternfall Daily free?", "Yes. It runs in your browser on desktop and mobile with no download or sign-up. Optional ads can revive you or reroll perks in practice and adventure runs, but they never affect ranked daily runs."],
+    ["How does the daily dungeon work?", "Every player gets the same dungeon for the current UTC day. You get one ranked attempt for the leaderboard and unlimited practice runs on the same map. A new dungeon appears at midnight UTC."],
+    ["How is my score calculated?", "Score = deepest floor × 1000 + monsters defeated × 50 + gold collected."],
+    ["Do class levels make ranked runs unfair?", "No. Class levels boost Adventure runs only. Daily runs always use base stats and the base perk pool, so everyone competes on equal terms."],
+    ["Is my progress saved?", "Yes. Class levels, unlocked lanterns, streaks and best scores are saved in your browser on this device."]
+  ],
+  "accent": "#ffb85c"
+}

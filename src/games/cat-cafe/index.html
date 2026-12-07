@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Purrfect Cat Café</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Your cat café"></canvas>
+<div id="fx" aria-hidden="true"></div>
+<div id="hud" hidden>
+<div class="top">
+<div class="pills">
+<div class="pill" id="pC"><i data-i="coin"></i><b id="vC">0</b><small id="vR"></small></div>
+<div class="pill"><i data-i="heart"></i><b id="vH">0</b></div>
+<div class="pill" title="Happiness"><i data-i="smile"></i><b id="vJ">50%</b></div>
+<div class="pill boost" id="pB" hidden><b>2×</b><span id="vB">5:00</span></div>
+<div class="sub"><span id="badge" class="badge"></span><span id="streak" class="streak"></span></div>
+</div>
+<div class="tb">
+<button class="rb" id="bLB" aria-label="Leaderboards"><i data-i="trophy"></i></button>
+<button class="rb" id="bSet" aria-label="Pause and settings"><i data-i="gear"></i></button>
+</div>
+</div>
+<div class="side">
+<button class="adb" id="bAd2">▶ Watch ad: 2× earnings for 5 min</button>
+<button class="rushb" id="bRush"><i data-i="clock"></i><span>Rush Hour<small id="rushCd"></small></span></button>
+</div>
+<nav id="nav" aria-label="Café menu"></nav>
+<div id="rush" hidden>
+<div class="rtop"><div class="rt"><i data-i="clock"></i><b id="rT">60</b></div><div class="rbar"><i id="rBar"></i></div><div class="rs">Served <b id="rS">0</b></div></div>
+<div class="rbtns" id="rBtns"></div>
+</div>
+</div>
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"><div class="si"><header><h2 id="shT"></h2><button class="x" id="shX" aria-label="Close">✕</button></header><div id="shB" class="sb"></div></div></div>
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true"><div class="card" id="mC"></div></div>
+<div id="title" class="screen" hidden>
+<div class="logo"><div class="lc" id="logoCat"></div><h1 id="logoT"></h1></div>
+<p class="tag">Brew, pet &amp; grow the coziest café in town</p>
+<button class="big pulse" id="bPlay">Play</button>
+<div class="trow"><button class="pbtn" id="tRush"><i data-i="clock"></i> Daily Rush Hour</button><button class="pbtn" id="tLB"><i data-i="trophy"></i> Leaderboard</button><button class="pbtn" id="tShare"><i data-i="share"></i> Share</button></div>
+<p class="tinfo" id="tInfo"></p>
+</div>
+<div id="load" class="screen"><div class="paws"><i></i><i></i><i></i><i></i></div><div class="lbar"><i id="lBar"></i></div><p>Warming up the espresso…</p></div>
+<div id="nogl" class="screen" hidden><h2>No 3D here!</h2><p>This café needs WebGL. Try another browser or enable hardware acceleration.</p></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="hand" hidden><i></i><span id="handT"></span></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

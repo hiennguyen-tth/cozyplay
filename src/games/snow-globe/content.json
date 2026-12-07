@@ -1,0 +1,55 @@
+{
+  "title": "Snow Globe Village - Play Free Online",
+  "description": "Build a cozy winter village inside a giant snow globe. Shake it, collect cheer, open advent gifts and catch golden snowflakes. Free in your browser.",
+  "name": "Snow Globe Village",
+  "tagline": "A whole winter town under glass. Give it a shake!",
+  "genre": "Cozy builder / Casual",
+  "how_to_play": [
+    "Drag to spin around the snow globe and pinch or scroll to zoom in.",
+    "Tap Build, choose a decoration and tap a glowing spot to place it.",
+    "Tap the gold stars above your houses to collect the cheer your villagers make.",
+    "Shake the globe with the button, the S key or by shaking your phone for a bonus.",
+    "Open one advent calendar door every day and complete season goals for extra cheer.",
+    "Play Snowflake Catch: tap golden flakes before they land and avoid the icy blue ones."
+  ],
+  "tips": [
+    "Cottages and the bakery make the most cheer early on, so build them first.",
+    "Collect often: each building only stores a few minutes of cheer.",
+    "Big pieces like the ice rink and pond fit on the outer ring or the centre plot.",
+    "Quick catches in a row build a combo multiplier in Snowflake Catch.",
+    "Switch to night mode to see glowing windows, lantern light and the aurora.",
+    "The Daily Challenge uses the same snowfall for everyone, so practise the pattern."
+  ],
+  "features": [
+    "A hand-built 3D snow globe with thousands of swirling snowflakes",
+    "16 charming decorations, from a toy train to an ice rink with skaters",
+    "Advent calendar with a gift door for every December day",
+    "Day and night modes with twinkling lights and fireworks shows",
+    "Snowflake Catch mini-game with global and daily leaderboards",
+    "Photo mode for sharing your finished village"
+  ],
+  "about": "Snow Globe Village is a relaxing winter builder set inside a giant glass snow globe. Start with a little holiday tree and a cottage, then grow a whole town: a bakery with a cupcake on the roof, an ice rink where tiny skaters glide in circles, a frozen pond with a wooden bridge, lanterns, snowmen and a toy train that loops around the edge. Your villagers make cheer over time, and every new decoration helps your village level up and unlock more.\n\nThe best part is the shake. Tap the button or shake your phone and watch thousands of snowflakes swirl through the glass and slowly settle again. Open an advent door each day, finish seasonal goals, switch on night mode for glowing windows and fireworks, then test your reflexes in Snowflake Catch and the Daily Challenge to climb the leaderboards. Photo mode hides the buttons and frames the globe beautifully, so you can share a picture of your village with friends. Everything runs in your browser with no download or sign-up.",
+  "faq": [
+    [
+      "Is Snow Globe Village free?",
+      "Yes. It is completely free to play in your browser. Optional ads can give small bonuses, but you never need them."
+    ],
+    [
+      "Does my village save?",
+      "Yes. Your progress is saved automatically in your browser on this device."
+    ],
+    [
+      "Can I play on my phone?",
+      "Yes. It works on phones, tablets and computers, and on phones you can shake the device to shake the globe."
+    ],
+    [
+      "What is the Daily Challenge?",
+      "A 30-second Snowflake Catch round where everyone gets the same snowfall that day. Your best score goes on the daily leaderboard."
+    ],
+    [
+      "Does the advent calendar work after December?",
+      "Yes. A new gift door opens every day all year, with golden doors at 6, 12, 18 and 24."
+    ]
+  ],
+  "accent": "#e8506b"
+}

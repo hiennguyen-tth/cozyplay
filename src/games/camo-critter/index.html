@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name=theme-color content=#ffd9c2>
+<title>Camo Critter — CozyPlay</title>
+<meta name=description content="Paint your squishy critter to blend into cosy dollhouse rooms and hide from the flashlight seeker bot.">
+<link rel=stylesheet href=style.css>
+<script type=importmap>{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id=c aria-label="Camo Critter 3D scene"></canvas>
+<div id=loading class=screen><div class="logo sm"><span>Camo</span><span>Critter</span></div><p>Setting up the dollhouse…</p></div>
+<div id=nogl class="screen hidden"><div class=card><h2>Oh no!</h2><p id=noglMsg>Your browser couldn't start 3D graphics (WebGL). Try another browser or turn on hardware acceleration.</p></div></div>
+<div id=title class="screen hidden">
+<div class=chips><span id=rankChip class="chip rank"></span><span class=chip><b class="ic gold" data-ic=star></b><b id=starTotal>0</b></span><span id=streakChip class="chip hidden"><b class=ic data-ic=fire></b><b id=streakN>0</b>-day streak</span></div>
+<h1 class=logo><span>Camo</span><span>Critter</span></h1>
+<p class=tag>Paint yourself. Blend in. Don't get spotted!</p>
+<div class=tbtns>
+<button id=playBtn class="big pulse"><b class=ic data-ic=play></b>Play <small id=playLv>Level 1</small></button>
+<button id=dailyBtn class="big alt"><b class=ic data-ic=cal></b>Daily Challenge <small id=dailyCd></small></button>
+<div class=row>
+<button id=lvBtn class=round><b class=ic data-ic=grid></b>Levels</button>
+<button id=skinBtn class=round><b class=ic data-ic=crit></b>Critters</button>
+<button id=lbBtn class=round><span class=emo aria-hidden=true>🏆</span>Ranks</button>
+<button id=howBtn class=round><b class=ic data-ic=help></b>How to</button>
+<button id=setBtn class=round><b class=ic data-ic=gear></b>Settings</button>
+</div></div></div>
+<div id=hud class=hidden>
+<div class=top><div class=pill id=lvPill>Lv 1</div><div class="pill timer" id=timer><b class=ic data-ic=clock></b><b id=tval>25</b></div><button id=pauseBtn class=icon aria-label=Pause><b class=ic data-ic=pause></b></button></div>
+<div id=camo class=meter><span class=lbl>Camo</span><div class=track><i id=camoBar></i></div><b id=camoVal>0%</b><em id=camoWord>Visible!</em></div>
+<div id=seekBar class="meter seek hidden"><b class=ic data-ic=eye></b><span class=lbl>Suspicion</span><div class=track><i id=susBar></i></div></div>
+<div id=dock>
+<div class=adrow><button id=adTime class=ad>▶ Watch ad: +10 s</button><button id=adXray class=ad>▶ Watch ad: X-ray</button></div>
+<div id=palette class=hidden role=group aria-label="Paint colours"></div>
+<div class=tools>
+<button id=tDrop class=tool aria-label="Copy a surface colour"><b class=ic data-ic=drop></b>Copy</button>
+<button id=tPal class=tool aria-label="Paint palette"><b class=ic data-ic=pal></b>Paint</button>
+<button id=pFlat class=tool><b class=ic data-ic=flat></b>Flat</button>
+<button id=pBall class="tool on"><b class=ic data-ic=ball></b>Ball</button>
+<button id=pTall class=tool><b class=ic data-ic=tall></b>Tall</button>
+<button id=tRot class=tool><b class=ic data-ic=rot></b>Turn</button>
+<button id=readyBtn class=ready><b class=ic data-ic=hide></b>Ready!</button>
+</div></div></div>
+<div id=fx aria-hidden=true></div>
+<div id=banner class=banner aria-live=polite></div>
+<div id=tut class=hidden aria-live=polite><div class=hand></div><div class=tip></div></div>
+<div id=toast role=status></div>
+<div id=winM class="modal hidden" role=dialog aria-modal=true aria-labelledby=winH><div class=card>
+<div class=ribbon id=winH>Hidden!</div>
+<div class=stars><b class=st data-ic=star></b><b class=st data-ic=star></b><b class=st data-ic=star></b></div>
+<p class=bignum><span id=winCamo>0</span>% camo</p>
+<p id=winBest class="best hidden">New best!</p>
+<p id=winSub class=sub></p>
+<button id=nickBox class="sec hidden">✏️ Set a nickname to join the leaderboard</button>
+<div class=btns><button id=winLb class=icon aria-label=Leaderboard><span class=emo>🏆</span></button><button id=winShare class=icon aria-label=Share><b class=ic data-ic=share></b></button><button id=winLv class=sec>Levels</button><button id=winNext class=primary>Next ▶</button></div>
+</div></div>
+<div id=loseM class="modal hidden" role=dialog aria-modal=true aria-labelledby=loseH><div class=card>
+<div class="ribbon red" id=loseH>Spotted!</div>
+<p class=bignum><span id=loseCamo>0</span>% camo</p>
+<p id=loseTip class=sub></p>
+<button id=adSecond class="ad wide">▶ Watch ad: Second chance</button>
+<div class=btns><button id=loseLb class=icon aria-label=Leaderboard><span class=emo>🏆</span></button><button id=loseLv class=sec>Levels</button><button id=retryBtn class=primary>Retry</button></div>
+</div></div>
+<div id=pauseP class="modal hidden" role=dialog aria-modal=true aria-labelledby=pauseH><div class=card>
+<h2 id=pauseH>Paused</h2>
+<label class=tog>Sound effects<input type=checkbox id=optSound></label>
+<label class=tog>Music<input type=checkbox id=optMusic></label>
+<label class=tog>Dollhouse blur<input type=checkbox id=optBlur></label>
+<div class=col><button id=resumeBtn class=primary>Resume</button><button id=pHow class=sec>How to play</button><button id=quitBtn class=sec>Quit to title</button><button id=resetBtn class=danger>Reset progress</button></div>
+</div></div>
+<div id=confirmP class="modal hidden" role=alertdialog aria-modal=true aria-labelledby=cfH><div class=card>
+<h2 id=cfH>Reset everything?</h2><p class=sub>All stars, critters and streaks will be erased.</p>
+<div class=btns><button id=cfNo class=sec>Keep it</button><button id=cfYes class=danger>Reset</button></div>
+</div></div>
+<div id=howP class="modal hidden" role=dialog aria-modal=true aria-labelledby=howH><div class=card>
+<h2 id=howH>How to play</h2>
+<ol class=how>
+<li><b>Hide:</b> tap any surface to hop onto it — floor, sofa, shelf, even walls.</li>
+<li><b>Copy:</b> tap the dropper, then a surface, to copy its colour and pattern.</li>
+<li><b>Pose:</b> Flat on flat things, Ball on round ones, Tall by books. Avoid edges!</li>
+<li><b>Ready:</b> stay out of the seeker's flashlight, or blend in so well it doesn't notice.</li>
+</ol>
+<p class=sub>Drag to look, pinch/scroll to zoom. Keys: 1-3 pose, R turn, E copy, Space ready.</p>
+<div class=btns><button class="primary close">Got it!</button></div>
+</div></div>
+<div id=levelsP class="modal hidden" role=dialog aria-modal=true aria-labelledby=lvH><div class="card wide">
+<h2 id=lvH>Levels <small id=lvStars></small></h2><div id=lvGrid class=grid></div>
+<div class=btns><button class="sec close">Back</button></div>
+</div></div>
+<div id=skinsP class="modal sheet hidden" role=dialog aria-modal=true aria-labelledby=skH><div class="card wide">
+<h2 id=skH>Critters <small id=skStars></small></h2><div id=skGrid class="grid skins"></div>
+<div class=btns><button class="primary close">Done</button></div>
+</div></div>
+<script>setTimeout(function(){if(!window.__booted){document.getElementById('noglMsg').textContent='The game is taking a while to load. Check your connection and reload.';document.getElementById('nogl').classList.remove('hidden')}},20000)</script>
+<script type=module src=game.js></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a2f7a">
+<title>Postcard Planet — CozyPlay</title>
+<meta name="description" content="Fly around a cozy little planet, explore famous landmarks with your traveller, collect passport stamps and share postcards of your own places.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="c" aria-label="Postcard Planet 3D view"></canvas>
+
+  <div id="load" class="scr"><div class="lglobe"><i></i></div><p>Packing your suitcase…</p></div>
+
+  <div id="title" class="scr off">
+    <div class="logo" aria-label="Postcard Planet"><span class="w1">Postcard</span><span class="w2">Planet</span></div>
+    <p class="tag">Fly · Explore · Collect stamps · Share your places</p>
+    <div class="badges"><span id="tRank" class="rank"></span><span id="tStreak" class="streak"></span></div>
+    <button id="bPlay" class="cta pulse">✈ Start travelling</button>
+    <button id="bDaily" class="cta alt">🔎 Daily Mystery <small id="tDaily"></small></button>
+    <div class="trow"><button class="rb" id="tLB" aria-label="Leaderboards">🏆</button><button class="rb" id="tHelp" aria-label="How to play">?</button><button class="rb" id="tSet" aria-label="Settings">⚙</button></div>
+  </div>
+
+  <div id="hud" class="off">
+    <div class="top">
+      <div class="pill" title="Stamps"><i class="ic stamp"></i><b id="hStamps">0</b></div>
+      <div class="pill" title="Countries visited"><i class="ic globe"></i><b id="hCountries">0</b></div>
+      <div class="pill rankp" id="hRank" title="Traveller rank"></div>
+      <div class="sp"></div>
+      <button class="rb" id="bBack" aria-label="Back to globe" hidden>🌍</button>
+      <button class="rb" id="bPhoto" aria-label="Photo mode" hidden>📷</button>
+      <button class="rb" id="bPass" aria-label="Passport">📘</button>
+      <button class="rb" id="bLB" aria-label="Leaderboards">🏆</button>
+      <button class="rb" id="bSet" aria-label="Settings">⚙</button>
+    </div>
+    <div class="side" id="gside">
+      <button class="rb big" id="bAdd" aria-label="Add a place"><span>＋</span><em>Add place</em></button>
+      <button class="rb big gold" id="bMyst" aria-label="Daily Mystery Destination"><span>🔎</span><em>Mystery</em></button>
+    </div>
+    <div id="dests" role="list" aria-label="Destinations"></div>
+    <div id="hint" class="hint"></div>
+    <button id="act" class="act" hidden></button>
+  </div>
+
+  <div id="card" class="card off" role="dialog" aria-label="Destination">
+    <button class="x" id="cardX" aria-label="Close">✕</button>
+    <div class="cimg" id="cImg"></div>
+    <div class="cbody">
+      <div class="ctop"><span id="cFlag" class="flag"></span><div><h3 id="cName"></h3><p id="cSub"></p></div></div>
+      <p id="cFact" class="fact"></p>
+      <div class="crow" id="cMeta"></div>
+      <button id="cFly" class="cta sm">Fly there ✈</button>
+      <button id="cFirst" class="adb">▶ Watch ad: free first-class flight <small>(skip flight + bonus stamp)</small></button>
+    </div>
+  </div>
+
+  <div id="fact" class="bubble off" role="status"></div>
+  <div id="banner" class="banner off"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="fade"></div>
+  <div id="stampFx" aria-hidden="true"></div>
+  <div id="hand" class="off" aria-hidden="true">👆</div>
+
+  <div id="mh" class="off">
+    <div class="mcard"><div class="mtop"><b>🔎 Mystery Destination</b><span id="mTime">0:00</span></div><ol id="mClues"></ol>
+      <button id="mMore" class="adb">▶ Watch ad: reveal one more mystery clue</button>
+      <p class="mtip" id="mTip">Tap the globe to drop your guess flag.</p></div>
+    <div class="mbar"><button id="mQuit" class="cta ghost sm">Leave</button><button id="mGo" class="cta sm" disabled>📍 Lock in guess</button></div>
+  </div>
+
+  <div id="pick" class="pickbar off"><span id="pickTxt">Tap the globe to drop your pin</span><button id="pickOk" class="cta sm" disabled>Use this spot</button><button id="pickNo" class="cta ghost sm">Cancel</button></div>
+
+  <div id="photo" class="off">
+    <div class="ptop"><button class="rb" id="phX" aria-label="Close photo mode">✕</button><div class="sp"></div><button class="rb" id="phFrame" aria-label="Toggle postcard frame">🖼</button></div>
+    <div id="pframe"><span id="pcap"></span></div>
+    <div class="pbot"><div id="filters"></div><button id="phSnap" class="snap" aria-label="Save photo"></button></div>
+  </div>
+
+  <div id="modal" class="off" role="dialog" aria-modal="true"><div class="mbox"><button class="x" id="modalX" aria-label="Close">✕</button><div id="mBody"></div></div></div>
+</div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

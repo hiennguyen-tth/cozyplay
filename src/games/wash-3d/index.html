@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Satisfying Wash 3D</title>
+<meta name="theme-color" content="#7cc8ff">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Satisfying Wash 3D game view"></canvas>
+
+<div id="load" class="scr">
+  <div class="logo"><span class="l1">Satisfying</span><span class="l2">WASH<b>3D</b></span></div>
+  <div class="lbar"><i id="lbar"></i></div><p class="hint">Filling the bucket…</p>
+</div>
+
+<div id="title" class="scr hidden">
+  <div class="logo bounce"><span class="l1">Satisfying</span><span class="l2">WASH<b>3D</b></span><i class="bb b1"></i><i class="bb b2"></i><i class="bb b3"></i><i class="bb b4"></i></div>
+  <div class="badges"><span id="tRank" class="pill sm"></span><span id="tStreak" class="pill sm"></span></div>
+  <div class="tmenu">
+    <button id="bPlay" class="btn big pulse">Play <small id="tJob"></small></button>
+    <div class="row">
+      <button id="bSpeed" class="btn mid sky"><span>⏱ Speed Wash</span><small>global race</small></button>
+      <button id="bDaily" class="btn mid sun"><span>📅 Daily</span><small id="tDaily"></small></button>
+    </div>
+    <div class="row">
+      <button id="bJobs" class="btn sm">Jobs</button>
+      <button id="bShop1" class="btn sm">Upgrades</button>
+      <button id="bLB1" class="btn sm" aria-label="Leaderboards">🏆</button>
+      <button id="bHow1" class="btn sm" aria-label="How to play">?</button>
+      <button id="bSet1" class="btn sm" aria-label="Settings"><svg viewBox="0 0 24 24" class="ic"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 5-1.9-.3a7 7 0 0 1-.7 1.6l1.1 1.6-1.8 1.8-1.6-1.1c-.5.3-1 .5-1.6.7l-.3 1.9h-2.6l-.3-1.9a7 7 0 0 1-1.6-.7l-1.6 1.1-1.8-1.8 1.1-1.6a7 7 0 0 1-.7-1.6l-1.9-.3v-2.6l1.9-.3c.2-.6.4-1.1.7-1.6L5.1 7.1l1.8-1.8 1.6 1.1c.5-.3 1-.5 1.6-.7l.3-1.9h2.6l.3 1.9c.6.2 1.1.4 1.6.7l1.6-1.1 1.8 1.8-1.1 1.6c.3.5.5 1 .7 1.6l1.9.3Z" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div class="top">
+    <div class="pill job"><svg viewBox="0 0 24 24" class="ic drop"><path d="M12 2.5C9 7 6 10.2 6 14a6 6 0 0 0 12 0c0-3.8-3-7-6-11.5Z" fill="currentColor"/></svg><span id="hJob"></span></div>
+    <div id="hTimer" class="pill timer hidden">0.00s</div>
+    <div class="rt">
+      <div class="pill coins" id="hCoinsP"><i class="coin"></i><span id="hCoins">0</span></div>
+      <button id="bPause" class="rb" aria-label="Pause"><svg viewBox="0 0 24 24" class="ic"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+  <div class="prog" role="progressbar" aria-label="Clean progress" aria-valuemin="0" aria-valuemax="100"><div class="pbar"><i id="hBar"></i><s id="hGlow"></s></div><b id="hPct">0%</b></div>
+  <button id="bTurbo" class="btn ad tiny hidden">▶ Watch ad: turbo nozzle for this job</button>
+  <div class="side">
+    <button id="zI" class="rb" aria-label="Zoom in">+</button>
+    <button id="zO" class="rb" aria-label="Zoom out">−</button>
+  </div>
+  <div class="bot">
+    <div class="tools">
+      <button id="tWater" class="tool on" aria-label="Water jet" aria-pressed="true"><svg viewBox="0 0 24 24" class="ic"><path d="M12 2.5C9 7 6 10.2 6 14a6 6 0 0 0 12 0c0-3.8-3-7-6-11.5Z" fill="currentColor"/></svg><small>Water</small></button>
+      <button id="tSoap" class="tool hidden" aria-label="Soap foam" aria-pressed="false"><svg viewBox="0 0 24 24" class="ic"><circle cx="9" cy="13" r="5" fill="currentColor"/><circle cx="16" cy="9" r="3.5" fill="currentColor" opacity=".8"/><circle cx="17" cy="17" r="2.5" fill="currentColor" opacity=".7"/></svg><small>Soap</small></button>
+    </div>
+    <div class="rot">
+      <button id="rL" class="rb" aria-label="Spin left"><svg viewBox="0 0 24 24" class="ic"><path d="M8 7H4V3M4.6 7A8.5 8.5 0 1 1 3.5 13" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></button>
+      <span class="rl">spin</span>
+      <button id="rR" class="rb" aria-label="Spin right"><svg viewBox="0 0 24 24" class="ic"><path d="M16 7h4V3m-.6 4A8.5 8.5 0 1 0 20.5 13" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></button>
+    </div>
+    <button id="bShop" class="tool" aria-label="Upgrades"><svg viewBox="0 0 24 24" class="ic"><path d="M21 6.5a5 5 0 0 1-6.6 4.7L6.3 19.3a2 2 0 0 1-2.8-2.8l8.1-8.1A5 5 0 0 1 17.5 2l-3 3 .9 2.6 2.6.9 3-3Z" fill="currentColor"/></svg><small>Shop</small></button>
+  </div>
+</div>
+
+<div id="cmp" class="hidden" aria-hidden="true"><div class="ln"></div><div class="knob">◀ ▶</div><span class="lb lbB">Before</span><span class="lb lbA">After</span></div>
+<div id="done" class="sheet hidden" role="dialog" aria-label="Job complete"></div>
+<div id="modal" class="hidden"><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+<div id="hand" class="hidden" aria-hidden="true"><div class="ring"></div><svg viewBox="0 0 40 48" class="hnd"><path d="M14 4a4 4 0 0 1 8 0v16l9 2.5c3 .8 4.5 3.4 4 6.3l-2.2 11A7 7 0 0 1 26 46H17a7 7 0 0 1-5.6-2.8L4 33.4c-1.8-2.4.9-5.4 3.5-3.9L14 33V4Z" fill="#fff" stroke="#3d2b5a" stroke-width="2.4" stroke-linejoin="round"/></svg><p id="handTxt"></p></div>
+<div id="fx" aria-live="polite"></div>
+<div id="nogl" class="scr hidden"><div class="card"><h2>Oh no — no 3D here</h2><p>Satisfying Wash 3D needs WebGL 2. Try updating your browser or turning on hardware acceleration.</p></div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

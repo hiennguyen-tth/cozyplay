@@ -1,0 +1,40 @@
+{
+  "title": "Postcard Planet — Play Free Online 3D Travel Game",
+  "description": "Fly a little plane around a cozy 3D planet, explore famous landmarks, collect passport stamps and solve the daily Mystery Destination.",
+  "name": "Postcard Planet",
+  "tagline": "Fly, explore and collect stamps on a cozy little planet.",
+  "genre": "Exploration / Travel",
+  "how_to_play": [
+    "Press Start travelling, then drag the globe to spin it and scroll or pinch to zoom.",
+    "Click a landmark pin (or a name chip at the bottom) to open its card, then press Fly there.",
+    "On the island, walk with WASD or the arrow keys, or simply click or tap the ground.",
+    "Walk up to the floating markers: fact signs teach you something new, the striped booth stamps your passport.",
+    "Stand on the camera spot to open photo mode, pick a filter and save your own postcard.",
+    "Try the Daily Mystery Destination: read the clues, drop your flag on the globe and lock in your guess."
+  ],
+  "tips": [
+    "Every new country gives you an entry stamp the moment you land, so spread your trips around the world.",
+    "In the Mystery Destination, speed matters too — a close guess made quickly scores the most points.",
+    "Use the N key on the globe to hop from landmark to landmark without hunting for pins.",
+    "Read all three signs on each island to unlock the Curious Mind achievement.",
+    "Your rank grows with your stamp total, from Bronze all the way up to Diamond.",
+    "Customise your traveller's hat, shirt and backpack in the Passport's Traveller tab."
+  ],
+  "features": [
+    "A hand-made low-poly planet with oceans, clouds, deserts, forests and snowy peaks",
+    "16 famous landmarks rebuilt as charming island dioramas you can walk around",
+    "A passport book with landmark and country stamps, achievements and ranks",
+    "A daily Mystery Destination shared by every player, with its own leaderboard",
+    "Photo mode with filters and a postcard frame to save your favourite views",
+    "Share photos of your own favourite places as postcards on the community globe"
+  ],
+  "about": "Postcard Planet is a relaxed travel game about the joy of seeing somewhere new. You start with a tiny, toy-like planet floating in a pastel sky. Spin it, pick a famous place and hop on a little propeller plane that draws a dotted line across the oceans. When you land, the landmark waits for you on its own floating island, surrounded by trees, benches, curious tourists and signs full of surprising facts.\n\nThere is no timer and no way to fail while exploring: wander, take photos and collect a stamp at every booth. Each new country adds an entry stamp to your passport, and your rank climbs from Bronze to Diamond. If you enjoy a challenge, the Daily Mystery Destination gives everyone the same secret place with three clues — guess it on the globe and compare your score on the leaderboard. You can even share a photo of a place you love, which appears as a postcard for other travellers after a quick review.",
+  "faq": [
+    ["Is Postcard Planet free?", "Yes. The whole game is free to play in your browser. Optional rewarded ads can skip a flight or reveal an extra mystery clue, but you never need them."],
+    ["Does it work on phones?", "Yes. Tap to walk, drag to look around and pinch to zoom. It also plays fully with a mouse and keyboard on desktop."],
+    ["How is the Mystery Destination scored?", "Up to 5,000 points for distance plus a speed bonus for close guesses. Everyone gets the same place each day, and a new one arrives at midnight UTC."],
+    ["What happens to photos I share?", "Each postcard is checked by a person before it becomes public. Only share photos you took yourself, without people's faces as the main subject."],
+    ["Is my progress saved?", "Stamps, achievements and your traveller's look are saved in your browser on this device."]
+  ],
+  "accent": "#ff7a6b"
+}
