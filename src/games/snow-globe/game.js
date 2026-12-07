@@ -8,7 +8,7 @@ import{LB}from'../_shared/leaderboard.js';
 import{TYPES,makeModel,GLOWS,HALOS,mat,TRACK_R,haloTexture}from'./models.js';
 import{makeSky,makeSnow,makeFx,makeConfetti,Au}from'./fx.js';
 const{PI,abs,acos,atan2,ceil,cos,floor,hypot,imul,max,min,random:rnd,round,sign,sin,sqrt,tan}=Math;
-const SLUG='snow-globe',KEY='cozyplay.'+SLUG,URL_='https://cozyplay.pages.dev/'+SLUG+'/';
+const SLUG='snow-globe',KEY='cozyplay.'+SLUG,URL_='https://cozyplay-games.pages.dev/'+SLUG+'/';
 const $=(id)=>document.getElementById(id),q=(m,s)=>m.querySelector(s),cl=(id,c,on)=>$(id).classList.toggle(c,!!on),rect=(e)=>e.getBoundingClientRect(),has=(id,c)=>$(id).classList.contains(c);
 const TAU=PI*2,CY=2.4,R=10,BASE=4.2;
 const groundY=(r)=>(r<8.9?0:.55*((r-8.9)/.85)**2);

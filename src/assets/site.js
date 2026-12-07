@@ -1,3 +1,4 @@
+// (old domain marker for the Cloudflare build step: cozyplay.pages.dev)
 // CozyPlay portal: reveal-on-scroll, daily countdown, click-to-play iframe, fullscreen.
 (() => {
   const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {

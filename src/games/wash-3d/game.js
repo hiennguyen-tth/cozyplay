@@ -16,7 +16,7 @@ import{Ads}from '../_shared/ads.js';
 import{LB}from '../_shared/leaderboard.js';
 import{JOBS}from './jobs.js';
 const V3=THREE.Vector3,V2=THREE.Vector2,Col=THREE.Color,TAU=Math.PI*2,SLUG='wash-3d';
-const PAGE='https://cozyplay.pages.dev/wash-3d/';
+const PAGE='https://cozyplay-games.pages.dev/wash-3d/';
 const $=(s)=>document.getElementById(s);
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),rnd=(a,b)=>a+Math.random()*(b-a);
 const ease=(t)=>1-Math.pow(1-clamp(t,0,1),3);

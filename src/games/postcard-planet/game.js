@@ -17,7 +17,7 @@ import { MYSTERY, CODES, countryName, flag, codeFor, continentOf, ACH, RANKS } f
 import { API } from './api.js';
 import { sfx, unlock, Au, setMusic } from './audio.js';
 
-const SLUG = 'postcard-planet', KEY = 'cozyplay.' + SLUG, SHARE = 'https://cozyplay.pages.dev/' + SLUG + '/';
+const SLUG = 'postcard-planet', KEY = 'cozyplay.' + SLUG, SHARE = 'https://cozyplay-games.pages.dev/' + SLUG + '/';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const coarse = matchMedia('(pointer:coarse)').matches;
@@ -78,7 +78,7 @@ async function loadLandmarks() {
 const imgCache = new Map();
 function loadImg(src) {
   if (imgCache.has(src)) return imgCache.get(src);
-  const p = new Promise((res) => { const i = new Image(); i.decoding = 'async'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  const p = new Promise((res) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.decoding = 'async'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
   imgCache.set(src, p); return p;
 }
 function cover(x, img, dx, dy, dw, dh) { const s = Math.max(dw / img.width, dh / img.height), w = dw / s, h = dh / s; x.drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, dx, dy, dw, dh); }

@@ -15,7 +15,7 @@ import { Ads } from '../_shared/ads.js';
 import { LB } from '../_shared/leaderboard.js';
 import * as L from './logic.js';
 
-const SLUG = 'lanternfall', URL_ = 'https://cozyplay.pages.dev/lanternfall/', $ = (q) => document.querySelector(q);
+const SLUG = 'lanternfall', URL_ = 'https://cozyplay-games.pages.dev/lanternfall/', $ = (q) => document.querySelector(q);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CLS = { knight: [0x3d6fe0, '🛡️'], ranger: [0x2f9e58, '🏹'], mage: [0x7b45d6, '🔮'] };
 const LANS = [['Amber', 0xffb35c, 0], ['Mint', 0x7dffc8, 4], ['Violet', 0xc59bff, 7], ['Rose', 0xff8fb5, 10], ['Frost', 0x9fe0ff, 14]];

@@ -9,7 +9,7 @@ import{THREE,V,add,SPH,mat,BREEDS,DECOR,WALLS,makeCat,makePerson,buildStation,bu
 import{Sfx}from './audio.js';
 const{abs,atan2,ceil,cos,exp,floor,hypot,log10,max,min,random,round,sign,sin}=Math;
 let now=()=>Date.now();
-let SLUG='cat-cafe',KEY='cozyplay.'+SLUG,URL_='https://cozyplay.pages.dev/'+SLUG+'/';
+let SLUG='cat-cafe',KEY='cozyplay.'+SLUG,URL_='https://cozyplay-games.pages.dev/'+SLUG+'/';
 let $=id=>document.getElementById(id),txt=(id,v)=>{$(id).textContent=v},PI=Math.PI,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pick=a=>a[random()*a.length|0],clamp=(v,a,b)=>max(a,min(b,v)),rnd=(a,b)=>a+random()*(b-a),avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
 let SU=['','K','M','B','T','Qa','Qi'];

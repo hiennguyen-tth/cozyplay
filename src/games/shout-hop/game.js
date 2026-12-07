@@ -17,7 +17,7 @@ import * as L from './levels.js';
 import { ensure, Sfx, Mic } from './audio.js';
 
 const { sin, cos, max, min, abs, PI } = Math;
-const SLUG = 'shout-hop', KEY = 'cozyplay.' + SLUG, URL_ = `https://cozyplay.pages.dev/${SLUG}/`;
+const SLUG = 'shout-hop', KEY = 'cozyplay.' + SLUG, URL_ = `https://cozyplay-games.pages.dev/${SLUG}/`;
 const $ = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd = (a, b) => a + (b - a) * Math.random();

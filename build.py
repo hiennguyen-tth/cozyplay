@@ -255,7 +255,7 @@ def main():
     (OUT / "ads.txt").write_text(f"google.com, {PUB.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
     (OUT / "404.html").write_text(page_html({"slug": "404", "title": f"Page not found — {SITE}", "description": "This page does not exist.",
                                              "h1": "Page not found", "lead": 'Head back to <a href="/">all games</a>.', "body": "", "noindex": True}, games), encoding="utf-8")
-    (OUT / "_headers").write_text("/play/*\n  Cache-Control: public, max-age=3600\n/assets/*\n  Cache-Control: public, max-age=86400\n", encoding="utf-8")
+    (OUT / "_headers").write_text("/play/*\n  Cache-Control: public, max-age=3600\n/assets/*\n  Cache-Control: public, max-age=86400\n/dist/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n  X-Robots-Tag: noindex\n", encoding="utf-8")
     print(f"Built {len(games)} games, {len(pages)} pages -> {OUT}")
 
 
