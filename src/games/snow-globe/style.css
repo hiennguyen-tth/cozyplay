@@ -85,7 +85,7 @@ small{display:block;color:#7a84ad;font-size:11px;font-weight:800}
 #mc h2{margin:0 0 8px;font-size:26px;font-weight:900;color:#2f3a7a}
 #mc p{margin:6px 0;color:#4d5785}
 .acts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
-.x{position:absolute!important;top:12px;right:12px;background:#eef1fb!important;box-shadow:none!important}
+#mc .x{position:absolute!important;top:12px;right:12px;background:#eef1fb!important;box-shadow:none!important}
 .btn{padding:14px 18px;border-radius:18px;font-size:17px;box-shadow:0 5px 0 var(--s)}
 .ghost{background:#eef1fb;color:#3d4a8a;box-shadow:none}
 .btn[disabled]{opacity:.5}
@@ -127,3 +127,10 @@ small{display:block;color:#7a84ad;font-size:11px;font-weight:800}
 @media (max-width:520px){#pDbl{position:absolute;left:52px;top:50px}.big{width:76px;height:68px;font-size:14px}#bBuild{width:92px;height:78px}#goalCard{max-width:150px;font-size:12px}.pill{height:38px;font-size:16px}.bar{width:46px}#top{gap:6px}.rb{width:42px;height:42px}}
 @media (max-height:500px){#side{flex-direction:row;top:auto;bottom:calc(12px + var(--sb))}.logo span{font-size:44px}.logo span+span{font-size:36px}#title{padding-top:12px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+/* QA: short but wide frames (640x360, landscape phones): keep the side buttons in a column so they never sit under the bottom bar / place bar */
+@media (max-height:500px) and (min-width:560px){#side{flex-direction:column;top:calc(58px + var(--st));bottom:auto;gap:8px}}
+@media (max-height:560px){#mc{padding:14px 16px 14px;max-height:calc(100% - 16px)}#mc h2{font-size:22px;margin-bottom:4px}#mc p{margin:4px 0}.num{font-size:36px}.num svg{width:32px;height:32px}.acts{margin-top:10px;gap:8px}.btn{padding:10px 16px}.gift{width:64px;height:64px;margin:0 auto}.goal{margin:6px 0;padding:8px 10px}}
+@media (max-height:500px) and (min-width:560px){#mc{width:min(92vw,560px)}#mc .grid2{grid-template-columns:repeat(4,1fr);gap:8px}#mc .grid2 .btn{padding:10px 8px;font-size:15px}.adv{grid-template-columns:repeat(12,1fr);gap:5px;margin:8px 0}.door{border-radius:8px;font-size:14px}}
+@media (max-height:420px){#mc{padding-top:10px;padding-bottom:10px}#mc p{margin:3px 0}.num{font-size:30px;line-height:1.1}.num svg{width:26px;height:26px}#rkTxt{margin:0!important;font-size:12px;line-height:1.2}#mc .txt{padding:8px 12px}.acts{margin-top:8px}}
+@media (max-width:520px){.big span{white-space:nowrap}.big.ad{font-size:12.5px}}
+.tog{width:60px;height:36px}.tog::after{width:28px;height:28px}.tog[aria-checked=true]::after{left:28px}

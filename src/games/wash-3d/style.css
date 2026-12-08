@@ -137,3 +137,13 @@ button:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #7c5cff}
 
 /* short viewports (portal frames, landscape phones): size the logo by height so it never clips */
 @media (max-height:600px){.logo .l1{font-size:clamp(14px,5vh,34px)}.logo .l2{font-size:clamp(36px,13vh,112px)}}
+
+/* QA: short / small portal frames (640x360, landscape phones) */
+@media (min-aspect-ratio:6/5){#title{justify-content:safe center}.tmenu{width:min(max(40vw,340px),430px)}#cmp .lbA{right:calc(env(safe-area-inset-right) + 4vw + min(94vw,430px) + 12px)}}
+.grid button{padding:10px 2px}
+@media (max-height:500px){.sheet{max-height:calc(100% - 12px);overflow:auto;overscroll-behavior:contain}}
+@media (max-height:500px) and (min-aspect-ratio:6/5){.sheet{top:50%;bottom:auto;transform:translateY(-50%);width:min(56vw,420px)}@keyframes upr{from{transform:translate(120%,-50%)}}#cmp .lbA{right:calc(env(safe-area-inset-right) + 4vw + min(56vw,420px) + 12px)}}
+@media (max-height:420px){.sheet{padding:8px 14px 10px}.sheet h2{font-size:22px}.stars{font-size:24px}.sheet .sub{margin-bottom:4px;font-size:14px}.reward{font-size:22px;margin:2px 0 6px}.sheet .row{margin-top:6px}.sheet .big{margin-top:8px;padding:8px;font-size:19px}.newb{margin-bottom:2px}.sheet .small{margin:2px 0}.nick{margin:4px 0}}
+#bTurbo{min-height:38px}
+#cmp .knob{left:clamp(30px,var(--x,50%),calc(100% - 30px))}
+@media (max-width:420px){.top .job{max-width:none;min-width:0;flex:0 1 auto;font-size:15px}}

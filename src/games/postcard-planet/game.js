@@ -231,6 +231,7 @@ function renderDests() {
     b.onclick = () => { sfx.click(); select(d); }; box.appendChild(b);
   });
 }
+$('dests').addEventListener('wheel', (e) => { const b = e.currentTarget; if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && b.scrollWidth > b.clientWidth) { b.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 function findDest(id) { return LMS.find((l) => l.id === id) || allPlaces().map((p) => ({ ...p, kind: 'place' })).find((p) => p.id === id) || null; }
 function select(d) {
   sel = d; globe.select(d.id); S.tut.g = 1; $('hand').classList.add('off');

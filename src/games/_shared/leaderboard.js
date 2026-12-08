@@ -65,15 +65,15 @@ export const LB = {
     }
   },
   openPanel(game, boards, opts = {}) {
-    document.getElementById('cozy-lb')?.remove();
+    const prev = document.getElementById('cozy-lb'); if (prev) { prev._close ? prev._close() : prev.remove(); }
     const el = document.createElement('div');
     el.id = 'cozy-lb';
     el.innerHTML = `<style>
 #cozy-lb{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(20,16,40,.55);backdrop-filter:blur(6px);font-family:"Nunito",ui-rounded,system-ui,sans-serif;animation:lbf .25s ease}
 #cozy-lb .p{width:min(92vw,420px);max-height:86vh;display:flex;flex-direction:column;background:#fffaf2;color:#2b2340;border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;animation:lbp .35s cubic-bezier(.2,1.4,.4,1)}
 #cozy-lb h2{margin:0;padding:18px 20px 6px;font-size:22px;display:flex;justify-content:space-between;align-items:center}
-#cozy-lb .x{border:0;background:#eee6ff;border-radius:50%;width:34px;height:34px;font-size:18px;cursor:pointer}
-#cozy-lb .tabs,#cozy-lb .bds{display:flex;gap:6px;padding:6px 16px;flex-wrap:wrap}
+#cozy-lb .x{position:static;flex:none;margin:0;box-shadow:none;border:0;background:#eee6ff;border-radius:50%;width:34px;height:34px;font-size:18px;font-weight:400;cursor:pointer;color:#2b2340;display:grid;place-items:center}
+#cozy-lb .tabs,#cozy-lb .bds{display:flex;gap:6px;padding:6px 16px;margin:0;flex-wrap:wrap}
 #cozy-lb .tabs button,#cozy-lb .bds button{border:0;border-radius:999px;padding:7px 12px;background:#efe7ff;color:#4b3a7a;font-weight:800;cursor:pointer}
 #cozy-lb .tabs button[aria-pressed=true],#cozy-lb .bds button[aria-pressed=true]{background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff}
 #cozy-lb ol{list-style:none;margin:0;padding:8px 16px 12px;overflow:auto}
@@ -89,6 +89,8 @@ export const LB = {
 #cozy-lb .m{padding:14px 18px;color:#776c93;text-align:center}
 @keyframes lbf{from{opacity:0}}@keyframes lbp{from{transform:scale(.85);opacity:0}}
 @media (prefers-reduced-motion:reduce){#cozy-lb,#cozy-lb .p{animation:none}}
+@media (pointer:coarse){#cozy-lb .tabs button,#cozy-lb .bds button{min-height:40px;padding:8px 13px}#cozy-lb .x{width:42px;height:42px}#cozy-lb input,#cozy-lb .save{min-height:44px}}
+@media (max-height:440px){#cozy-lb .p{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);width:min(94vw,520px)}#cozy-lb h2{padding:10px 16px 2px;font-size:19px}#cozy-lb .tabs,#cozy-lb .bds{padding:3px 14px}#cozy-lb ol{padding:4px 14px 6px}#cozy-lb li{padding:6px 10px;margin:3px 0}#cozy-lb .m{padding:6px 14px}#cozy-lb .f{padding:6px 14px 10px}}
 </style><div class="p" role="dialog" aria-modal="true" aria-label="Leaderboard">
 <h2>🏆 Leaderboard <button class="x" aria-label="Close">✕</button></h2>
 <div class="bds"></div><div class="tabs"><button data-p="day">Today</button><button data-p="week">This week</button><button data-p="all">All time</button></div>
@@ -113,7 +115,10 @@ export const LB = {
     }
     el.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { period = b.dataset.p; render(); }; });
     el.querySelector('.save').onclick = () => { inp.value = LB.setName(inp.value); opts.onName && opts.onName(inp.value); render(); };
-    const close = () => { el.remove(); opts.onClose && opts.onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+    const close = () => { document.removeEventListener('keydown', onKey, true); el.remove(); opts.onClose && opts.onClose(); };
+    document.addEventListener('keydown', onKey, true);
+    el._close = close;
     el.querySelector('.x').onclick = close;
     el.addEventListener('click', (e) => { if (e.target === el) close(); });
     render();

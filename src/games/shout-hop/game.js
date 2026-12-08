@@ -444,9 +444,9 @@ function showHint() {
   if (tut < 0 || G.state !== 'playing') { h.hidden = true; return; }
   h.hidden = false;
   const v = voiceOn(), el = v ? $('meter') : tut === 0 ? $('bWalk') : $('bJump'), r = el.getBoundingClientRect();
-  const x = cl(r.left + r.width / 2, 110, innerWidth - 110), y = v ? r.bottom + 60 : r.top + r.height / 2;
-  h.querySelector('.ring').style.cssText = `left:${r.left + r.width / 2}px;top:${v ? r.top + r.height / 2 : y}px`;
   const b = $('hintT'); b.textContent = v ? (tut === 0 ? 'Hum “mmmm” to walk' : 'Now SHOUT to jump!') : tut === 0 ? 'Hold to walk' : 'Hold, then release to jump!';
+  const hw = max(110, b.offsetWidth / 2 + 8), x = cl(r.left + r.width / 2, hw, innerWidth - hw), y = v ? r.bottom + 60 : r.top + r.height / 2; // keep the whole bubble on screen
+  h.querySelector('.ring').style.cssText = `left:${r.left + r.width / 2}px;top:${v ? r.top + r.height / 2 : y}px`;
   b.style.cssText = `left:${x}px;top:${v ? y + 50 : y - 62}px`;
 }
 

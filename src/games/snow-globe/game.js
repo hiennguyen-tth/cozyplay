@@ -455,7 +455,7 @@ function tutNext(){S.tut++;dirty=true;if(S.tut===5){hand(null);toast('Lovely! Yo
 function tutUpdate(){
 const T=S.tut,at=(el,dy)=>{if(!el)return null;const r=rect(el);return{x:r.left+r.width/2,y:r.top+dy};};
 if(G.state!=='playing'||!has('modal','off')||T>4)return hand(null);
-if(!T){const it=items.find(ready);if(!it)S.tut=1;else hand(screenOf(it.bub),'Tap the star to collect cheer');}
+if(!T){const it=items.find(ready);if(!it)S.tut=1;else if(has('drawer','open')||sel)hand(null);else hand(screenOf(it.bub),'Tap the star to collect cheer');}
 else if(T===1)hand(S.cheer<25?null:at($('bBuild'),10),'Tap Build',1);
 else if(T===2)hand(has('drawer','open')&&at(q($('cards'),'[data-t="cottage-red"]'),40),'Pick a cottage',1);
 else if(T===3){const m=sel&&markers.find((k)=>k.visible);hand(m&&screenOf(m),'Tap a glowing spot');}

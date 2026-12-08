@@ -591,7 +591,7 @@ $('dMenu').onclick=async()=>{SFX.click();await Ads.interstitial('menu');toTitle(
 $('dLB').onclick=()=>LB.openPanel(SLUG,boards(),{period:'day'});
 $('dShare').onclick=()=>share(comp?`I washed the ${j.def.n} in ${fmtT(time)} in Satisfying Wash 3D 🫧 Can you beat me?`:`I've washed ${S.total} things sparkling clean in Satisfying Wash 3D ✨`);
 if($('dShop'))$('dShop').onclick=()=>shop();
-if($('nickOk'))$('nickOk').onclick=()=>{const n=LB.setName($('nick').value);if(n.length>=2){const q=document.createElement('p');q.className='small';q.textContent=`Saved as ${n}!`;$('nickOk').parentElement.replaceWith(q);LB.submit(SLUG,j.mode==='speed'?'speed':'daily-'+j.seed,Math.max(0,100000-Math.round(time)));LB.submit(SLUG,'jobs',S.total);}};
+if($('nickOk'))$('nickOk').onclick=()=>{const n=LB.setName($('nick').value);if(n.length>=2){const q=document.createElement('p');q.className='small';q.textContent=`Saved as ${n}!`;const nk=$('nickOk').parentElement;if(nk.previousElementSibling&&nk.previousElementSibling.matches('p.small'))nk.previousElementSibling.remove();nk.replaceWith(q);LB.submit(SLUG,j.mode==='speed'?'speed':'daily-'+j.seed,Math.max(0,100000-Math.round(time)));LB.submit(SLUG,'jobs',S.total);}};
 $('cmp').classList.remove('hidden');cmpAnim=0;cmpX=1;
 }
 function coinsFly(n,from){
@@ -608,7 +608,7 @@ try{await navigator.clipboard.writeText(text+' '+PAGE);toast('Copied to clipboar
 }
 const card=$('card');
 function modal(html,prev){
-card.innerHTML=html;$('modal').classList.remove('hidden');if(state==='playing'){state='paused';card.dataset.resume=1;}
+card.innerHTML=html;$('modal').classList.remove('hidden');card.scrollTop=0;if(state==='playing'){state='paused';card.dataset.resume=1;}
 card.querySelectorAll('[data-x]').forEach((b)=>{b.onclick=()=>{SFX.click();closeModal();prev&&prev();};});
 const f=card.querySelector('button');f&&f.focus({preventScroll:true});
 }
@@ -625,7 +625,7 @@ return `<div class="up"><span class="ico" style="background:${u[5]}">${u[6]}</sp
 card.querySelectorAll('.buy').forEach((b)=>{b.onclick=()=>{
 const c=+b.dataset.c;if(S.coins<c)return;S.coins-=c;S.up[b.dataset.k]++;save();SFX.buy();updHud();
 if(b.dataset.k==='soap'&&J&&J.mode==='career'){$('tSoap').classList.remove('hidden');toast('Soap unlocked! Foam it up, then rinse 🫧');}
-const r=card.dataset.resume;delete card.dataset.resume;shop();if(r)card.dataset.resume=r;
+const r=card.dataset.resume,st=card.scrollTop;delete card.dataset.resume;shop();card.scrollTop=st;if(r)card.dataset.resume=r;
 };});
 }
 function jobsPanel(){

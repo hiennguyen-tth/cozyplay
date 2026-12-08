@@ -473,7 +473,7 @@ if(!need&&e){e.remove();dirt.delete(s)}if(e)pos(e,s.t,1);
 [[1,V(9.9,1.2,0)],[2,V(0,Y2+1.4,-10.6)]].forEach(([r,p])=>{
 let e=locks[r];let need=!S.rooms[r]&&PL();
 if(need&&!e){e=locks[r]=el('lock',`${ROOMS[r].n}<small>${ic('coin')}${fmt(ROOMS[r].cost)}</small>`,0,0);e.onclick=()=>openSheet('exp')}
-if(!need&&e){e.remove();locks[r]=null}if(e)pos(e,p,0,84);
+if(!need&&e){e.remove();locks[r]=null}if(e){pos(e,p,0,84);let nt=$('nav').getBoundingClientRect().top;if(parseFloat(e.style.top)>nt-26)e.style.top=(nt-26)+'px'}
 });
 uiT-=dt;if(uiT>0)return;uiT=.2;
 txt('vC',fmt(S.coins));txt('vH',fmt(S.hearts));txt('vJ',round(happy())+'%');let er=estRate();txt('vR','+'+(er<10?er.toFixed(1):fmt(er))+'/s');
@@ -494,7 +494,7 @@ if(S.tut===0&&bub){let r=bub.getBoundingClientRect();p=[r.left+r.width/2,r.top+r
 else if(S.tut===1&&S.coins>=upCost(0)){let r=$('nav').children[0].getBoundingClientRect();p=[r.left+r.width/2,r.top+20];m='Upgrade your coffee!';up=true}
 else if(S.tut===2&&cats[0]){p=scr(cats[0].p,.5);m='Tap a cat to pet it!'}
 }
-hd.hidden=!p;if(p){hd.style.transform=`translate(${p[0]}px,${p[1]}px)`;hd.classList.toggle('up',up);txt('handT',m)}
+hd.hidden=!p;if(p){hd.style.transform=`translate(${p[0]}px,${p[1]}px)`;hd.classList.toggle('up',up);txt('handT',m);$('handT').style.left=clamp(-90,8-p[0],innerWidth-188-p[0])+'px'}
 }
 let PL=()=>state==='playing';
 let state='loading',spawnT=2,saveT=5,worthT=30,adPause=false,last=performance.now();

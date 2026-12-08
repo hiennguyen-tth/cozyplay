@@ -443,11 +443,11 @@ adBtn('adTime','hide_time',hiding,()=>{S.time+=10;sfx('coin');const r=$('timer')
 adBtn('adXray','xray_hint',hiding,()=>{showXray();sfx('coin');toast('Seeker paths revealed!');});
 adBtn('adSecond','second_chance',()=>S.state==='lost',rehide);
 on('pauseBtn',()=>{click();openPause();});
-function openPause(){if(S.state!=='playing')return;S.prev=S.state;S.state='paused';S.paused=true;tx('pauseH','Paused');show('resumeBtn');show('quitBtn');openModal('pauseP');Sfx.suspend(true);}
+function openPause(){if(S.state!=='playing')return;S.prev=S.state;S.state='paused';S.paused=true;tx('pauseH','Paused');tx('resumeBtn','Resume');show('resumeBtn');show('quitBtn');openModal('pauseP');Sfx.suspend(true);}
 function resume(){show('pauseP',false);if(S.state==='paused'){S.state=S.prev;S.paused=false;}Sfx.suspend(false);}
 on('resumeBtn',()=>{resume();click();});
 on('quitBtn',()=>{resume();toTitle();});
-on('setBtn',()=>{click();tx('pauseH','Settings');show('resumeBtn',false);show('quitBtn',false);openModal('pauseP');});
+on('setBtn',()=>{click();tx('pauseH','Settings');tx('resumeBtn','Close');show('resumeBtn');show('quitBtn',false);openModal('pauseP');});
 on('resetBtn',()=>{openModal('confirmP');});
 on('cfNo',()=>show('confirmP',false));
 on('cfYes',()=>{Object.assign(save,{stars:[],skin:0,tut:false,streak:0,sday:0,dbest:{}});persist();crit.setSkin(SKINS[0]);show('confirmP',false);show('pauseP',false);S.paused=false;toTitle();toast('Progress reset');});
