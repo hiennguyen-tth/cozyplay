@@ -9,9 +9,14 @@ let playing = false;
 let lastMid = 0;
 
 function init() {
-  if (!ready) ready = (async () => { try { if (sdk()) await sdk().init(); } catch (e) { /* offline / not on CrazyGames */ } })();
+  if (!ready) ready = (async () => {
+    try {
+      if (sdk()) { await sdk().init(); sdk().game.loadingStart(); }
+    } catch (e) { /* offline / not on CrazyGames */ }
+  })();
   return ready;
 }
+init(); // start the SDK as soon as the game's modules begin loading
 
 function requestAd(type) {
   return new Promise((resolve) => {
@@ -36,7 +41,8 @@ function requestAd(type) {
 export const Ads = {
   init(h = {}) {
     hooks = h;
-    init();
+    // games call Ads.init() once their scene and UI are built: that is the end of loading
+    init().then(() => { try { sdk() && sdk().game.loadingStop(); } catch (e) {} });
     // The SDK needs a gameplay-start event; send one on the first interaction if the game doesn't.
     const first = () => { if (!playing) Ads.gameplayStart(); removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); };
     addEventListener('pointerdown', first, true);

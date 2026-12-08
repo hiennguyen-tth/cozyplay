@@ -58,6 +58,8 @@ function resize() {
   globe.camera.aspect = W.camera.aspect = w / h;
   globe.camera.fov = w >= h ? 40 : Math.min(70, 2 * Math.atan(Math.tan(20 * Math.PI / 180) * 0.85 / (w / h)) * 180 / Math.PI);
   W.camera.fov = w >= h ? 48 : 62; globe.camera.updateProjectionMatrix(); W.camera.updateProjectionMatrix();
+  globe.setViewport(w, h);
+  queueMicrotask(() => { if (LMS.length) renderFilter(); }); // option labels are shorter on narrow screens
 }
 addEventListener('resize', resize); resize();
 const fitDist = () => (innerWidth / innerHeight < 0.8 ? 3.5 : 3.3);
@@ -66,14 +68,26 @@ globe.cam.dist = fitDist() + 0.8;
 // ---------- landmarks & community ----------
 let LMS = [];
 let PLACES = [];
-const valid = (l) => l && typeof l.id === 'string' && typeof l.build === 'function' && isFinite(l.lat) && isFinite(l.lon);
+// the registry is metadata only; each model module is fetched on demand (globe mini on screen, card opened, flight)
+const valid = (l) => l && typeof l.id === 'string' && (typeof l.build === 'function' || typeof l.load === 'function') && isFinite(l.lat) && isFinite(l.lon);
+function ensureBuild(l) {
+  if (typeof l.build === 'function') return Promise.resolve(l);
+  if (!l._ld) l._ld = l.load().then((m) => { l.build = m.default; if (typeof l.build !== 'function') throw new Error('bad landmark ' + l.id); return l; })
+    .catch((e) => { l._ld = null; throw e; });
+  return l._ld;
+}
+// continents in travel order (eastward from Europe); chips, N-cycling and the passport follow this order
+const CONTS = [['Europe', 'Europe', 50, 12], ['Africa', 'Africa', 0, 22], ['Asia', 'Asia', 28, 98], ['Oceania', 'Oceania', -30, 145], ['North America', 'N. America', 36, -95], ['South America', 'S. America', -18, -62]];
+const contIdx = (c) => { const i = CONTS.findIndex((x) => x[0] === c); return i < 0 ? 99 : i; };
 async function loadLandmarks() {
   let list = [];
   try { list = ((await import('./landmarks/index.js')).LANDMARKS || []).filter(valid); } catch (e) { list = []; }
   if (!list.length) list = (await import('./placeholder-landmarks.js')).LANDMARKS;
-  LMS = list.map((l) => ({ ...l, kind: 'lm', facts: Array.isArray(l.facts) ? l.facts : [], color: l.color || '#ff7a59', code: l.countryCode || codeFor(l.country), city: l.city || '', country: l.country || '' }));
+  LMS = list.map((l) => ({ ...l, kind: 'lm', facts: Array.isArray(l.facts) ? l.facts : [], color: l.color || '#ff7a59', code: l.countryCode || codeFor(l.country), city: l.city || '', country: l.country || '', cont: continentOf(l.lat, l.lon) }))
+    .sort((a, b) => contIdx(a.cont) - contIdx(b.cont) || a.lon - b.lon);
+  globe.setLoader(ensureBuild);
   globe.setLandmarks(LMS); globe.queueMinis(LMS); globe.setVisited(new Set(Object.keys(S.stamps)));
-  renderDests(); updateHud();
+  renderFilter(); renderDests(); updateHud();
 }
 const imgCache = new Map();
 function loadImg(src) {
@@ -188,7 +202,8 @@ function setMode(m) {
   const g = m === 'globe', sc = m === 'scene';
   $('title').classList.toggle('off', m !== 'title');
   $('hud').classList.toggle('off', !(g || sc));
-  $('gside').hidden = !g; $('dests').hidden = !g;
+  $('gside').hidden = !g; $('dbar').hidden = !g;
+  if (!g) $('glabels').textContent = '';
   $('bBack').hidden = !sc; $('bPhoto').hidden = !(g || sc);
   $('mh').classList.toggle('off', m !== 'mystery');
   $('pick').classList.toggle('off', m !== 'pick');
@@ -221,20 +236,53 @@ setInterval(() => { const d = S.myst && S.myst.seed === LB.dailySeed(); $('tDail
 
 // ---------- destination chips + card ----------
 let sel = null;
+// destination filter: continent select + search box (both narrow the chips and the N / Tab cycle)
+const DF = { cont: '', q: '' };
+const fold = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
+const matches = (d) => (!DF.cont || (d.cont || continentOf(d.lat, d.lon)) === DF.cont) &&
+  (!DF.q || [d.name, d.city, d.country].some((t) => fold(t).includes(DF.q)));
+const destList = () => [...LMS, ...(API.available === false ? [] : allPlaces().map((p) => ({ ...p, kind: 'place' })))].filter(matches);
+function renderFilter() {
+  const el = $('dCont'); if (!el) return;
+  const cnt = (c) => { const l = LMS.filter((x) => !c || x.cont === c); return `${l.filter((x) => S.stamps[x.id]).length}/${l.length}`; };
+  el.innerHTML = `<option value="">🌍 ${innerWidth > 700 ? 'All places' : 'All'} · ${cnt('')}</option>` + CONTS.filter(([c]) => LMS.some((l) => l.cont === c)).map(([c, short]) => `<option value="${esc(c)}"${DF.cont === c ? ' selected' : ''}>${esc(short)} · ${cnt(c)}</option>`).join('');
+  el.value = DF.cont;
+}
 function renderDests() {
   const box = $('dests'); box.innerHTML = '';
-  const list = [...LMS, ...(API.available === false ? [] : allPlaces().map((p) => ({ ...p, kind: 'place' })))];
+  const list = destList();
+  if (!list.length) { const e = document.createElement('div'); e.className = 'chip none'; e.textContent = DF.q ? 'No place matches — try another name' : 'No places here yet'; box.appendChild(e); }
   list.forEach((d) => {
     const b = document.createElement('button'); b.className = 'chip' + (d.kind === 'place' ? ' place' : '') + (sel && sel.id === d.id ? ' sel' : ''); b.setAttribute('role', 'listitem');
     b.style.setProperty('--c', d.kind === 'place' ? '#6fb6ff' : d.color);
     b.innerHTML = `<span class="d">${S.stamps[d.id] ? '✓' : d.kind === 'place' ? '📷' : ''}</span>${esc(d.name)}`;
     b.onclick = () => { sfx.click(); select(d); }; box.appendChild(b);
   });
+  const sb = box.querySelector('.chip.sel'); if (sb) { const l = sb.offsetLeft, r = l + sb.offsetWidth; if (l < box.scrollLeft || r > box.scrollLeft + box.clientWidth) box.scrollLeft = l - (box.clientWidth - sb.offsetWidth) / 2; }
+}
+$('dCont').onchange = (e) => {
+  DF.cont = e.target.value; sfx.click(); renderDests(); $('dests').scrollLeft = 0;
+  const c = CONTS.find((x) => x[0] === DF.cont);
+  if (c && G.mode === 'globe') { if (sel && !matches(sel)) cardOff(); globe.focus(c[2], c[3], Math.max(2.5, fitDist() - 0.5), 1.2); }
+  e.target.blur();
+};
+$('dSearch').oninput = (e) => { DF.q = fold(e.target.value.trim()); renderDests(); $('dests').scrollLeft = 0; };
+$('dSearch').onkeydown = (e) => {
+  if (e.key === 'Enter') { const d = destList()[0]; if (d) { sfx.click(); select(d); } e.preventDefault(); }
+  if (e.key === 'Escape') { e.target.value = ''; DF.q = ''; renderDests(); e.target.blur(); }
+  e.stopPropagation();
+};
+function cycleDest(dir) {
+  const list = destList().filter((d) => d.kind === 'lm'), pool = list.length ? list : LMS;
+  if (!pool.length) return;
+  const i = sel ? pool.findIndex((l) => l.id === sel.id) : -1;
+  select(pool[i < 0 ? (dir > 0 ? 0 : pool.length - 1) : (i + dir + pool.length) % pool.length]);
 }
 $('dests').addEventListener('wheel', (e) => { const b = e.currentTarget; if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && b.scrollWidth > b.clientWidth) { b.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 function findDest(id) { return LMS.find((l) => l.id === id) || allPlaces().map((p) => ({ ...p, kind: 'place' })).find((p) => p.id === id) || null; }
 function select(d) {
-  sel = d; globe.select(d.id); S.tut.g = 1; $('hand').classList.add('off');
+  sel = d; globe.select(d.id);
+  if (d.kind === 'lm') ensureBuild(d).catch(() => { /* offline: retried on flight */ }); S.tut.g = 1; $('hand').classList.add('off');
   const wide = innerWidth > 700; globe.focus(d.lat - (wide ? 0 : 16), d.lon - (wide ? 9 : 0), Math.min(globe.cam.dist, wide ? 2.4 : 2.7), 1.1);
   const lm = d.kind === 'lm', code = lm ? d.code : codeFor(d.country);
   $('cFlag').textContent = flag(code);
@@ -284,12 +332,43 @@ function tutorialHand() {
   tick();
 }
 
+// ---------- name labels on the globe (only when zoomed in; decluttered like the minis) ----------
+const labelPool = [];
+let labelsOn = false;
+function drawLabels() {
+  const box = $('glabels');
+  const on = G.mode === 'globe' && !G.modal && !globe.flying && globe.cam.dist < 2.75;
+  if (!on) { if (labelsOn) { labelPool.forEach((e) => { e.hidden = true; }); labelsOn = false; } return; }
+  labelsOn = true;
+  const taken = [], out = [], top = 64, bottom = innerHeight - 96;
+  for (const p of globe.shownPins()) {
+    const d = LMS.find((l) => l.id === p.id); if (!d || p.y < top || p.y > bottom || p.x < 8 || p.x > innerWidth - 8) continue;
+    const w = d.name.length * 6.4 + 16, x = Math.min(innerWidth - w / 2 - 4, Math.max(w / 2 + 4, p.x)), r = { x0: x - w / 2, x1: x + w / 2, y0: p.y + 4, y1: p.y + 24 };
+    p.x = x;
+    if (taken.some((t) => r.x0 < t.x1 + 4 && r.x1 > t.x0 - 4 && r.y0 < t.y1 + 2 && r.y1 > t.y0 - 2)) continue;
+    taken.push(r); out.push([d, p]);
+  }
+  while (labelPool.length < out.length) {
+    const e = document.createElement('button'); e.className = 'glab'; e.tabIndex = -1;
+    e.onclick = () => { const d = LMS.find((l) => l.id === e.dataset.id); if (d) { sfx.click(); select(d); } };
+    box.appendChild(e); labelPool.push(e);
+  }
+  labelPool.forEach((e, i) => {
+    const o = out[i]; if (!o) { e.hidden = true; return; }
+    const [d, p] = o; e.hidden = false;
+    if (e.dataset.id !== d.id) { e.dataset.id = d.id; e.textContent = (S.stamps[d.id] ? '✓ ' : '') + d.name; e.style.setProperty('--c', d.color); }
+    e.classList.toggle('sel', !!(sel && sel.id === d.id));
+    e.style.transform = `translate(${Math.round(p.x)}px,${Math.round(p.y + 6)}px) translateX(-50%)`;
+  });
+}
+
 // ---------- flight & scenes ----------
 function fly(d, first) {
   if (G.mode !== 'globe') return;
   cardOff(); sfx.whoosh(); S.tut.g = 1;
   const from = S.loc || v2ll(globe.camera.position);
-  const arrive = () => { $('fade').classList.add('on'); setTimeout(() => { enterDest(d, first); }, 480); };
+  const ready = d.kind === 'lm' ? ensureBuild(d).catch(() => null) : Promise.resolve();
+  const arrive = () => { $('fade').classList.add('on'); Promise.all([ready, new Promise((r) => setTimeout(r, 480))]).then(() => enterDest(d, first)); };
   if (first) { G.mode = 'flight'; setMode('flight'); arrive(); return; }
   setMode('flight'); globe.fly(from, d, arrive);
 }
@@ -298,7 +377,7 @@ function enterDest(d, first) {
   const dest = { ...d, biome: biomeAt(d.lat, d.lon), photoTex: d.big || null,
     facts: lm ? d.facts : [`This postcard was shared by ${d.author}.`, d.city ? `It shows a place in ${d.city}${d.country ? ', ' + d.country : ''}.` : ''].filter(Boolean),
     gallery: API.available === false ? [] : allPlaces().filter((p) => p.id !== d.id && distKm(p, d) < 1500).map((p) => ({ ...p, tex: p.big || null })) };
-  dest.group = null; if (lm) { try { dest.group = lmGroup(d); } catch (e) { /* broken landmark: empty island */ } }
+  dest.group = null; if (lm && typeof d.build === 'function') { try { dest.group = lmGroup(d); } catch (e) { /* broken landmark: empty island */ } }
   W.enter(dest, S.look);
   view = 'world'; setMode('scene'); G.dest = d;
   S.loc = { lat: d.lat, lon: d.lon }; S.flights++;
@@ -337,7 +416,7 @@ function interact(h) {
     S.stamps[d.id] = Date.now(); S.tut.s = 1; save();
     stampFx(stampSVG(d.name, flag(d.code), stampDate(), d.color)); W.pose = 'wave';
     setTimeout(() => { toast(`📮 ${d.name} stamp collected!`); updateHud(true); }, 700);
-    globe.setVisited(new Set(Object.keys(S.stamps)));
+    globe.setVisited(new Set(Object.keys(S.stamps))); renderFilter();
     const n = N(); LB.submit(SLUG, 'stamps', n.total).then((r) => { if (r && r.best === n.total && !LB.name() && !G.nickAsked) { G.nickAsked = 1; setTimeout(() => toast('🏆 Set a nickname in 🏆 Leaderboards to appear on the boards!', 4200), 2500); } });
     checkAch(); renderDests();
   } else if (h.type === 'photo') { W.facePhoto(); photo(true); }
@@ -412,7 +491,11 @@ function openPassport(tab = ppTab) {
   ppTab = tab; const n = N(), r = rankOf(n.total), nx = RANKS.find((x) => x[1] > n.total);
   const tabs = [['stamps', '📮 Landmarks'], ['countries', '🌍 Countries'], ['ach', '🏅 Achievements'], ['look', '🎒 Traveller']];
   let body = '';
-  if (tab === 'stamps') body = `<div class="book"><div class="stamps">${LMS.map((l) => `<div class="st ${S.stamps[l.id] ? '' : 'no'}" style="--r:${(hashN(l.id) % 20) - 10}deg">${stampSVG(l.name, flag(l.code), stampDate(S.stamps[l.id]), l.color, !!S.stamps[l.id])}${esc(l.city || l.name)}</div>`).join('')}${S.bonus ? `<div class="st" style="--r:6deg">${stampSVG('First Class', '✈️', '× ' + S.bonus, '#c79a1b')}Bonus stamps</div>` : ''}</div></div>`;
+  const stampEl = (l) => `<div class="st ${S.stamps[l.id] ? '' : 'no'}" style="--r:${(hashN(l.id) % 20) - 10}deg">${stampSVG(l.name, flag(l.code), stampDate(S.stamps[l.id]), l.color, !!S.stamps[l.id])}${esc(l.city || l.name)}</div>`;
+  if (tab === 'stamps') body = `<p class="pprog"><b>${n.lm}</b> / ${n.lmTotal} landmark stamps<i style="--p:${n.lmTotal ? (n.lm / n.lmTotal * 100).toFixed(1) : 0}%"></i></p><div class="book">${[...CONTS.map((c) => c[0]), ''].map((c) => {
+    const ls = LMS.filter((l) => (c ? l.cont === c : contIdx(l.cont) === 99)); if (!ls.length) return '';
+    return `<h4 class="conth">${esc(c || 'Elsewhere')} <span>${ls.filter((l) => S.stamps[l.id]).length}/${ls.length}</span></h4><div class="stamps">${ls.map(stampEl).join('')}</div>`;
+  }).join('')}${S.bonus ? `<h4 class="conth">Bonus</h4><div class="stamps"><div class="st" style="--r:6deg">${stampSVG('First Class', '✈️', '× ' + S.bonus, '#c79a1b')}Bonus stamps</div></div>` : ''}</div>`;
   if (tab === 'countries') { const cs = Object.entries(S.countries); body = `<div class="book">${cs.length ? `<div class="stamps">${cs.map(([nm, v]) => `<div class="st" style="--r:${(hashN(nm) % 16) - 8}deg">${countrySVG(nm, v.code, v.ts)}</div>`).join('')}</div>` : '<p style="text-align:center;font-weight:800;color:#8a7ca8">No countries yet — fly somewhere to get your first entry stamp! ✈</p>'}</div><p style="font-weight:800;color:#7a6c98">Continents: ${S.conts.length ? esc(S.conts.join(' · ')) : '—'}</p>`; }
   if (tab === 'ach') body = `<div class="ach">${ACH.map(([id, nm, ds]) => `<div class="${S.ach.includes(id) ? 'on' : ''}"><i>${ACH_IC[id]}</i><span>${esc(nm)}<small>${esc(ds)}</small></span></div>`).join('')}</div>`;
   if (tab === 'look') body = lookHTML();
@@ -448,7 +531,7 @@ function settings() {
 }
 function help() {
   openModal('help', `<h2>🧳 How to play</h2><ul class="help">
-  <li><b>Spin the globe</b> — drag (or arrow keys), zoom with the wheel or a pinch, then pick a landmark pin or a chip at the bottom.</li>
+  <li><b>Spin the globe</b> — drag (or arrow keys), zoom with the wheel or a pinch, then pick a landmark pin or a chip at the bottom. Narrow the chips by continent or search by name (<kbd>/</kbd>); <kbd>N</kbd> cycles through them.</li>
   <li><b>Fly there ✈</b> and explore the island with your traveller: <kbd>WASD</kbd>/arrows or click/tap the ground to walk, drag to look around.</li>
   <li><b>Hotspots</b> float above signs (fun facts), the striped <b>stamp booth</b> (passport stamp!) and the 📷 photo spot. Press <kbd>E</kbd> or the button.</li>
   <li><b>Passport 📘</b> — landmark &amp; country stamps, achievements and your traveller's look. More stamps = higher rank (Bronze → Diamond).</li>
@@ -542,6 +625,7 @@ function openContribute() {
    <div class="pinr"><button type="button" class="cta ghost sm" id="fPin">📍 ${draft.lat != null ? 'Move pin' : 'Drop a pin on the globe'}</button><span>${draft.lat != null ? `${draft.lat.toFixed(2)}, ${draft.lon.toFixed(2)}` : ''}</span></div>
    <label class="chk"><input type="checkbox" id="fOk" ${draft.ok ? 'checked' : ''}>I took this photo or have the right to share it, and it has no people's faces as the main subject.</label>
    <p class="err" id="fErr"></p>
+   <p style="margin:0 0 10px;font-size:12px;line-height:1.4;color:#7a6c98">Your photo and place details are sent to the CozyPlay server, reviewed, and shown publicly to other players if approved. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener" style="color:inherit">Privacy Policy</a> · <a href="https://cozyplay-games.pages.dev/terms/" target="_blank" rel="noopener" style="color:inherit">Terms</a></p>
    <button class="cta" id="fGo" type="submit">Send postcard ✉</button>
   </form>${mineList}`);
   const keep = () => { draft.name = b.querySelector('#fName').value; draft.city = b.querySelector('#fCity').value; draft.country = b.querySelector('#fCountry').value; draft.ok = b.querySelector('#fOk').checked; };
@@ -686,7 +770,8 @@ addEventListener('keydown', (e) => {
     if (e.key === '+' || e.key === '=') zoom(1 / 1.15);
     if (e.key === '-') zoom(1.15);
     if (G.mode === 'globe') {
-      if (e.code === 'KeyN' || e.code === 'Tab') { e.preventDefault(); if (LMS.length) { const i = sel ? LMS.findIndex((l) => l.id === sel.id) : -1; select(LMS[(i + (e.shiftKey ? LMS.length - 1 : 1)) % LMS.length]); } }
+      if (e.code === 'KeyN' || e.code === 'Tab') { e.preventDefault(); cycleDest(e.shiftKey ? -1 : 1); }
+      if (e.key === '/' || (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey)) { e.preventDefault(); $('dSearch').focus(); }
       if (e.key === 'Enter' && sel && e.target === document.body) fly(sel, false);
       if (e.code === 'KeyP') photo(true);
       if (e.code === 'KeyM') mystery();
@@ -712,6 +797,7 @@ function loop(now) {
   if (G.factAt && W.player && Math.hypot(W.player.position.x - G.factAt.x, W.player.position.z - G.factAt.z) > 5) { G.factAt = null; $('fact').classList.add('off'); }
   if (G.mode === 'mystery' && !M.done) { const s = (now - M.t0) / 1000 | 0, t = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; if ($('mTime').textContent !== t) $('mTime').textContent = t; }
   render();
+  if (view === 'globe' && (fn & 1) === 0) drawLabels();
   // adaptive resolution for slower devices
   adaptT += dt; ft += dt; fn++;
   if (adaptT > 3 && fn > 30) { const avg = ft / fn; if (avg > 0.034 && PR > 1) { PR = Math.max(1, PR - 0.25); renderer.setPixelRatio(PR); resize(); } ft = 0; fn = 0; adaptT = 0; }
@@ -729,7 +815,10 @@ loadLandmarks();
 loadCommunity();
 
 // ---------- debug API ----------
-Object.defineProperties(game, { landmarks: { get: () => LMS.map((l) => l.id) }, places: { get: () => allPlaces().length }, community: { get: () => API.available } });
+Object.defineProperties(game, { landmarks: { get: () => LMS.map((l) => l.id) }, places: { get: () => allPlaces().length }, community: { get: () => API.available },
+  // QA: globe stats (minis built, minis on screen, labels) and the selected destination
+  globeInfo: { get: () => ({ minis: globe.minis, shown: globe.shownPins().length, dist: +globe.cam.dist.toFixed(2), labels: labelPool.filter((e) => !e.hidden).length }) },
+  selected: { get: () => (sel ? sel.id : null) } });
 Object.assign(game, {
   flyTo(id, first = false) { if (G.mode === 'title') start(); if (G.modal) closeModal(); if (G.mode === 'scene') { W.exit(); view = 'globe'; setMode('globe'); } const d = findDest(id) || LMS[0]; if (d) { select(d); fly(d, first); } return !!d; },
   mystery(practice) { if (G.modal) closeModal(); mystery(practice); },
@@ -738,4 +827,7 @@ Object.assign(game, {
   walkTo(x, z) { W.target = { x, z }; }, photo, back: () => back(), closeModal, openContribute,
   debugStampAll() { LMS.forEach((l) => { S.stamps[l.id] = S.stamps[l.id] || Date.now(); if (l.country) S.countries[l.country] = S.countries[l.country] || { code: l.code, ts: Date.now() }; }); save(); updateHud(true); checkAch(); globe.setVisited(new Set(Object.keys(S.stamps))); },
   select(id) { const d = findDest(id); if (d) select(d); },
+  // QA: camera control + globe stats (minis built, pins shown) and the destination filter
+  view(lat, lon, dist) { globe.focus(lat, lon, dist ?? globe.cam.dist, 0.01); },
+  filter(cont = '', q = '') { DF.cont = cont; DF.q = fold(q); $('dCont').value = cont; $('dSearch').value = q; renderDests(); return destList().map((d) => d.id); },
 });

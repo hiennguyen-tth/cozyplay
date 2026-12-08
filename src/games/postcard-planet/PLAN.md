@@ -28,6 +28,8 @@ for a no-op at export time — just use the Ads API normally).
   Ha Long Bay karst islands with a junk boat (Vietnam), Hoi An lantern street / Japanese Bridge (Vietnam),
   Santorini white-blue houses, Machu Picchu terraces, Leaning Tower of Pisa, Golden Gate-style red bridge.
   (16 total; famous buildings themselves are fine to depict in stylised form; avoid logos/brand text.)
+- World expansion: +27 landmarks (43 total, every continent). Registry entries carry `load: () => import('./<id>.js')`
+  instead of `build` (lazy); Daily Mystery clues for them live in `data.js` MYSTERY.
 - Also `landmarks/preview.html` to view any landmark by `?id=` (for QA screenshots).
 
 ### Game client (owner: game developer)

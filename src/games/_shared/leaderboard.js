@@ -83,7 +83,7 @@ export const LB = {
 #cozy-lb li:nth-child(1) .r{background:#ffd54a}#cozy-lb li:nth-child(2) .r{background:#d9dde6}#cozy-lb li:nth-child(3) .r{background:#f0b27a}
 #cozy-lb .n{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cozy-lb .s{font-weight:900;color:#7c3aed}
-#cozy-lb .f{padding:10px 16px 16px;display:flex;gap:8px}
+#cozy-lb .f{padding:10px 16px 6px;display:flex;gap:8px}#cozy-lb .pv{margin:0;padding:0 16px 14px;font-size:11px;line-height:1.4;opacity:.75}#cozy-lb .pv a{color:inherit;text-decoration:underline}
 #cozy-lb input{flex:1;min-width:0;border:2px solid #e3d9ff;border-radius:12px;padding:9px 12px;font:inherit}
 #cozy-lb .save{border:0;border-radius:12px;padding:9px 14px;font-weight:900;color:#fff;background:#22c55e;cursor:pointer}
 #cozy-lb .m{padding:14px 18px;color:#776c93;text-align:center}
@@ -95,7 +95,7 @@ export const LB = {
 <h2>🏆 Leaderboard <button class="x" aria-label="Close">✕</button></h2>
 <div class="bds"></div><div class="tabs"><button data-p="day">Today</button><button data-p="week">This week</button><button data-p="all">All time</button></div>
 <ol></ol><p class="m" hidden></p>
-<div class="f"><input maxlength="16" placeholder="Your nickname" aria-label="Nickname"><button class="save">Save</button></div></div>`;
+<div class="f"><input maxlength="16" placeholder="Your nickname" aria-label="Nickname"><button class="save">Save</button></div><p class="pv">Your nickname and scores are saved on the public CozyPlay leaderboard. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="https://cozyplay-games.pages.dev/terms/" target="_blank" rel="noopener">Terms</a></p></div>`;
     document.body.appendChild(el);
     let period = opts.period || 'week', board = boards[0];
     const ol = el.querySelector('ol'), msg = el.querySelector('.m');

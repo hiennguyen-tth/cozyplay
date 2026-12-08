@@ -239,23 +239,32 @@ c=c*(.5+.62*d)+sp+fr*vec3(.55,.75,1.)*.45+foam*.22;gl_FragColor=vec4(c,1.);}`,
     ring = new THREE.InstancedMesh(new THREE.TorusGeometry(0.016, 0.004, 6, 18), new THREE.MeshStandardMaterial({ color: '#ffd34d', roughness: 0.3, metalness: 0.4, emissive: '#7a5a00' }), list.length);
     list.forEach((lm, idx) => {
       const r = surfaceR(lm.lat, lm.lon), n = ll2v(lm.lat, lm.lon), pos = n.clone().multiplyScalar(r);
-      items.push({ id: lm.id, kind: 'lm', data: lm, n, base: pos, pos: pos.clone().addScaledVector(n, 0.1), idx, mini: null });
+      items.push({ id: lm.id, kind: 'lm', data: lm, n, base: pos, pos: pos.clone().addScaledVector(n, 0.1), idx, mini: null, f: 1, show: false, front: false });
       pins.setColorAt(idx, new THREE.Color(lm.color || '#ff7a59'));
     });
     world.add(pins, ring);
     updatePins(0);
   }
-  // minis are built lazily (one per frame) so the first frame is fast
-  const miniQueue = [];
-  function addMini(id, geo) {
-    const it = items.find((i) => i.id === id); if (!it || !geo) return;
+  // Minis are built lazily: only for pins that are on screen and win the declutter pass. A landmark's model
+  // module is fetched on demand through the loader (set by the game), then baked — at most one per frame.
+  const bakeQ = [];
+  let loader = null, wantMinis = false, vw = 1280, vh = 720;
+  function addMini(it, geo) {
+    if (!geo) { it.failed = true; return; }
     geo.computeBoundingBox(); const bb = geo.boundingBox, h = Math.max(bb.max.y - bb.min.y, 1), w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
     const s = Math.min(0.085 / h, 0.09 / w);
     const m = new THREE.Mesh(geo, miniMat);
-    m.position.copy(it.base); m.quaternion.setFromUnitVectors(up, it.n); m.scale.setScalar(s); m.userData.s = s;
+    m.position.copy(it.base); m.quaternion.setFromUnitVectors(up, it.n); m.scale.setScalar(0.0001); m.userData.s = s;
     it.mini = m; world.add(m);
   }
-  function queueMinis(list) { list.forEach((lm) => miniQueue.push(lm)); }
+  function requestMini(it) {
+    if (it.mini || it.loading || it.failed) return;
+    it.loading = true;
+    if (typeof it.data.build === 'function') { bakeQ.push(it); return; }
+    if (!loader) { it.failed = true; return; }
+    loader(it.data).then(() => bakeQ.push(it), () => { it.failed = true; it.loading = false; });
+  }
+  function queueMinis() { wantMinis = true; }
 
   const frameTex = new Map();
   function setPlaces(list, onTex) {
@@ -270,21 +279,51 @@ c=c*(.5+.62*d)+sp+fr*vec3(.55,.75,1.)*.45+foam*.22;gl_FragColor=vec4(c,1.);}`,
     });
   }
 
-  const cdir = new THREE.Vector3();
+  // Declutter: minis keep a capped on-screen size (they shrink as you zoom in), and where pins crowd together
+  // only one mini per spot is shown — the others keep a small pin you can still click. Selected first, then
+  // the minis already showing (hysteresis, no flicker), then registry order.
+  const cdir = new THREE.Vector3(), xq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  let shown = [];
+  function declutter() {
+    const lms = items.filter((i) => i.kind === 'lm');
+    const k = vh / 2 / Math.tan(camera.fov * D / 2), maxPx = THREE.MathUtils.clamp(vh * 0.08, 38, 64);
+    const horizon = Math.max(0.1, 1.02 / Math.max(cam.dist, 1.05)); // beyond the visible cap when zoomed in
+    const rank = (i) => (i.id === selected ? -2e3 : i.show ? -1e3 : 0) + i.idx;
+    lms.sort((a, b) => rank(a) - rank(b));
+    shown = [];
+    for (const it of lms) {
+      const facing = it.n.dot(cdir);
+      const depth = camera.position.distanceTo(it.base), px = 0.09 * k / Math.max(depth, 0.05);
+      it.f = Math.min(1, maxPx / px);
+      tv.copy(it.base).project(camera); it.sx = (tv.x + 1) / 2 * vw; it.sy = (1 - tv.y) / 2 * vh;
+      it.front = pinsVisible && facing > horizon;
+      it.show = false;
+      if (!it.front || it.failed) continue;
+      const sep = px * it.f * 0.78;
+      if (it.id !== selected && shown.some((o) => (o.sx - it.sx) ** 2 + (o.sy - it.sy) ** 2 < sep * sep)) continue;
+      it.show = true; shown.push(it);
+      if (wantMinis) requestMini(it);
+    }
+  }
   function updatePins(t) {
     if (!pins) return;
     cdir.copy(camera.position).normalize();
+    declutter();
     items.forEach((it) => {
       if (it.kind !== 'lm') return;
-      const sel = selected === it.id, b = Math.sin(t * 2.2 + it.idx) * 0.006;
-      const s = pinsVisible && it.n.dot(cdir) > -0.05 ? (sel ? 1.45 : 1) : 0;
-      tv.copy(it.base).addScaledVector(it.n, 0.092 + b + (sel ? 0.012 : 0));
+      const sel = selected === it.id, b = Math.sin(t * 2.2 + it.idx) * 0.006 * it.f, high = it.show && it.mini;
+      const s = it.front || (pinsVisible && it.n.dot(cdir) > -0.05) ? it.f * (sel ? 1.45 : high ? 1 : 0.8) : 0;
+      tv.copy(it.base).addScaledVector(it.n, high ? (0.092 + b + (sel ? 0.012 : 0)) * it.f : 0.012 * it.f + b * 0.3);
+      it.pos.copy(tv).addScaledVector(it.n, 0.03 * s);
       tq.setFromUnitVectors(up, it.n);
       pins.setMatrixAt(it.idx, tm.compose(tv, tq, ts.setScalar(s)));
-      const vs = visited.has(it.id) && s ? 1 : 0;
+      const vs = visited.has(it.id) && s ? 1.6 * it.f : 0;
       tv.copy(it.base).addScaledVector(it.n, 0.003);
-      ring.setMatrixAt(it.idx, tm.compose(tv, tq.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)), ts.setScalar(vs * 1.6)));
-      if (it.mini) { it.mini.visible = pinsVisible; const k = it.mini.userData.s * (sel ? 1.4 : 1); it.mini.scale.setScalar(it.mini.scale.x + (k - it.mini.scale.x) * 0.15); }
+      ring.setMatrixAt(it.idx, tm.compose(tv, tq.multiply(xq), ts.setScalar(vs)));
+      if (it.mini) {
+        const k = it.show ? it.mini.userData.s * it.f * (sel ? 1.4 : 1) : 0, cur = it.mini.scale.x;
+        it.mini.scale.setScalar(Math.max(0.0001, cur + (k - cur) * 0.18)); it.mini.visible = pinsVisible && it.mini.scale.x > it.mini.userData.s * 0.02;
+      }
     });
     pins.instanceMatrix.needsUpdate = true; ring.instanceMatrix.needsUpdate = true;
     if (pins.instanceColor) pins.instanceColor.needsUpdate = true;
@@ -363,7 +402,7 @@ c=c*(.5+.62*d)+sp+fr*vec3(.55,.75,1.)*.45+foam*.22;gl_FragColor=vec4(c,1.);}`,
   function pick(x, y, w, h, rad = 30) {
     let best = null, bd = rad * rad; const cdir = camera.position.clone().normalize();
     for (const it of items) {
-      if (!pinsVisible || it.n.dot(cdir) < 0.15) continue;
+      if (!pinsVisible || it.n.dot(cdir) < Math.max(0.15, 1.02 / cam.dist)) continue;
       tv.copy(it.pos).project(camera); const sx = (tv.x + 1) / 2 * w, sy = (1 - tv.y) / 2 * h;
       const d = (sx - x) ** 2 + (sy - y) ** 2; if (d < bd) { bd = d; best = it; }
     }
@@ -379,7 +418,7 @@ c=c*(.5+.62*d)+sp+fr*vec3(.55,.75,1.)*.45+foam*.22;gl_FragColor=vec4(c,1.);}`,
     time += dt;
     ocean.material.uniforms.t.value = time;
     cg.rotation.y += dt * 0.012;
-    if (miniQueue.length) { const lm = miniQueue.shift(); try { const g = lmGroup(lm), pl = g.getObjectByName('plinth'); if (pl) pl.visible = false; const geo = bake(g); if (pl) pl.visible = true; addMini(lm.id, geo); } catch (e) { /* bad landmark: pin only */ } }
+    if (bakeQ.length) { const it = bakeQ.shift(); try { const g = lmGroup(it.data), pl = g.getObjectByName('plinth'); if (pl) pl.visible = false; const geo = bake(g); if (pl) pl.visible = true; addMini(it, geo); } catch (e) { it.failed = true; /* bad landmark: pin only */ } it.loading = false; }
     if (flight) stepFlight(dt);
     else if (cam.tw) {
       const w = cam.tw; w.t = Math.min(1, w.t + dt / w.dur); const e = 1 - (1 - w.t) ** 3;
@@ -393,5 +432,9 @@ c=c*(.5+.62*d)+sp+fr*vec3(.55,.75,1.)*.45+foam*.22;gl_FragColor=vec4(c,1.);}`,
     Object.values(mk).forEach((m) => { if (m) { m.userData.pop = Math.min(1, m.userData.pop + dt * 3); const p = m.userData.pop, s = 1 + Math.sin(p * Math.PI) * 0.6; m.scale.set(1 / s ** 0.5, s * p, 1 / s ** 0.5); } });
   }
   return { scene, camera, cam, update, setLandmarks, queueMinis, setPlaces, pick, pickSurface, screenOf, focus, fly, marker, arc, frameTex,
+    setLoader(f) { loader = f; }, setViewport(w, h) { vw = w; vh = h; },
+    // on-screen landmarks that currently show their mini (for name labels): [{ id, x, y, f }]
+    shownPins() { return shown.filter((i) => i.mini).map((i) => ({ id: i.id, x: i.sx, y: i.sy, f: i.f })); },
+    get minis() { return items.filter((i) => i.mini).length; },
     get flying() { return !!flight; }, setPinsVisible(v) { pinsVisible = v; }, select(id) { selected = id; }, setVisited(s) { visited = s; } };
 }

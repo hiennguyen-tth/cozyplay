@@ -25,6 +25,7 @@
   </div>
 
   <div id="hud" class="off">
+    <div id="glabels" aria-hidden="true"></div>
     <div class="top">
       <div class="pill" title="Stamps"><i class="ic stamp"></i><b id="hStamps">0</b></div>
       <div class="pill" title="Countries visited"><i class="ic globe"></i><b id="hCountries">0</b></div>
@@ -40,7 +41,13 @@
       <button class="rb big" id="bAdd" aria-label="Add a place"><span>＋</span><em>Add place</em></button>
       <button class="rb big gold" id="bMyst" aria-label="Daily Mystery Destination"><span>🔎</span><em>Mystery</em></button>
     </div>
-    <div id="dests" role="list" aria-label="Destinations"></div>
+    <div id="dbar">
+      <div class="dtools">
+        <select id="dCont" aria-label="Filter destinations by continent"><option value="">🌍 All places</option></select>
+        <input id="dSearch" type="search" placeholder="Search places" aria-label="Search destinations" autocomplete="off" spellcheck="false" enterkeyhint="go">
+      </div>
+      <div id="dests" role="list" aria-label="Destinations"></div>
+    </div>
     <div id="hint" class="hint"></div>
     <button id="act" class="act" hidden></button>
   </div>

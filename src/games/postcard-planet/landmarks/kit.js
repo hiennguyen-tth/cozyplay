@@ -138,6 +138,10 @@ export function kit(T) {
       add(new T.CylinderGeometry(r, r - 0.35, 0.55, seg), side, [0, -0.495, 0], [0, 0, 0], [sx, 1, sz]);
       grp = '';
     },
+    // flat ground pad (plaza, courtyard) — lives with the plinth, so globe minis stay uncluttered
+    pad(r, col, h = 0.06) {
+      grp = 'plinth:'; add(new T.CylinderGeometry(r, r, h, 28), col, [0, h / 2, 0]); grp = '';
+    },
     build(name) {
       const root = new T.Group(); root.name = name;
       const plinth = new T.Group(); plinth.name = 'plinth';

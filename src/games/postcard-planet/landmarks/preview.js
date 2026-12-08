@@ -3,6 +3,11 @@ import * as THREE from 'three';
 import { LANDMARKS } from './index.js';
 
 const q = new URLSearchParams(location.search);
+// models are lazy modules: resolve every build() up front for the preview
+const only = q.get('only') ? q.get('only').split(',') : null;
+if (only) LANDMARKS.splice(0, LANDMARKS.length, ...LANDMARKS.filter((l) => only.includes(l.id)));
+await Promise.all(LANDMARKS.map(async (l) => { if (!l.build) try { l.build = (await l.load()).default; } catch (e) { console.warn('missing', l.id); } }));
+LANDMARKS.splice(0, LANDMARKS.length, ...LANDMARKS.filter((l) => l.build));
 const R = new THREE.WebGLRenderer({ antialias: true });
 R.setPixelRatio(Math.min(devicePixelRatio, 2));
 R.setSize(innerWidth, innerHeight);
@@ -46,7 +51,7 @@ function show(id) {
 function grid() {
   clear(); mode = 'grid'; info.textContent = '';
   LANDMARKS.forEach((L, i) => {
-    const g = L.build(THREE), x = (i % 4 - 1.5) * 19, z = (Math.floor(i / 4) - 1.5) * 18;
+    const C = q.get('cols') ? +q.get('cols') : 4, g = L.build(THREE), x = (i % C - (C - 1) / 2) * 19, z = (Math.floor(i / C) - (Math.ceil(LANDMARKS.length / C) - 1) / 2) * 18;
     g.position.set(x, 0, z); g.rotation.y = 0.35; stage.add(g);
     const d = document.createElement('div'); d.textContent = `${L.name} (${g.userData.tris})`; lbl.appendChild(d);
     labels.push([d, new THREE.Vector3(x, -1.4, z + 7)]);
