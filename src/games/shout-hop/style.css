@@ -160,3 +160,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 /* make #title a clipping box so its bottom padding counts in scrollHeight; otherwise the fit script
    (2px tolerance) let the icon row sit flush/cut at the bottom edge on landscape phones (844x390) */
 #title{overflow:hidden}
+/* Levels / How-to / Hat shop: the body scrolls, the action button row stays visible (sticky footer) */
+#levels .card,#how .card,#shop .card{display:flex;flex-direction:column;overflow:hidden}
+#levels .card>h2,#how .card>h2,#shop .card>h2,#levels .card>.btns,#how .card>.btns,#shop .card>.btns{flex:none}
+#lvGrid,#how .how,#hatGrid{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 8px;margin:0 -4px}
+#levels .card>.btns,#how .card>.btns,#shop .card>.btns{padding-top:8px;margin-top:4px;border-top:2px solid rgba(38,48,79,.08)}

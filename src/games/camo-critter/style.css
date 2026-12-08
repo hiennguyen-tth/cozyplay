@@ -162,3 +162,9 @@ h2 small{color:#c08a00}
 @media (max-height:600px) and (min-height:501px){.sheet .card{max-height:74vh}}
 /* short frames: smaller logo so the title-fit zoom stays near 1 and title buttons keep a usable tap size */
 @media (max-height:500px){#title{padding-top:calc(46px + var(--st))}.logo:not(.sm){font-size:clamp(40px,14vh,72px)}.tag{margin:10px 0 10px}.tbtns{gap:8px}#nickBox{min-height:40px}}
+/* short landscape (e.g. 844x390): the Bonus pills sat on the diorama and covered the critter;
+   stack them small in the free bottom-left corner instead */
+@media (max-height:500px) and (min-aspect-ratio:4/3){
+ .adrow{position:absolute;left:calc(10px + env(safe-area-inset-left,0px));bottom:100%;margin-bottom:6px;flex-direction:column;align-items:flex-start;gap:6px}
+ .adrow .ad{font-size:12px;padding:5px 10px;box-shadow:0 2px 0 #d99a00}
+}

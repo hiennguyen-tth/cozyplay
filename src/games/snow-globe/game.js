@@ -348,6 +348,7 @@ if(on){camT.pitch=.26;camT.dist=fitD*.98;cancelPlace();openDrawer(false);hand(nu
 }
 function photoPing(){photoT=tNow;cl('photoUI','dim',0);}
 async function share(text){
+if(window.CZ_PORTAL)return;
 const data={title:'Snow Globe Village',text,url:URL_};
 try{if(navigator.share){await navigator.share(data);return;}}catch(e){return;}
 try{await navigator.clipboard.writeText(text+' '+URL_);toast('Copied to clipboard!');}catch(e){toast('Share: '+URL_);}
@@ -529,14 +530,14 @@ const subs=[LB.submit(SLUG,'catch',sc)];if(daily)subs.push(LB.submit(SLUG,'daily
 Au.jingle();
 modal(`<h2>${daily?'Daily Challenge':"Time's up!"}</h2><p>${C.caught} snowflakes caught</p><div class="num">${svg('flake')}${fmt(sc)}</div>${nb?'<span class="nb">New best!</span>':`<p>Best: <b>${fmt(S.best)}</b></p>`}
   <p><span class="badge r${rk}">${RANKS[rk][0]} catcher</span> <span class="badge fire">${svg('fire')}${S.streak.n}-day streak</span></p><p id="rkTxt">&nbsp;</p>
-  ${!LB.name()?'<p>Pick a nickname for the leaderboard:</p><div style="display:flex;gap:8px"><input class="txt" id="nn" maxlength="16" placeholder="Nickname"><button class="btn blue" id="ns">Save</button></div>':''}
+  ${!LB.name()?'<p>Pick a nickname for the leaderboard:</p><div style="display:flex;gap:8px"><input class="txt" id="nn" maxlength="16" placeholder="Nickname"><button class="btn blue" id="ns">Save</button></div>'+LB.privacyNote():''}
   <p>+${reward} cheer for your village</p>
-  <div class="acts"><div class="grid2"><button class="btn" id="again">Play again</button><button class="btn blue" id="back">Village</button><button class="btn gold" id="lb">${svg('cup')} Leaders</button><button class="btn ghost" id="sh">${svg('share')} Share</button></div></div>`,(m)=>{
+  <div class="acts"><div class="grid2"><button class="btn" id="again">Play again</button><button class="btn blue" id="back">Village</button><button class="btn gold" id="lb">${svg('cup')} Leaders</button><button class="btn ghost" id="sh" data-share>${svg('share')} Share</button></div></div>`,(m)=>{
 q(m,'#again').onclick=()=>startCatch(daily);
 q(m,'#back').onclick=()=>{closeModal();backToVillage();};
 q(m,'#lb').onclick=()=>openLB();
 q(m,'#sh').onclick=()=>share(`I scored ${fmt(sc)} in Snow Globe Village Snowflake Catch${daily?' (Daily)':''}! Rank: ${RANKS[rk][0]}. Beat me?`);
-const ns=q(m,'#ns');if(ns)ns.onclick=async()=>{const v=LB.setName(q(m,'#nn').value);if(!v)return;ns.parentElement.remove();const r=await LB.submit(SLUG,'catch',S.best);if(daily)LB.submit(SLUG,'daily-'+seed,sc);toast(`Welcome, ${v}!`);if(r.rank)$('rkTxt').textContent=`Global rank #${r.rank}`;};
+const ns=q(m,'#ns');if(ns)ns.onclick=async()=>{const v=LB.setName(q(m,'#nn').value);if(!v)return;const pv=ns.parentElement.nextElementSibling;if(pv&&pv.matches('.cz-pv'))pv.remove();ns.parentElement.remove();const r=await LB.submit(SLUG,'catch',S.best);if(daily)LB.submit(SLUG,'daily-'+seed,sc);toast(`Welcome, ${v}!`);if(r.rank)$('rkTxt').textContent=`Global rank #${r.rank}`;};
 },backToVillage);
 addCheer(reward);if(nb)setTimeout(()=>confettiAt(),200);
 const r=await Promise.all(subs);

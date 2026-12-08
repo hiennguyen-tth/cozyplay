@@ -353,6 +353,7 @@ async function submitAll(won) {
   save(); return best;
 }
 async function share() {
+  if (window.CZ_PORTAL) return; // portal builds: no off-site links
   const txt = run && run.stars ? `I hopped through ${run.daily ? "today's Daily Challenge" : 'level ' + (run.i + 1)} of Shout Hop with ${run.stars}★ — loudest shout ${dbOfLvl(run.loud)} dB-ish, highest hop ${run.hop.toFixed(1)} m! 📣🐥` : `I'm a ${rank()} ${shoutTitle(dbOfLvl(S.bl))} in Shout Hop — the louder you shout, the higher you hop! 📣🐥`;
   try { if (navigator.share) { await navigator.share({ title: 'Shout Hop', text: txt, url: URL_ }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(txt + ' ' + URL_); toast('Copied to clipboard!'); } catch (e) { toast('Share: ' + URL_); }
@@ -397,6 +398,7 @@ function showEnd(won) {
   $('sHop').textContent = run.hop.toFixed(1);
   $('sTime').textContent = won ? run.time.toFixed(1) + 's' : Math.round(cl((s.x - 1) / (lv.nest[0] - 1), 0, 1) * 100) + '%';
   $('sPar').textContent = won ? 'par ' + lv.par + 's' : 'of the way';
+  $('sTimeL').textContent = won ? 'TIME' : 'PROGRESS';
   const info = [];
   if (won) info.push(run.daily ? `Score <b>${run.score.toLocaleString()}</b> · +${run.reward} coins` : `+${run.reward} coins`);
   if (run.mic) info.push(`<span class="badge">${shoutTitle(dbOfLvl(run.mic))}</span>`);
@@ -404,6 +406,7 @@ function showEnd(won) {
   $('endInfo').innerHTML = info.join(' ');
   run.won = won; submitAll(won).then((best) => {
     if (best.length) $('endInfo').innerHTML += `<br><b style="color:#ff5d8f">New best ${best.join(' & ')}!</b>`;
+    if (!$('nameAsk').querySelector('.cz-pv')) $('nameAsk').insertAdjacentHTML('beforeend', LB.privacyNote());
     $('nameAsk').hidden = !(best.length && !LB.name());
   });
   const rw = $('bRw'), nx = $('bNext');

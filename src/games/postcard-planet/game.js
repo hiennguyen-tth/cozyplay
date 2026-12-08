@@ -497,7 +497,7 @@ function openPassport(tab = ppTab) {
     return `<h4 class="conth">${esc(c || 'Elsewhere')} <span>${ls.filter((l) => S.stamps[l.id]).length}/${ls.length}</span></h4><div class="stamps">${ls.map(stampEl).join('')}</div>`;
   }).join('')}${S.bonus ? `<h4 class="conth">Bonus</h4><div class="stamps"><div class="st" style="--r:6deg">${stampSVG('First Class', '✈️', '× ' + S.bonus, '#c79a1b')}Bonus stamps</div></div>` : ''}</div>`;
   if (tab === 'countries') { const cs = Object.entries(S.countries); body = `<div class="book">${cs.length ? `<div class="stamps">${cs.map(([nm, v]) => `<div class="st" style="--r:${(hashN(nm) % 16) - 8}deg">${countrySVG(nm, v.code, v.ts)}</div>`).join('')}</div>` : '<p style="text-align:center;font-weight:800;color:#8a7ca8">No countries yet — fly somewhere to get your first entry stamp! ✈</p>'}</div><p style="font-weight:800;color:#7a6c98">Continents: ${S.conts.length ? esc(S.conts.join(' · ')) : '—'}</p>`; }
-  if (tab === 'ach') body = `<div class="ach">${ACH.map(([id, nm, ds]) => `<div class="${S.ach.includes(id) ? 'on' : ''}"><i>${ACH_IC[id]}</i><span>${esc(nm)}<small>${esc(ds)}</small></span></div>`).join('')}</div>`;
+  if (tab === 'ach') body = `<div class="ach">${ACH.map(([id, nm, ds]) => `<div class="${S.ach.includes(id) ? 'on' : ''}"${id === 'share' ? ' data-ugc' : ''}><i>${ACH_IC[id]}</i><span>${esc(nm)}<small>${esc(ds)}</small></span></div>`).join('')}</div>`;
   if (tab === 'look') body = lookHTML();
   const b = openModal('passport', `<h2>📘 Passport</h2><p style="margin:-4px 0 10px;font-weight:800"><span class="rankp" style="--rc:${r[2]}">🎖 ${r[0]}</span> &nbsp;${n.total} stamps${nx ? ` · ${nx[1] - n.total} more for ${nx[0]}` : ''}${S.streak.n > 1 ? ` · 🔥 ${S.streak.n} days` : ''}</p>
   <div class="tabs">${tabs.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`);
@@ -520,7 +520,7 @@ function settings() {
   const b = openModal('settings', `<h2>⚙ Settings</h2>
   <div class="setr">Sound effects <button class="tg ${S.sound ? 'on' : ''}" id="sS" aria-label="Sound effects"></button></div>
   <div class="setr">Music <button class="tg ${S.music ? 'on' : ''}" id="sM" aria-label="Music"></button></div>
-  <div class="setr">Nickname <span style="display:flex;gap:6px"><input id="sN" maxlength="16" value="${esc(LB.name())}" placeholder="Traveller" style="width:130px;border:2px solid #e3d9ff;border-radius:10px;padding:6px 8px;font:inherit"><button class="cta sm" id="sNs" style="padding:6px 12px">Save</button></span></div>
+  <div class="setr" style="flex-wrap:wrap">Nickname <span style="display:flex;gap:6px"><input id="sN" maxlength="16" value="${esc(LB.name())}" placeholder="Traveller" style="width:130px;border:2px solid #e3d9ff;border-radius:10px;padding:6px 8px;font:inherit"><button class="cta sm" id="sNs" style="padding:6px 12px">Save</button></span>${LB.privacyNote('flex:1 1 100%;margin:6px 0 0;text-align:left;font-weight:600')}</div>
   <div class="setr">How to play <button class="cta ghost sm" id="sH">Open</button></div>
   <div class="setr">Reset all progress <button class="cta ghost sm" id="sR">Reset…</button></div>`);
   b.querySelector('#sS').onclick = (e) => { S.sound = Au.sound = !S.sound; e.target.classList.toggle('on', S.sound); save(); sfx.click(); };
@@ -536,7 +536,7 @@ function help() {
   <li><b>Hotspots</b> float above signs (fun facts), the striped <b>stamp booth</b> (passport stamp!) and the 📷 photo spot. Press <kbd>E</kbd> or the button.</li>
   <li><b>Passport 📘</b> — landmark &amp; country stamps, achievements and your traveller's look. More stamps = higher rank (Bronze → Diamond).</li>
   <li><b>Mystery Destination 🔎</b> — one secret place a day for everyone. Read the clues, drop your flag on the globe; closer and faster = more points.</li>
-  <li><b>Add a place ＋</b> — share a photo of somewhere you love. After a quick review it appears on everyone's globe as a postcard.</li>
+  <li data-ugc><b>Add a place ＋</b> — share a photo of somewhere you love. After a quick review it appears on everyone's globe as a postcard.</li>
   <li><b>Photo mode 📷</b> — filters, postcard frame, save a PNG. <kbd>P</kbd> on desktop.</li></ul>`);
 }
 
@@ -585,9 +585,9 @@ function mysteryResult(res, again) {
   <div class="stars">${[0, 1, 2].map((i) => `<i class="${i < stars ? 'on' : ''}" style="animation-delay:${0.2 + i * 0.15}s">⭐</i>`).join('')}</div>
   <div class="big">${res.score.toLocaleString('en-US')}</div><p style="margin:0;font-weight:800;color:#7a6c98">${res.d.toLocaleString('en-US')} km away · ${res.secs}s</p>
   ${res.best ? '<p><span class="best">New best!</span></p>' : ''}
-  ${res.ranked && !LB.name() ? `<p style="font-weight:800">Add a nickname to join the leaderboard:</p><div style="display:flex;gap:6px;justify-content:center"><input id="rN" maxlength="16" placeholder="Your nickname" style="border:2px solid #e3d9ff;border-radius:10px;padding:8px;font:inherit"><button class="cta sm" id="rNs">Save</button></div>` : ''}
+  ${res.ranked && !LB.name() ? `<p style="font-weight:800">Add a nickname to join the leaderboard:</p><div style="display:flex;gap:6px;justify-content:center"><input id="rN" maxlength="16" placeholder="Your nickname" style="border:2px solid #e3d9ff;border-radius:10px;padding:8px;font:inherit"><button class="cta sm" id="rNs">Save</button></div>${LB.privacyNote('margin:6px auto 0;max-width:340px')}` : ''}
   <p style="font-weight:800;color:#7a6c98;margin-bottom:0">Next mystery in <span class="cd">${countdown()}</span>${S.streak.n > 1 ? ` · 🔥 ${S.streak.n}-day streak` : ''}</p>
-  <div class="bt"><button class="cta alt sm" id="rShare">Share</button><button class="cta ghost sm" id="rLB">🏆 Board</button><button class="cta ghost sm" id="rPr">Practice</button><button class="cta sm" id="rOk">Back to globe</button></div></div>`, () => { if (G.mode === 'mystery') endMystery(true); });
+  <div class="bt"><button class="cta alt sm" id="rShare" data-share>Share</button><button class="cta ghost sm" id="rLB">🏆 Board</button><button class="cta ghost sm" id="rPr">Practice</button><button class="cta sm" id="rOk">Back to globe</button></div></div>`, () => { if (G.mode === 'mystery') endMystery(true); });
   const nb = b.querySelector('#rNs'); if (nb) nb.onclick = () => { const v = LB.setName(b.querySelector('#rN').value); if (v) { toast('Nickname saved ✓'); LB.submit(SLUG, 'daily-' + res.seed, res.score); } };
   b.querySelector('#rShare').onclick = () => share(`I scored ${res.score} in today's Postcard Planet Mystery Destination (${res.d} km away)! 🔎✈`);
   b.querySelector('#rLB').onclick = () => openLB();
@@ -600,6 +600,7 @@ async function endMystery(fromResult) {
   if (fromResult) await Ads.interstitial('mystery-result');
 }
 async function share(text) {
+  if (window.CZ_PORTAL) return; // portal builds: no off-site links
   try { if (navigator.share) { await navigator.share({ title: 'Postcard Planet', text, url: SHARE }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(text + ' ' + SHARE); toast('Copied to clipboard ✓'); } catch (e) { toast(SHARE); }
 }
@@ -608,6 +609,7 @@ async function share(text) {
 const draft = { photo: null, name: '', city: '', country: '', lat: null, lon: null, ok: false };
 let countryOpts = null;
 function openContribute() {
+  if (window.CZ_PORTAL) return; // portal builds: no photo uploads
   cardOff();
   const mineList = S.mine.length ? `<h3 style="margin:16px 0 4px">My postcards</h3><div class="mine">${S.mine.slice().reverse().map((m) => `<div><img alt="" src="${esc(m.thumb || '')}"><span>${esc(m.name)}</span><em>${statusTxt(m.status)}</em></div>`).join('')}</div>` : '';
   if (API.available === false) {

@@ -685,10 +685,10 @@ async function endRun() {
     <div class="stats"><div class="stat"><b>${f}</b><small>Floor</small></div><div class="stat"><b>${S.kills}</b><small>Kills</small></div><div class="stat"><b>${fmt(S.gold)}</b><small>Gold</small></div><div class="stat"><b>${S.p.lv}</b><small>Level</small></div></div>
     <p id="rk">${boardId ? 'Submitting score…' : 'Practice runs are unranked — your ranked attempt is on the title screen.'}</p>
     <p>${L.CLASSES[cls].n} XP +${gain}${lv1 > lv0 ? ` · <b style="color:#ffd28a">Class level ${lv1}!</b>` : ''}${t ? ` · Season: <b>${t[0]}</b>` : ''}</p>
-    ${nameless && boardId ? '<div class="nick"><input id="nkI" maxlength="16" placeholder="Your nickname" aria-label="Nickname"><button id="nkB">Save</button></div>' : ''}
+    ${nameless && boardId ? '<div class="nickw"><div class="nick"><input id="nkI" maxlength="16" placeholder="Your nickname" aria-label="Nickname"><button id="nkB">Save</button></div>' + LB.privacyNote() + '</div>' : ''}
     ${!ranked && !S.revived && S.over === 'dead' ? '<button class="pbtn ad" id="mRev">▶ Watch ad: revive once</button>' : ''}
     <button class="pbtn go" id="mAgain">${ranked ? 'Practice today\'s dungeon' : 'Play again'}</button>
-    <div class="prow"><button class="pbtn" id="mLB">🏆 Leaderboard</button><button class="pbtn" id="mShare">Share</button></div>
+    <div class="prow"><button class="pbtn" id="mLB">🏆 Leaderboard</button><button class="pbtn" id="mShare" data-share>Share</button></div>
     <button class="pbtn ghost" id="mHome">Home</button>`, 'Run summary');
   if (newBest || lv1 > lv0) SFX.win();
   if (!RM) for (let i = 0; i < 4; i++) setTimeout(() => burst(hero.x + (rnd() - 0.5) * 3, 1.5, hero.y + (rnd() - 0.5) * 2, [0xffd23f, 0xff7aa2, 0x7cd8ff, 0x7dffa8][i], 20, 3, 4), i * 150);
@@ -699,7 +699,7 @@ async function endRun() {
     el.textContent = r.rank ? `🏆 Rank #${r.rank} on the ${ranked ? 'daily' : 'all-time'} board!` : LB.name() ? `Best: ${fmt(r.best)}` : 'Set a nickname to join the global board.';
   };
   submit();
-  on('#nkB', () => { const n = LB.setName($('#nkI').value); if (n.length >= 2) { panel.querySelector('.nick').remove(); toast('Hi, ' + n + '!'); submit(); } });
+  on('#nkB', () => { const n = LB.setName($('#nkI').value); if (n.length >= 2) { panel.querySelector('.nickw').remove(); toast('Hi, ' + n + '!'); submit(); } });
   on('#mRev', async () => { const ok = await Ads.reward('revive'); if (ok && L.revive(S)) { closeModal(); state = 'playing'; hero.g.rotation.z = 0; hero.g.position.y = 0; lantern.intensity = LI; squash(hero, 0.4); burst(hero.x, 0.5, hero.y, 0xffd23f, 30, 3, 4); ring(hero.x, hero.y, 0xffd23f, 2.5); hud(); toast('🕯 Your lantern flares back to life!'); Ads.gameplayStart(); } });
   on('#mAgain', async () => { closeModal(); await Ads.interstitial('run-end'); startRun(ranked ? 'practice' : mode === 'ranked' ? 'practice' : mode); });
   on('#mLB', () => openLB());
@@ -708,6 +708,7 @@ async function endRun() {
 }
 function openLB() { const ds = today(); LB.openPanel(SLUG, [{ id: 'daily-' + ds, label: 'Daily run' }, { id: 'best', label: 'Best score' }, { id: 'deepest', label: 'Deepest', format: (v) => 'Floor ' + v }], { onName: () => toast('Nickname saved') }); }
 async function share(sc, f, ranked) {
+  if (window.CZ_PORTAL) return; // portal builds: no off-site links
   const text = `🏮 Lanternfall Daily — I reached floor ${f} with ${fmt(sc)} points${ranked ? ' on today\'s ranked descent' : ''}! Can you go deeper?`;
   try { if (navigator.share) { await navigator.share({ title: 'Lanternfall Daily', text, url: URL_ }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(text + ' ' + URL_); toast('Copied to clipboard!'); } catch (e) { toast('Share: ' + URL_); }

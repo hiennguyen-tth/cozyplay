@@ -22,6 +22,10 @@ ORIGIN = SITE["base_url"].rstrip("/")
 SKIP = {"README.md", "content.json", "thumb-src.png", "thumb.webp", "preview.html", "preview.js", "PLAN.md"}
 SKIP_SUFFIX = {".mjs", ".py", ".md"}
 TEXT = {".html", ".js", ".css", ".json", ".svg"}
+# a share-link literal: 'https://<origin>/slug/', 'https://<origin>/'+SLUG+'/' or `https://<origin>/${SLUG}/`
+# (Privacy/Terms links and API bases are left alone)
+SHARE_URL_RE = re.compile(r"""(['"`])""" + re.escape(ORIGIN) + r"""/(?!privacy-policy/|terms/|api)[\w${}-]*/?\1(?:\s*\+\s*SLUG\s*\+\s*(['"])/\2)?""")
+ALLOWED_ORIGIN_RE = re.compile(re.escape(ORIGIN) + r"""(?:/privacy-policy/|/terms/|/api['/]|['"];)""")
 IMPORT_RE = re.compile(r"""(?:from\s*|import\s*\(\s*|import\s+)['"]([^'"]+)['"]""")
 
 
@@ -97,9 +101,15 @@ def build(target, slug):
             assert "./vendor/three/build/three.module.js" in s, slug
             extra = "<style>body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}</style>\n"
             if target == "crazygames":
-                extra = '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n' + extra
+                # CZ_PORTAL flag: games skip off-site sharing and photo uploads; CSS hides those buttons
+                extra = ('<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n'
+                         "<script>window.CZ_PORTAL='crazygames';document.documentElement.classList.add('cz-portal')</script>\n"
+                         "<style>.cz-portal [data-share],.cz-portal [data-ugc]{display:none!important}</style>\n" + extra)
             s = s.replace('<script type="importmap">', extra + '<script type="importmap">', 1).replace("<script type=importmap>", extra + "<script type=importmap>", 1)
             assert extra in s, slug
+        if target == "crazygames" and f.suffix == ".js":
+            # no off-site share URL may ship to CrazyGames (external links are not allowed)
+            s = SHARE_URL_RE.sub("''", s)
         if s != o:
             f.write_text(s, encoding="utf-8")
     # vendor three.js
@@ -118,6 +128,9 @@ def build(target, slug):
             s = f.read_text(encoding="utf-8")
             bad = re.findall(r"""(?:src|href)=["']/(?!/)[^"']*|fetch\(['"]/[^'"]*""", s)
             assert not bad, (f, bad)
+            if target == "crazygames":
+                left = [m.group(0) for m in re.finditer(re.escape(ORIGIN) + r".{0,14}", s) if not ALLOWED_ORIGIN_RE.match(s, m.start())]
+                assert not left, (f, left)
             if target == "jam":
                 assert "googlesyndication" not in s and "crazygames-sdk" not in s, f
     z = ROOT / "dist" / f"{target}-{slug}.zip"

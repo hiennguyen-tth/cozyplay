@@ -576,12 +576,12 @@ const rk=rankOf(S.best);
 html=`<h2>${fmtT(time)}</h2><p class="sub">${j.mode === 'speed' ? 'Speed Wash' : 'Daily Challenge'} · ${j.def.n}</p>
 ${isBest ? '<span class="newb">New best!</span>' : `<p class="small">Best: ${fmtT(prev)}</p>`}${rk && j.mode === 'speed' ? `<span class="newb" style="background:#e9ddff;color:#5b2fc9">${rk[2]} ${rk[1]}</span>` : ''}
 <p class="small" id="dRank"></p>
-${!LB.name() ? '<p class="small">Pick a nickname to join the global board:</p><div class="nick"><input id="nick" maxlength="16" placeholder="Nickname" aria-label="Nickname"><button id="nickOk">Save</button></div>' : ''}`;
+${!LB.name() ? '<p class="small">Pick a nickname to join the global board:</p><div class="nick"><input id="nick" maxlength="16" placeholder="Nickname" aria-label="Nickname"><button id="nickOk">Save</button></div>' + LB.privacyNote('margin:0 0 6px') : ''}`;
 }
 S.coins+=reward;lastReward=reward;save();
 html+=`<div class="reward"><i class="coin"></i>+<span id="dRew">${reward}</span></div>
 <button id="dAd" class="btn ad">▶ Watch ad: 2× coins</button>
-<div class="row"><button id="dMenu" class="btn sm">Menu</button>${comp ? '' : '<button id="dShop" class="btn sm">Upgrades</button>'}<button id="dLB" class="btn sm" aria-label="Leaderboards">🏆</button><button id="dShare" class="btn sm">Share</button></div>
+<div class="row"><button id="dMenu" class="btn sm">Menu</button>${comp ? '' : '<button id="dShop" class="btn sm">Upgrades</button>'}<button id="dLB" class="btn sm" aria-label="Leaderboards">🏆</button><button id="dShare" data-share class="btn sm">Share</button></div>
 <button id="dNext" class="btn big">${comp ? 'Try again' : j.i + 1 < JOBS.length ? 'Next job ▶' : 'Play again ▶'}</button>`;
 el2.innerHTML=html;el2.classList.remove('hidden');
 coinsFly(Math.min(12,4+(reward / 12|0)),$('dRew'));
@@ -591,7 +591,7 @@ $('dMenu').onclick=async()=>{SFX.click();await Ads.interstitial('menu');toTitle(
 $('dLB').onclick=()=>LB.openPanel(SLUG,boards(),{period:'day'});
 $('dShare').onclick=()=>share(comp?`I washed the ${j.def.n} in ${fmtT(time)} in Satisfying Wash 3D 🫧 Can you beat me?`:`I've washed ${S.total} things sparkling clean in Satisfying Wash 3D ✨`);
 if($('dShop'))$('dShop').onclick=()=>shop();
-if($('nickOk'))$('nickOk').onclick=()=>{const n=LB.setName($('nick').value);if(n.length>=2){const q=document.createElement('p');q.className='small';q.textContent=`Saved as ${n}!`;const nk=$('nickOk').parentElement;if(nk.previousElementSibling&&nk.previousElementSibling.matches('p.small'))nk.previousElementSibling.remove();nk.replaceWith(q);LB.submit(SLUG,j.mode==='speed'?'speed':'daily-'+j.seed,Math.max(0,100000-Math.round(time)));LB.submit(SLUG,'jobs',S.total);}};
+if($('nickOk'))$('nickOk').onclick=()=>{const n=LB.setName($('nick').value);if(n.length>=2){const q=document.createElement('p');q.className='small';q.textContent=`Saved as ${n}!`;const nk=$('nickOk').parentElement;if(nk.previousElementSibling&&nk.previousElementSibling.matches('p.small'))nk.previousElementSibling.remove();if(nk.nextElementSibling&&nk.nextElementSibling.matches('.cz-pv'))nk.nextElementSibling.remove();nk.replaceWith(q);LB.submit(SLUG,j.mode==='speed'?'speed':'daily-'+j.seed,Math.max(0,100000-Math.round(time)));LB.submit(SLUG,'jobs',S.total);}};
 $('cmp').classList.remove('hidden');cmpAnim=0;cmpX=1;
 }
 function coinsFly(n,from){
@@ -603,14 +603,15 @@ setTimeout(()=>{e.remove();SFX.coin();},800+i*70);
 }
 }
 async function share(text){
+if(window.CZ_PORTAL)return;
 try{if(navigator.share){await navigator.share({title:'Satisfying Wash 3D',text,url:PAGE});return;}}catch(e){return;}
 try{await navigator.clipboard.writeText(text+' '+PAGE);toast('Copied to clipboard!');}catch(e){toast(PAGE);}
 }
 const card=$('card');
 function modal(html,prev){
-card.innerHTML=html;$('modal').classList.remove('hidden');card.scrollTop=0;if(state==='playing'){state='paused';card.dataset.resume=1;}
+card.innerHTML=(/data-x/.test(html)?'<button class="mx" data-x aria-label="Close">✕</button>':'')+html;$('modal').classList.remove('hidden');card.scrollTop=0;if(state==='playing'){state='paused';card.dataset.resume=1;}
 card.querySelectorAll('[data-x]').forEach((b)=>{b.onclick=()=>{SFX.click();closeModal();prev&&prev();};});
-const f=card.querySelector('button');f&&f.focus({preventScroll:true});
+const f=card.querySelector('button:not(.mx)')||card.querySelector('button');f&&f.focus({preventScroll:true});
 }
 function closeModal(){$('modal').classList.add('hidden');if(card.dataset.resume){delete card.dataset.resume;if(state==='paused')state='playing';}}
 function shop(){

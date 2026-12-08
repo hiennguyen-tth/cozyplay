@@ -470,6 +470,7 @@ on('winNext',async()=>{
 });
 on('retryBtn',async()=>{show('loseM',false);await Ads.interstitial('retry');beginLevel(S.level,S.daily);});
 on('winShare',async()=>{
+ if(window.CZ_PORTAL)return;
  const txt=S.daily?`I stayed hidden in today's Camo Critter daily with ${S.camo}% camo! Can you blend in better?`:`I hid at ${S.camo}% camo on level ${S.level+1} of Camo Critter (${'★'.repeat(save.stars[S.level]||1)}). Can you spot me?`;
  try{if(navigator.share){await navigator.share({title:'Camo Critter',text:txt,url:SHARE_URL});return;}}catch(e){if(e&&e.name==='AbortError')return;}
  try{await navigator.clipboard.writeText(txt+' '+SHARE_URL);toast('Copied to clipboard!');}catch(e){toast(SHARE_URL);}

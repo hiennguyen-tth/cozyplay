@@ -289,7 +289,7 @@ let stars=(sc>=8)+(sc>=16)+(sc>=26),rk=RANKS[min(4,floor(sc/8))];
 modal(`<div class="stars">${[0,1,2].map(k=>`<i data-i style="opacity:${k<stars?1:.2}">${IC.star}</i>`).join('')}</div><h2>${nb&&sc?'New best!':'Rush Hour over!'}</h2>
 <p>You served <b>${sc}</b> customers${nb?'':` (best ${S.rushBest})`}.<br><span class="badge" style="background:${rk[2]};color:#fff">${rk[0]} Rusher</span></p>
 <div class="reward">${ic('coin')}+${fmt(reward)} &nbsp;${ic('heart')}+${hh}</div>${nickHtml()}
-<button class="pbtn" data-m="lb">${ic('trophy')} Leaderboard</button><button class="pbtn" data-m="share">${ic('share')} Share</button><button class="big" data-m="back">Back to café</button>`,{back:()=>{closeModal();state='playing';clearCusts();$('hud').classList.remove('rushing');home()},share:()=>share(`I served ${sc} customers in today's Rush Hour at Purrfect Cat Café! Can you beat me?`)});
+<button class="pbtn" data-m="lb">${ic('trophy')} Leaderboard</button><button class="pbtn" data-m="share" data-share>${ic('share')} Share</button><button class="big" data-m="back">Back to café</button>`,{back:()=>{closeModal();state='playing';clearCusts();$('hud').classList.remove('rushing');home()},share:()=>share(`I served ${sc} customers in today's Rush Hour at Purrfect Cat Café! Can you beat me?`)});
 if(stars)confetti();
 }
 function clearCusts(){custs.forEach(c=>{poof(c.p);scene.remove(c.m.root);if(c.seat)c.seat.who=null;if(c.cat)c.cat.t=0});custs.length=queue.length=0;W.seats.forEach(s=>{s.who=null})}
@@ -421,14 +421,14 @@ function closeModal(){$('modal').hidden=true;let c=mAct.onClose;mAct={};c&&c()}
 $('mC').onclick=e=>{
 let b=e.target.closest('[data-m]');if(!b)return;let k=b.dataset.m;Sfx.click();
 if(mAct[k])return mAct[k](b);if(k==='x')closeModal();if(k==='lb')openLB();if(k==='share')share();
-if(k==='nick'){let v=LB.setName($('nickI').value);if(v){toast('Hi, '+v+'!');b.parentNode.remove();[['daily-'+LB.dailySeed(),R.score],['rush',S.rushBest],['worth',worth()],['cats',S.cats.length]].forEach(([k,v])=>LB.submit(SLUG,k,v))}}
+if(k==='nick'){let v=LB.setName($('nickI').value);if(v){toast('Hi, '+v+'!');(b.closest('.nickw')||b.parentNode).remove();[['daily-'+LB.dailySeed(),R.score],['rush',S.rushBest],['worth',worth()],['cats',S.cats.length]].forEach(([k,v])=>LB.submit(SLUG,k,v))}}
 };
-let nickHtml=()=>LB.name()?'':`<p style="font-size:13px">Set a nickname to join the leaderboard!</p><div class="nick"><input id="nickI" maxlength="16" placeholder="Nickname" aria-label="Nickname"><button class="buy" data-m="nick">Save</button></div>`;
+let nickHtml=()=>LB.name()?'':`<p style="font-size:13px">Set a nickname to join the leaderboard!</p><div class="nickw"><div class="nick"><input id="nickI" maxlength="16" placeholder="Nickname" aria-label="Nickname"><button class="buy" data-m="nick">Save</button></div>${LB.privacyNote()}</div>`;
 let capH=()=>2+2*S.rooms[1]+2*S.rooms[2];
 function openSettings(){
 if(!PL())return;state='paused';closeSheet();
 let tg=(k,l)=>`<div class="tg">${l}<button data-m="${k}" aria-pressed="${!!S[k]}">${S[k]?'On':'Off'}</button></div>`;
-modal(`<h2>Paused</h2>${tg('sfx','Sound')}${tg('mus','Music')}<button class="pbtn" data-m="how">How to play</button><button class="pbtn" data-m="lb">${ic('trophy')} Leaderboards</button><button class="pbtn" data-m="share">${ic('share')} Share café</button><button class="pbtn" data-m="reset" style="color:#c0392b">Reset progress</button><button class="big" data-m="resume">Resume</button>`,{
+modal(`<h2>Paused</h2>${tg('sfx','Sound')}${tg('mus','Music')}<button class="pbtn" data-m="how">How to play</button><button class="pbtn" data-m="lb">${ic('trophy')} Leaderboards</button><button class="pbtn" data-m="share" data-share>${ic('share')} Share café</button><button class="pbtn" data-m="reset" style="color:#c0392b">Reset progress</button><button class="big" data-m="resume">Resume</button>`,{
 sfx:b=>tgl(b,'sfx','s'),mus:b=>tgl(b,'mus','m'),
 how:()=>{resume();howTo()},resume,
 reset:b=>{if(b.dataset.ok){try{localStorage.removeItem(KEY)}catch(e){/* ignore */}S=def();save();location.reload()}else{b.dataset.ok=1;b.textContent='Tap again to erase everything'}},
@@ -440,7 +440,8 @@ function howTo(){modal(`<h2>How to play</h2><ol class="how"><li><b>Tap order bub
 let boards=()=>[{id:'worth',label:'Net worth',format:fmt},{id:'cats',label:'Cats'},{id:'daily-'+LB.dailySeed(),label:'Rush today'},{id:'rush',label:'Rush best'}];
 function openLB(){LB.submit(SLUG,'worth',worth());LB.openPanel(SLUG,boards())}
 async function share(t){
-let text=t||`My cozy cat café is worth ${fmt(worth())} coins with ${S.cats.length} cats! Come visit in Purrfect Cat Café.`;
+if(window.CZ_PORTAL)return;
+let text=t||`My cozy cat café is worth ${fmt(worth())} coins with ${S.cats.length} cat${S.cats.length===1?'':'s'}! Come visit in Purrfect Cat Café.`;
 try{if(navigator.share){await navigator.share({title:'Purrfect Cat Café',text,url:URL_});return}}catch(e){if(e.name==='AbortError')return}
 try{await navigator.clipboard.writeText(text+' '+URL_);toast('Link copied!')}catch(e){toast(URL_)}
 }
@@ -559,7 +560,7 @@ W.seats.forEach(s=>{if(s.dirty)s.cup.visible=true});
 await steps(85);placeCam();renderer.render(scene,cam);await steps(100);
 $('logoT').innerHTML=['Purrfect','Cat Café'].map((w,k)=>`<span class="${k?'l2':''}">${[...w].map((ch,j)=>`<b style="animation-delay:${(j+k*8)*.08}s">${ch===' '?'&nbsp;':ch}</b>`).join('')}</span>`).join('');
 $('logoCat').innerHTML=catSvg(BREEDS[0]);
-let rk=rankOf(worth());$('tInfo').innerHTML=`${rk[0]} café · ${S.cats.length} cats${S.streak>1?` · ${S.streak}-day streak`:''} · New Rush in ${cd()}`;
+let rk=rankOf(worth());$('tInfo').innerHTML=`${rk[0]} café · ${S.cats.length} cat${S.cats.length===1?'':'s'}${S.streak>1?` · ${S.streak}-day streak`:''} · New Rush in ${cd()}`;
 $('load').hidden=true;$('title').hidden=false;state='title';$('bPlay').focus();
 requestAnimationFrame(frame);
 })();

@@ -153,7 +153,7 @@ p,li,.perk span{font-weight:600}
   #modal .panel:has(#mHome){display:flex;flex-wrap:wrap;justify-content:center;column-gap:8px}
   #modal .panel:has(#mHome)>*{flex:1 1 100%}
   #modal .panel:has(#mHome)>.nb{flex:0 0 auto}
-  #modal .panel:has(#mHome)>.nick,#modal .panel:has(#mHome)>#mRev{flex:1 1 40%}
+  #modal .panel:has(#mHome)>.nickw,#modal .panel:has(#mHome)>#mRev{flex:1 1 40%}
   #modal .panel:has(#mHome)>#mAgain{flex:1 1 30%}#modal .panel:has(#mHome)>#mHome{flex:1 1 18%}
   #modal .panel:has(#mHome)>.prow{flex:2 1 40%}
   /* perk choice: three cards in a row */

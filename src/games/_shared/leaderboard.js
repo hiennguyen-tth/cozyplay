@@ -8,6 +8,7 @@
 //   LB.submit(game, board, score)     -> Promise<{ok, rank|null, best}>  higher = better
 //                                         (for "lower is better" boards pass a negative or use board name ending in ':asc')
 //   LB.top(game, board, period='week', n=20) -> Promise<{ok, rows:[{name, score, me}], local:bool}>
+//   LB.privacyNote(style?)            -> HTML string: the privacy note + Privacy/Terms links for nickname inputs
 //   LB.openPanel(game, boards, opts)  -> shows a ready-made leaderboard overlay (tabs: Today/Week/All time)
 //      boards: [{id:'score', label:'High score', format:(v)=>string}]
 //
@@ -15,6 +16,8 @@
 
 const API = '/api';
 const KEY = 'cozyplay.lb';
+// Privacy note shown under every nickname input (shared panel and the games' own prompts).
+const PV_TEXT = 'Your nickname and scores are saved on the public CozyPlay leaderboard. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="https://cozyplay-games.pages.dev/terms/" target="_blank" rel="noopener">Terms</a>';
 const store = {
   get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } },
   set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* ignore */ } },
@@ -38,6 +41,8 @@ async function call(path, opts) {
 }
 
 export const LB = {
+  // small muted privacy note for a game's own nickname input: `${LB.privacyNote()}` right under the input row
+  privacyNote(style = '') { return `<p class="cz-pv" style="margin:6px 0 0;font-size:11px;line-height:1.4;opacity:.75;font-weight:600;text-align:center;white-space:normal;overflow-wrap:anywhere;${style}">${PV_TEXT.replace(/<a /g, '<a style="color:inherit;text-decoration:underline" ')}</p>`; },
   name() { return store.get().name || ''; },
   setName(n) { const s = store.get(); s.name = clean(n); store.set(s); return s.name; },
   dailySeed() { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); },
@@ -95,7 +100,7 @@ export const LB = {
 <h2>🏆 Leaderboard <button class="x" aria-label="Close">✕</button></h2>
 <div class="bds"></div><div class="tabs"><button data-p="day">Today</button><button data-p="week">This week</button><button data-p="all">All time</button></div>
 <ol></ol><p class="m" hidden></p>
-<div class="f"><input maxlength="16" placeholder="Your nickname" aria-label="Nickname"><button class="save">Save</button></div><p class="pv">Your nickname and scores are saved on the public CozyPlay leaderboard. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="https://cozyplay-games.pages.dev/terms/" target="_blank" rel="noopener">Terms</a></p></div>`;
+<div class="f"><input maxlength="16" placeholder="Your nickname" aria-label="Nickname"><button class="save">Save</button></div><p class="pv">${PV_TEXT}</p></div>`;
     document.body.appendChild(el);
     let period = opts.period || 'week', board = boards[0];
     const ol = el.querySelector('ol'), msg = el.querySelector('.m');
