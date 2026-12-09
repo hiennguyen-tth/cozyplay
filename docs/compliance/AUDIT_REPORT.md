@@ -149,3 +149,17 @@ All 5 pass the jam-target technical checks (no ads or SDK, offline first frame, 
 - The Privacy and Terms links and share links lead to pages that show AdSense. This is not a payment page, but a strict reviewer may see it as against the spirit of the no-ads rule.
 - The same games are also distributed as ad-supported versions (cozyplay-games.pages.dev, the CrazyGames packages). The rules I read restrict ads in the OpenGame build, not elsewhere, but I did not find an explicit statement either way. Confirm with the organisers if in doubt.
 - The OpenGame rules page was read through a summarising fetch. Quotes above are the exact sentences returned, but I did not see the full page in one piece.
+
+## Addendum — 2026-12-09 (after independent acceptance review)
+Superseded items in this report:
+- Jam builds now bundle an ad-free `legal.html`; every Privacy/Terms link in jam builds points to it (no AdSense pages).
+- CrazyGames builds label rewarded buttons "Watch ad" again (honest at Full Launch); jam builds say "Bonus" and never show ads.
+- Jam Share buttons: OpenGame entries share their OpenGame page (Lanternfall https://opengame.io/g/tmchk58a3b, Postcard Planet https://opengame.io/g/is8zcksrqv); other jam builds hide Share entirely. No jam build links to the ad-supported website.
+- listings.json: Postcard Planet corrected from 16 to 43 landmarks; IP-address sentence added.
+- Current jam package SHA-256:
+```
+216d7c2a6bf6475908b1aac9b0064220fa729ddc953e19c4020bc5229811ffa6  jam-lanternfall.zip
+453063a683ed80a91d4b458fdab48db838d35ec8d3ec1dfcc6b4c23c324492b0  jam-postcard-planet.zip
+2fc13cd1081a3bf9c8f3c36b98eb78a94c35c40733a2b02e735b3ac2f38b1965  jam-hushlight.zip
+```
+Note: the OpenGame entries live since 2026-12-08 15:27 UTC were uploaded before the share-link change; a re-upload is needed for that one change.

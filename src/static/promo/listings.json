@@ -2,7 +2,7 @@
   "postcard-planet": {
     "title": "Postcard Planet",
     "short": "Spin a toy-like planet, fly to famous landmarks and fill your passport with stamps.",
-    "description": "Postcard Planet is a relaxed 3D travel game set on a tiny low-poly world. Drag to spin the globe, pick one of 16 famous landmarks and watch your little propeller plane fly there. Each landmark waits on its own floating island diorama, where you can walk around, read fact signs, visit the stamp booth and add country stamps to your passport. Your rank grows from Bronze to Diamond as your collection fills up, and you can customise your traveller's hat, shirt and backpack. Stand on the camera spot to open photo mode, pick a filter and save your own postcard. For a challenge, the Daily Mystery Destination gives every player the same secret place and three clues: drop your flag on the globe, score points for distance and speed, and compare results on the global leaderboard. There is no timer and no way to fail while exploring.",
+    "description": "Postcard Planet is a relaxed 3D travel game set on a tiny low-poly world. Drag to spin the globe, pick one of 43 famous landmarks, from the Eiffel Tower to Hoàn Kiếm Lake, and watch your little propeller plane fly there. Each landmark waits on its own floating island diorama, where you can walk around, read fact signs, visit the stamp booth and add country stamps to your passport. Your rank grows from Bronze to Diamond as your collection fills up, and you can customise your traveller's hat, shirt and backpack. Stand on the camera spot to open photo mode, pick a filter and save your own postcard. For a challenge, the Daily Mystery Destination gives every player the same secret place and three clues: drop your flag on the globe, score points for distance and speed, and compare results on the global leaderboard. There is no timer and no way to fail while exploring. Online features (community postcards, leaderboards) load from the CozyPlay server, which receives your IP address; everything else works offline.",
     "controls_desktop": "Mouse: drag to spin globe, wheel to zoom, click pins and ground · WASD/Arrows: walk · E: interact · Q/R: turn camera · N: next landmark · P: photo · M: mystery",
     "controls_mobile": "Drag to spin, pinch to zoom, tap pins to fly, tap the ground to walk",
     "mobile_friendly": true,
@@ -19,7 +19,7 @@
       "trivia"
     ],
     "itch_genre": "Adventure",
-    "jam_pitch": "Postcard Planet turns a toy-like low-poly globe into a cozy travel journal: fly to 16 landmarks rebuilt as walkable island dioramas, learn a fact at every sign and fill a passport with stamps. A shared Daily Mystery Destination asks everyone to place the same secret spot from three clues, with a global leaderboard rewarding accuracy and speed. Photo mode with filters lets players turn every visit into a postcard."
+    "jam_pitch": "Postcard Planet turns a toy-like low-poly globe into a cozy travel journal: fly to 43 landmarks rebuilt as walkable island dioramas, learn a fact at every sign and fill a passport with stamps. A shared Daily Mystery Destination asks everyone to place the same secret spot from three clues, with a global leaderboard rewarding accuracy and speed. Photo mode with filters lets players turn every visit into a postcard."
   },
   "lanternfall": {
     "title": "Lanternfall Daily",

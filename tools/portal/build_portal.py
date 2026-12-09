@@ -28,6 +28,7 @@ TEXT = {".html", ".js", ".css", ".json", ".svg"}
 # a share-link literal: 'https://<origin>/slug/', 'https://<origin>/'+SLUG+'/' or `https://<origin>/${SLUG}/`
 # (Privacy/Terms links and API bases are left alone)
 SHARE_URL_RE = re.compile(r"""(['"`])""" + re.escape(ORIGIN) + r"""/(?!privacy-policy/|terms/|api)[\w${}-]*/?\1(?:\s*\+\s*SLUG\s*\+\s*(['"])/\2)?""")
+JAM_SHARE = {"lanternfall": "https://opengame.io/g/tmchk58a3b", "postcard-planet": "https://opengame.io/g/is8zcksrqv"}
 ALLOWED_ORIGIN_RE = re.compile(re.escape(ORIGIN) + r"""(?:/privacy-policy/|/terms/|/api['/]|['"];)""")
 IMPORT_RE = re.compile(r"""(?:from\s*|import\s*\(\s*|import\s+)['"]([^'"]+)['"]""")
 
@@ -129,6 +130,9 @@ def build(target, slug):
             s = re.sub(r'"three/addons/":"[^"]+"', '"three/addons/":"./vendor/three/examples/jsm/"', s)
             assert "./vendor/three/build/three.module.js" in s, slug
             extra = "<style>body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}</style>\n"
+            if target == "jam" and slug not in JAM_SHARE:
+                extra = ("<script>window.CZ_PORTAL='jam';document.documentElement.classList.add('cz-portal')</script>\n"
+                         "<style>.cz-portal [data-share],.cz-portal [data-ugc]{display:none!important}</style>\n" + extra)
             if target == "crazygames":
                 # CZ_PORTAL flag: games skip off-site sharing and photo uploads; CSS hides those buttons
                 extra = ('<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n'
@@ -142,6 +146,11 @@ def build(target, slug):
         if target == "crazygames" and f.suffix == ".js":
             # no off-site share URL may ship to CrazyGames (external links are not allowed)
             s = SHARE_URL_RE.sub("''", s)
+        if target == "jam" and f.suffix == ".js":
+            # jam builds never point players at the ad-supported website: OpenGame entries share
+            # their own OpenGame page; other jam builds (itch.io etc.) drop off-site sharing
+            link = JAM_SHARE.get(slug)
+            s = SHARE_URL_RE.sub(f"'{link}'" if link else "''", s)
         if s != o:
             f.write_text(s, encoding="utf-8")
     # vendor three.js
