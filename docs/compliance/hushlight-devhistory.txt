@@ -1,0 +1,14 @@
+3dd9bea 2026-12-08 20:39:19 +0700 Release candidate: QA results, README known limitations
+07f3e93 2026-12-08 20:01:07 +0700 DEVLOG: polish + QA findings
+89194c7 2026-12-08 20:00:55 +0700 Fix: angle wrap bug. After >1.5 turns in one direction, prompts and torch-vs-Hush checks failed (found by QA bot); regression step in playthrough
+a0f4c0c 2026-12-08 19:40:10 +0700 Smaller carried-mirror view model; bot goal timeout 300 s
+2d4d8d8 2026-12-08 19:21:02 +0700 gitignore python caches
+f78a816 2026-12-08 19:20:41 +0700 Endings polish: dawn sky for Morning Moon, shadow-cat comes to your feet (Lullaby), darker Long Night, ending card at side; calm Great Hush is solid and no longer blocks the telescope; fireflies; library spawn facing
+61f6d2a 2026-12-08 18:55:44 +0700 Oval brass mirrors (read as mirrors, not screens); torch light origin + model; ending card text; cover script
+86984c8 2026-12-08 18:50:59 +0700 Fix: back door had no prompt (LOS to wall cell); prism glare/collision; credits scroll on short screens; HUD overlap fixes
+78a5a06 2026-12-08 18:39:38 +0700 Great Hush withdraws into the dome once all sigils wake (door gauntlet fix); bot: smarter flashing, jar test; GDD numbers synced; mirror texture; UI tweaks
+7e32ec0 2026-12-08 18:22:53 +0700 QA bot (real inputs), bug fixes from QA, draw-call baking, visual pass 2, README/LICENSES
+e38534f 2026-12-08 18:14:02 +0700 README, LICENSES
+dce8851 2026-12-08 18:13:13 +0700 QA fixes: modal overflow on short screens, tutorial Hush appears once; visual pass 1; dev preview page
+b68b698 2026-12-08 17:51:37 +0700 First playable: logic, levels + validator, world, Hush AI, audio, UI
+e6205a4 2026-12-08 17:37:22 +0700 Ideation (10 concepts) and GDD for Hushlight

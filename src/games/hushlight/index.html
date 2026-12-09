@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=theme-color content=#0b1226>
+<title>Hushlight</title>
+<meta name=description content="A cozy-spooky first-person puzzle-horror game. Wind your torch, bend moonbeams with mirrors and prisms, and keep the Hush at bay. Three endings.">
+<link rel=stylesheet href=style.css>
+<script type=importmap>{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id=c aria-label="Hushlight 3D view"></canvas>
+<div id=vignette aria-hidden=true></div>
+<div id=flashfx aria-hidden=true></div>
+
+<div id=loading class=screen><div class="logo sm">Hushlight</div><p class=sub>Winding the torch…</p><div class=spinner></div></div>
+<div id=nogl class="screen hidden"><div class=card><h2>Can't start 3D</h2><p id=noglMsg>Your browser couldn't start WebGL. Try another browser or turn on hardware acceleration.</p></div></div>
+
+<div id=title class="screen hidden">
+  <div class=titlebox>
+    <h1 class=logo>Hush<span>light</span></h1>
+    <p class=tag>Wind your torch. Bend the moonlight. Don't let the Hush hear you.</p>
+    <div class=menu>
+      <button id=contBtn class="btn primary hidden">Continue <small id=contInfo></small></button>
+      <button id=newBtn class="btn primary">New game</button>
+      <button id=howBtn class=btn>How to play</button>
+      <button id=setBtn class=btn>Settings</button>
+      <button id=endBtn class=btn>Endings <small id=endCount>0/3</small></button>
+      <button id=credBtn class=btn>Credits</button>
+    </div>
+    <p class=foot>Desktop · mouse + keyboard · headphones recommended</p>
+  </div>
+</div>
+
+<div id=hud class=hidden>
+  <div id=area><b id=areaName></b><span id=objective></span></div>
+  <div id=cross></div>
+  <div id=prompt class=hidden></div>
+  <div id=hint class=hidden></div>
+  <div id=card class=hidden><small id=cardSmall></small><b id=cardBig></b></div>
+  <div id=meters>
+    <div class=meter><svg viewBox="0 0 24 24" class=ic><path d="M7 3h10l-2 6v11a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V9z" fill=none stroke=currentColor stroke-width=2 stroke-linejoin=round /><circle cx=12 cy=13 r=2 fill=currentColor /></svg><div class=track><i id=chargeBar></i></div><b id=chargeVal>0%</b></div>
+    <div class="meter thin"><svg viewBox="0 0 24 24" class=ic><path d="M13 3 6 14h5l-1 7 7-11h-5z" fill=currentColor /></svg><div class=track><i id=stamBar></i></div></div>
+  </div>
+  <div id=inv>
+    <span class=chip title="Glow jars (G)"><svg viewBox="0 0 24 24" class=ic><rect x=7 y=6 width=10 height=14 rx=3 fill=none stroke=currentColor stroke-width=2 /><rect x=6 y=3 width=12 height=3 rx=1 fill=currentColor /><circle cx=12 cy=13 r=2.5 fill=#c8ff9a /></svg><b id=jarN>0</b></span>
+    <span class=chip title="Lullaby pages"><svg viewBox="0 0 24 24" class=ic><path d="M6 3h9l4 4v14H6z" fill=none stroke=currentColor stroke-width=2 stroke-linejoin=round /><path d="M10 16V9l5-1v6" fill=none stroke=currentColor stroke-width=1.6 /><circle cx=9 cy=16 r=1.6 fill=currentColor /><circle cx=14 cy=14 r=1.6 fill=currentColor /></svg><b id=pageN>0/5</b></span>
+    <span id=carryChip class="chip hidden" title="Carrying a mirror"><svg viewBox="0 0 24 24" class=ic><rect x=5 y=4 width=14 height=16 rx=2 fill=none stroke=currentColor stroke-width=2 /><path d="M8 15 15 8" stroke=#9fe6ff stroke-width=2 /></svg>Mirror</span>
+  </div>
+  <button id=pauseBtn class=iconbtn aria-label="Pause (Esc)"><svg viewBox="0 0 24 24"><rect x=6 y=5 width=4 height=14 rx=1 fill=currentColor /><rect x=14 y=5 width=4 height=14 rx=1 fill=currentColor /></svg></button>
+  <div id=lockHint class=hidden>Click to look around</div>
+</div>
+
+<div id=fade aria-hidden=true></div>
+
+<div id=pauseM class="modal hidden" role=dialog aria-modal=true aria-labelledby=pauseH><div class=card>
+  <h2 id=pauseH>Paused</h2>
+  <div class=col><button id=resumeBtn class="btn primary">Resume</button><button id=pSetBtn class=btn>Settings</button><button id=pHowBtn class=btn>How to play</button><button id=quitBtn class=btn>Save &amp; quit to title</button></div>
+</div></div>
+
+<div id=setM class="modal hidden" role=dialog aria-modal=true aria-labelledby=setH><div class="card wide">
+  <h2 id=setH>Settings</h2>
+  <div class=sets>
+    <label>Master volume<input type=range id=sMaster min=0 max=100></label>
+    <label>Music &amp; ambience<input type=range id=sMusic min=0 max=100></label>
+    <label>Sound effects<input type=range id=sSfx min=0 max=100></label>
+    <label>Mouse sensitivity<input type=range id=sSens min=20 max=300></label>
+    <label>Field of view<input type=range id=sFov min=60 max=95></label>
+    <label class=tog>Invert mouse Y<input type=checkbox id=sInv></label>
+    <label class=tog>Head bob<input type=checkbox id=sBob></label>
+    <label class=tog>High quality (shadows, sharper)<input type=checkbox id=sHq></label>
+  </div>
+  <div class=btns><button id=setClose class="btn primary">Done</button></div>
+</div></div>
+
+<div id=howM class="modal hidden" role=dialog aria-modal=true aria-labelledby=howH><div class="card wide">
+  <h2 id=howH>How to play</h2>
+  <div class=keys>
+    <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Mouse</kbd> look (arrow keys also turn) · <kbd>Shift</kbd> sprint</p>
+    <p><kbd>E</kbd> interact: rotate a mirror, pick up, place, read · <kbd>Q</kbd> take a mirror back from a stand</p>
+    <p><kbd>F</kbd> torch on/off · hold <kbd>R</kbd> wind the torch (noisy!) · <kbd>Click</kbd>/<kbd>Space</kbd> flash (20% charge)</p>
+    <p><kbd>G</kbd> set down a glow jar · <kbd>Esc</kbd>/<kbd>P</kbd> pause</p>
+  </div>
+  <ul class=tips>
+    <li><b>Moonbeams</b> bounce off mirrors and split in prisms. Touch a sigil with a beam to wake it. Sigils stay awake.</li>
+    <li><b>The Hush</b> only move in the dark. Hold your torch on one until it fades. They hear winding and running.</li>
+    <li>The Hush will not cross moonlight or a glow jar's light. If one catches you, you wake at the area's entrance and keep your progress.</li>
+    <li>Find the 5 lullaby pages. They might change how the night ends.</li>
+  </ul>
+  <div class=btns><button class="btn primary close">Got it</button></div>
+</div></div>
+
+<div id=endsM class="modal hidden" role=dialog aria-modal=true aria-labelledby=endsH><div class=card>
+  <h2 id=endsH>Endings</h2><ul id=endsList class=ends></ul>
+  <div class=btns><button class="btn primary close">Back</button></div>
+</div></div>
+
+<div id=confirmM class="modal hidden" role=alertdialog aria-modal=true aria-labelledby=cfH><div class=card>
+  <h2 id=cfH>Start a new night?</h2><p class=sub>Your current progress will be replaced. Endings you've found are kept.</p>
+  <div class=btns><button id=cfNo class=btn>Keep playing</button><button id=cfYes class="btn primary">New game</button></div>
+</div></div>
+
+<div id=pageM class="modal hidden" role=dialog aria-modal=true aria-labelledby=pgH><div class="card paper">
+  <h2 id=pgH>Lullaby page</h2><p id=pageText></p><p class=sub>Press <kbd>E</kbd> or click to put it away</p>
+</div></div>
+
+<div id=caughtM class="modal hidden" role=alertdialog aria-modal=true aria-labelledby=caH><div class="card dark">
+  <h2 id=caH>The Hush found you</h2><p class=sub id=caughtTip>Everything goes quiet…</p>
+  <div class=btns><button id=titleBtn2 class=btn>Title</button><button id=wakeBtn class="btn primary">Wake up</button></div>
+</div></div>
+
+<div id=endM class="screen hidden" role=dialog aria-modal=true aria-labelledby=endH>
+  <div class="card ending"><small>Ending <span id=endIdx></span></small><h2 id=endH></h2><p id=endText></p>
+  <p class=sub id=endFound></p>
+  <div class=btns><button id=endCredits class=btn>Credits</button><button id=endTitle class="btn primary">Back to title</button></div></div>
+</div>
+
+<div id=credM class="screen hidden" role=dialog aria-modal=true aria-labelledby=crH>
+  <div class=roll>
+    <h2 id=crH class=logo>Hush<span>light</span></h2>
+    <p>A CozyPlay game made for OpenGame Game Jam #1 (December 2026)</p>
+    <h3>Design, code, sound &amp; art</h3><p>CozyPlay game team</p>
+    <h3>Made with</h3><p>three.js (MIT) · WebAudio · procedural geometry and canvas textures. No image, model or audio files.</p>
+    <h3>AI disclosure</h3><p>Made with AI assistance (Claude) under the developer's direction.</p>
+    <h3>Thank you</h3><p>For playing, and for keeping your torch wound.</p>
+    <button id=credBack class="btn primary">Back</button>
+  </div>
+</div>
+
+<div id=toast role=status></div>
+<script>setTimeout(function(){if(!window.__booted){document.getElementById('noglMsg').textContent='The game is taking a while to load. Please reload the page.';document.getElementById('nogl').classList.remove('hidden')}},25000)</script>
+<script type=module src=game.js></script>
+</body>
+</html>

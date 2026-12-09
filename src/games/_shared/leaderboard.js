@@ -17,7 +17,7 @@
 const API = '/api';
 const KEY = 'cozyplay.lb';
 // Privacy note shown under every nickname input (shared panel and the games' own prompts).
-const PV_TEXT = 'Your nickname and scores are saved on the public CozyPlay leaderboard. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="https://cozyplay-games.pages.dev/terms/" target="_blank" rel="noopener">Terms</a>';
+const PV_TEXT = 'Your nickname and scores are saved on the public CozyPlay leaderboard. The CozyPlay server receives your IP address when the leaderboard loads. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="https://cozyplay-games.pages.dev/terms/" target="_blank" rel="noopener">Terms</a>';
 const store = {
   get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } },
   set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* ignore */ } },

@@ -1,0 +1,148 @@
+{
+  "postcard-planet": {
+    "title": "Postcard Planet",
+    "short": "Spin a toy-like planet, fly to famous landmarks and fill your passport with stamps.",
+    "description": "Postcard Planet is a relaxed 3D travel game set on a tiny low-poly world. Drag to spin the globe, pick one of 16 famous landmarks and watch your little propeller plane fly there. Each landmark waits on its own floating island diorama, where you can walk around, read fact signs, visit the stamp booth and add country stamps to your passport. Your rank grows from Bronze to Diamond as your collection fills up, and you can customise your traveller's hat, shirt and backpack. Stand on the camera spot to open photo mode, pick a filter and save your own postcard. For a challenge, the Daily Mystery Destination gives every player the same secret place and three clues: drop your flag on the globe, score points for distance and speed, and compare results on the global leaderboard. There is no timer and no way to fail while exploring.",
+    "controls_desktop": "Mouse: drag to spin globe, wheel to zoom, click pins and ground · WASD/Arrows: walk · E: interact · Q/R: turn camera · N: next landmark · P: photo · M: mystery",
+    "controls_mobile": "Drag to spin, pinch to zoom, tap pins to fly, tap the ground to walk",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Adventure",
+    "tags": [
+      "exploration",
+      "travel",
+      "geography",
+      "3d",
+      "relaxing",
+      "casual",
+      "daily challenge",
+      "trivia"
+    ],
+    "itch_genre": "Adventure",
+    "jam_pitch": "Postcard Planet turns a toy-like low-poly globe into a cozy travel journal: fly to 16 landmarks rebuilt as walkable island dioramas, learn a fact at every sign and fill a passport with stamps. A shared Daily Mystery Destination asks everyone to place the same secret spot from three clues, with a global leaderboard rewarding accuracy and speed. Photo mode with filters lets players turn every visit into a postcard."
+  },
+  "lanternfall": {
+    "title": "Lanternfall Daily",
+    "short": "One lantern-lit dungeon, the same for everyone today: how deep can you go in your single ranked run?",
+    "description": "Lanternfall Daily is a turn-based roguelite dungeon crawler with warm low-poly 3D visuals. Your lantern lights only what is nearby, and monsters act only after you move, so every step is a small decision. Choose the sturdy Knight, the sharp-eyed Ranger or the fiery Mage, then explore, fight, open chests and pick one of three perks each time you level up. Five monster types behave differently, from ranged Bone Archers to summoning Hex Shamans, and the Hollow Warden guards every fifth floor. Each day brings a daily challenge: every player gets the same seeded dungeon, with one ranked attempt for the global leaderboard and unlimited practice runs to learn the map. Your score counts depth, monsters defeated and gold. Adventure mode generates a fresh dungeon every run, where class levels unlock extra perks and more lantern colours. Runs last just a few minutes.",
+    "controls_desktop": "WASD/Arrows: move and attack · Click tile: walk there · Space: wait · Q: skill · E: potion · 1-3: scrolls/perks · Esc/P: pause",
+    "controls_mobile": "Tap a tile or swipe to move and attack, use on-screen buttons for skill, potion and scrolls",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Adventure",
+    "tags": [
+      "roguelite",
+      "dungeon crawler",
+      "turn-based",
+      "rpg",
+      "3d",
+      "daily challenge",
+      "leaderboard",
+      "strategy"
+    ],
+    "itch_genre": "Role Playing",
+    "jam_pitch": "Lanternfall Daily is a bite-sized, turn-based dungeon crawler where everyone descends the same seeded dungeon each day, with one ranked run for the global leaderboard and unlimited practice. A single lantern lights a low-poly 3D world full of fog, readable monster behaviours and a boss every five floors. Three classes and a 1-of-3 perk pick on every level-up keep each few-minute run full of choices."
+  },
+  "camo-critter": {
+    "title": "Camo Critter",
+    "short": "Paint your squishy critter to match the room, hold still and hope the flashlight robot walks right past.",
+    "description": "Camo Critter is a cozy hide-and-seek puzzle game set in miniature 3D dollhouse rooms. Tap a surface to hop your critter onto it, use the dropper to copy its colour and pattern, or pick a paint from the palette. Choose a pose that fits the spot: flat for rugs and tables, ball for cushions, tall beside books and bottles. Keep an eye on the Camo meter, then press Ready and stay still while a seeker robot sweeps the room with its flashlight. Furniture blocks its light, but outlines over edges give you away. Across 32 levels and seven room themes, later stages add more seekers, lantern drones, busier patterns and less time. Earn up to three stars per room to unlock seven critter skins. A daily challenge puts everyone in the same seeded room, with a global leaderboard and streaks.",
+    "controls_desktop": "Mouse: click surfaces to hop, dropper and palette buttons to paint · 1-3: pose · R: rotate · E: copy colour under you · Space/Enter: Ready",
+    "controls_mobile": "Tap surfaces to hop, tap the dropper or palette to paint, tap pose buttons, tap Ready",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Puzzle",
+    "tags": [
+      "hide and seek",
+      "camouflage",
+      "puzzle",
+      "casual",
+      "3d",
+      "cute",
+      "daily challenge"
+    ],
+    "itch_genre": "Puzzle"
+  },
+  "shout-hop": {
+    "title": "Shout Hop",
+    "short": "Hum to walk, shout to jump: the louder you are, the higher Pip the chick hops.",
+    "description": "Shout Hop is a 3D side-scrolling platformer you can play with your voice. Hum or talk softly and Pip, a round little chick, walks forward; shout and Pip jumps, higher the louder you get. A quick mic check learns your voice range first, and the microphone is only measured for loudness on your device, never recorded or uploaded. Prefer quiet? Tap mode lets you hold Walk and charge Jump with a finger or the keyboard. Guide Pip across 36 levels in three floating-island worlds with moving platforms, bouncy mushrooms, coins and checkpoint flags. Collect three golden feathers and beat the par time to earn three stars, then spend coins on nine silly hats. A daily challenge course is the same for everyone and has its own global leaderboard, alongside rank badges and streaks.",
+    "controls_desktop": "Microphone: hum to walk, shout to jump · Keyboard: Right Arrow/D to walk, hold and release Space/Up/W to jump · Esc/P: pause",
+    "controls_mobile": "Hum to walk, shout to jump, or hold WALK and hold-release JUMP buttons",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Casual",
+    "tags": [
+      "platformer",
+      "voice control",
+      "microphone",
+      "3d",
+      "cute",
+      "party",
+      "daily challenge"
+    ],
+    "itch_genre": "Platformer"
+  },
+  "wash-3d": {
+    "title": "Satisfying Wash 3D",
+    "short": "Hose the grime off gnomes, bikes and vintage cars and watch the bright colours pop back.",
+    "description": "Satisfying Wash 3D is a relaxing cleaning game where every job puts a grimy object on a turntable in a sunny backyard. Hold and drag to spray, and mud, moss, rust and soot wash away exactly where you aim. Spin and tilt the turntable to reach every side; each part sparkles and dings when it is clean, and leftover spots glow softly near the end. There are 23 objects to restore, from a rubber duck to a muddy bicycle and a vintage car, plus a before-and-after slider for every finished job. Earn coins for wider nozzles, more pressure, soap foam and a shine polish. The main mode has no timer and no fail state. For a challenge, Speed Wash and the daily challenge give everyone the same object and gear, with times ranked on a global leaderboard.",
+    "controls_desktop": "Mouse: hold and drag to spray, right-drag to spin and tilt, wheel to zoom · Arrows: spin/tilt · Space: spray · 1/2: water/soap",
+    "controls_mobile": "Drag with one finger to spray, two fingers to spin and tilt, pinch to zoom",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Casual",
+    "tags": [
+      "cleaning",
+      "relaxing",
+      "satisfying",
+      "simulation",
+      "3d",
+      "asmr",
+      "daily challenge"
+    ],
+    "itch_genre": "Simulation"
+  },
+  "snow-globe": {
+    "title": "Snow Globe Village",
+    "short": "Build a cozy winter town inside a giant snow globe, then give it a shake.",
+    "description": "Snow Globe Village is a relaxing winter builder set inside a glass snow globe. Start with a holiday tree and a cottage, then place 16 decorations on glowing plots: a bakery, an ice rink with tiny skaters, a frozen pond, snowmen, lanterns and a toy train. Villagers make cheer over time; tap the gold stars above buildings to collect it and level up your village. Shake the globe with a button, a key or by shaking your phone to send thousands of snowflakes swirling. Open an advent calendar door each day, complete season goals, and switch to night mode for glowing windows, the aurora and fireworks. Snowflake Catch is a quick reflex mini-game: tap golden flakes and avoid icy blue ones. Its daily challenge gives everyone the same snowfall, with daily and global leaderboards. Photo mode hides the interface for a clean picture.",
+    "controls_desktop": "Mouse: drag to orbit, wheel to zoom, click to build and collect · S: shake · N: night mode · Left/Right Arrows: rotate",
+    "controls_mobile": "Drag to orbit, pinch to zoom, tap to build and collect, shake your phone to shake the globe",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Casual",
+    "tags": [
+      "builder",
+      "winter",
+      "christmas",
+      "cozy",
+      "idle",
+      "3d",
+      "relaxing",
+      "daily challenge"
+    ],
+    "itch_genre": "Simulation"
+  },
+  "cat-cafe": {
+    "title": "Purrfect Cat Café",
+    "short": "Brew lattes, pet sleepy cats and grow a tiny 3D café into the coziest spot in town.",
+    "description": "Purrfect Cat Café is a relaxing idle tycoon game set in a small 3D café diorama. Guests line up and order lattes, cake, tea or milkshakes; tap their order bubbles to brew faster, then collect coins and tips. Upgrade four stations whose models change as they level up, pet cats for hearts and bigger tips, and clear used tables so more guests can sit. Adopt 12 cats, each with a name, personality and habits like napping, kneading and chasing yarn. Buy decor to raise comfort, hire a barista and a cleaner, and keep earning while you are away. Unlock a garden terrace and a rooftop lounge, then open another café branch for a permanent boost. The Daily Rush Hour is a 60-second daily challenge where everyone serves the same wave of orders, ranked on a global leaderboard.",
+    "controls_desktop": "Mouse: click to brew, pet cats and collect, drag to pan, wheel to zoom · Space: brew · 1-6: menus · 1-4: Rush Hour treats",
+    "controls_mobile": "Tap to brew, pet cats and collect, drag to pan, pinch to zoom",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Clicker",
+    "tags": [
+      "idle",
+      "tycoon",
+      "cats",
+      "cafe",
+      "cozy",
+      "3d",
+      "management",
+      "daily challenge"
+    ],
+    "itch_genre": "Simulation"
+  }
+}

@@ -537,7 +537,8 @@ function help() {
   <li><b>Passport 📘</b> — landmark &amp; country stamps, achievements and your traveller's look. More stamps = higher rank (Bronze → Diamond).</li>
   <li><b>Mystery Destination 🔎</b> — one secret place a day for everyone. Read the clues, drop your flag on the globe; closer and faster = more points.</li>
   <li data-ugc><b>Add a place ＋</b> — share a photo of somewhere you love. After a quick review it appears on everyone's globe as a postcard.</li>
-  <li><b>Photo mode 📷</b> — filters, postcard frame, save a PNG. <kbd>P</kbd> on desktop.</li></ul>`);
+  <li><b>Photo mode 📷</b> — filters, postcard frame, save a PNG. <kbd>P</kbd> on desktop.</li>
+  <li><b>Online</b> — community postcards and leaderboards load from the CozyPlay server, which receives your IP address. Everything else works offline. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener" style="color:inherit">Privacy Policy</a></li></ul>`);
 }
 
 // ---------- mystery destination ----------
@@ -627,7 +628,7 @@ function openContribute() {
    <div class="pinr"><button type="button" class="cta ghost sm" id="fPin">📍 ${draft.lat != null ? 'Move pin' : 'Drop a pin on the globe'}</button><span>${draft.lat != null ? `${draft.lat.toFixed(2)}, ${draft.lon.toFixed(2)}` : ''}</span></div>
    <label class="chk"><input type="checkbox" id="fOk" ${draft.ok ? 'checked' : ''}>I took this photo or have the right to share it, and it has no people's faces as the main subject.</label>
    <p class="err" id="fErr"></p>
-   <p style="margin:0 0 10px;font-size:12px;line-height:1.4;color:#7a6c98">Your photo and place details are sent to the CozyPlay server, reviewed, and shown publicly to other players if approved. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener" style="color:inherit">Privacy Policy</a> · <a href="https://cozyplay-games.pages.dev/terms/" target="_blank" rel="noopener" style="color:inherit">Terms</a></p>
+   <p style="margin:0 0 10px;font-size:12px;line-height:1.4;color:#7a6c98">Your photo and place details are sent to the CozyPlay server (which also receives your IP address), reviewed, and shown publicly to other players if approved. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener" style="color:inherit">Privacy Policy</a> · <a href="https://cozyplay-games.pages.dev/terms/" target="_blank" rel="noopener" style="color:inherit">Terms</a></p>
    <button class="cta" id="fGo" type="submit">Send postcard ✉</button>
   </form>${mineList}`);
   const keep = () => { draft.name = b.querySelector('#fName').value; draft.city = b.querySelector('#fCity').value; draft.country = b.querySelector('#fCountry').value; draft.ok = b.querySelector('#fOk').checked; };

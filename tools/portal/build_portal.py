@@ -21,12 +21,33 @@ SITE = json.loads((ROOT / "site.json").read_text())
 ORIGIN = SITE["base_url"].rstrip("/")
 SKIP = {"README.md", "content.json", "thumb-src.png", "thumb.webp", "preview.html", "preview.js", "PLAN.md"}
 SKIP_SUFFIX = {".mjs", ".py", ".md"}
+SKIP_DIRS = {".git", "tests", "__pycache__"}  # a game's own git history / QA scripts never ship
+# games built only for the jam target (not on the CozyPlay site / CrazyGames)
+JAM_ONLY = ["hushlight"]
 TEXT = {".html", ".js", ".css", ".json", ".svg"}
 # a share-link literal: 'https://<origin>/slug/', 'https://<origin>/'+SLUG+'/' or `https://<origin>/${SLUG}/`
 # (Privacy/Terms links and API bases are left alone)
 SHARE_URL_RE = re.compile(r"""(['"`])""" + re.escape(ORIGIN) + r"""/(?!privacy-policy/|terms/|api)[\w${}-]*/?\1(?:\s*\+\s*SLUG\s*\+\s*(['"])/\2)?""")
 ALLOWED_ORIGIN_RE = re.compile(re.escape(ORIGIN) + r"""(?:/privacy-policy/|/terms/|/api['/]|['"];)""")
 IMPORT_RE = re.compile(r"""(?:from\s*|import\s*\(\s*|import\s+)['"]([^'"]+)['"]""")
+
+
+def legal_html():
+    """Privacy Policy + Terms bundled into jam packages (no ads, no external scripts)."""
+    parts = []
+    for anchor, name in (("privacy", "privacy-policy"), ("terms", "terms")):
+        raw = (ROOT / "src" / "pages" / f"{name}.html").read_text(encoding="utf-8")
+        m = re.match(r"^\s*<!--(\{.*?\})-->", raw, re.S)
+        meta = json.loads(m.group(1))
+        body = raw[m.end():].strip().replace("{{EMAIL}}", SITE["contact_email"]).replace("{{SITE}}", SITE["site_name"])
+        body = body.replace('href="/contact/"', f'href="mailto:{SITE["contact_email"]}"')
+        parts.append(f'<section id="{anchor}"><h1>{meta["h1"]}</h1><p><i>{meta.get("lead", "")}</i></p>{body}</section>')
+    note = ("<p><b>This copy of the game shows no ads and has no payments.</b> Sections below about advertising "
+            "and cookies apply only to the CozyPlay website, not to this game package.</p>")
+    return ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+            f"<title>{SITE['site_name']} – Privacy &amp; Terms</title><style>body{{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:20px;color:#222}}"
+            "h1{font-size:1.5em;margin-top:1.6em}h2{font-size:1.15em}</style></head><body>"
+            + note + "".join(parts) + "</body></html>")
 
 
 def addon_closure(names):
@@ -64,19 +85,25 @@ def build(target, slug):
     for f in gdir.rglob("*"):
         if f.is_dir() or f.name in SKIP or f.suffix in SKIP_SUFFIX:
             continue
+        if SKIP_DIRS.intersection(f.relative_to(gdir).parts) or f.name.startswith("."):
+            continue
         if "landmarks" in f.parts and f.name.startswith("preview"):
             continue
         dest = out / f.relative_to(gdir)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(f, dest)
-    # shared modules live inside the package
-    sh = out / "_shared"
-    sh.mkdir()
-    shutil.copy2(HERE / ("ads-crazygames.js" if target == "crazygames" else "ads-none.js"), sh / "ads.js")
-    lb = (SRC / "_shared" / "leaderboard.js").read_text(encoding="utf-8")
-    lb, n = re.subn(r"const API = '/api';", f"const API = '{ORIGIN}/api';", lb)
-    assert n == 1, "leaderboard API constant not found"
-    (sh / "leaderboard.js").write_text(lb, encoding="utf-8")
+    # shared modules live inside the package (only for games that import them)
+    uses_shared = any("_shared/" in f.read_text(encoding="utf-8") for f in out.rglob("*") if f.suffix in TEXT)
+    if uses_shared:
+        sh = out / "_shared"
+        sh.mkdir()
+        shutil.copy2(HERE / ("ads-crazygames.js" if target == "crazygames" else "ads-none.js"), sh / "ads.js")
+        lb = (SRC / "_shared" / "leaderboard.js").read_text(encoding="utf-8")
+        lb, n = re.subn(r"const API = '/api';", f"const API = '{ORIGIN}/api';", lb)
+        assert n == 1, "leaderboard API constant not found"
+        (sh / "leaderboard.js").write_text(lb, encoding="utf-8")
+    if target == "jam":
+        (out / "legal.html").write_text(legal_html(), encoding="utf-8")
 
     addons = set()
     for f in out.rglob("*"):
@@ -93,8 +120,10 @@ def build(target, slug):
             s = s.replace("const BASE = '/api/pp';", f"const ORIGIN = '{ORIGIN}';\nconst BASE = ORIGIN + '/api/pp';")
             s = s.replace("? u : null);", "? (u[0] === '/' ? ORIGIN + u : u) : null);", 1)
             assert "ORIGIN + u" in s
-        # no ads in jam builds nor in CrazyGames Basic Launch: label bonuses honestly
-        s = s.replace("▶ Watch ad: ", "🎁 Bonus: ").replace("Watch ad: ", "Bonus: ")
+        # jam builds never show ads: label bonuses honestly. CrazyGames builds keep "Watch ad"
+        # because the SDK may play a rewarded ad once the game reaches Full Launch.
+        if target != "crazygames":
+            s = s.replace("▶ Watch ad: ", "🎁 Bonus: ").replace("Watch ad: ", "Bonus: ")
         if f.name == "index.html" and f.parent == out:
             s = re.sub(r'"three":"[^"]+"', '"three":"./vendor/three/build/three.module.js"', s)
             s = re.sub(r'"three/addons/":"[^"]+"', '"three/addons/":"./vendor/three/examples/jsm/"', s)
@@ -107,6 +136,9 @@ def build(target, slug):
                          "<style>.cz-portal [data-share],.cz-portal [data-ugc]{display:none!important}</style>\n" + extra)
             s = s.replace('<script type="importmap">', extra + '<script type="importmap">', 1).replace("<script type=importmap>", extra + "<script type=importmap>", 1)
             assert extra in s, slug
+        if target == "jam" and f.suffix in {".js", ".html"}:
+            # jam builds link to the bundled, ad-free legal page instead of the ad-supported website
+            s = s.replace(f"{ORIGIN}/privacy-policy/", "legal.html#privacy").replace(f"{ORIGIN}/terms/", "legal.html#terms")
         if target == "crazygames" and f.suffix == ".js":
             # no off-site share URL may ship to CrazyGames (external links are not allowed)
             s = SHARE_URL_RE.sub("''", s)
@@ -150,8 +182,12 @@ def main():
         games = args[i + 1].split(",")
         del args[i:i + 2]
     targets = args or ["crazygames", "jam"]
+    explicit = "--games" in sys.argv
     for t in targets:
-        for g in games:
+        for g in games + ([s for s in JAM_ONLY if s not in games] if t == "jam" and not explicit else []):
+            if g in JAM_ONLY and t != "jam":
+                print(f"skip {t} {g} (jam-only game)")
+                continue
             build(t, g)
 
 
