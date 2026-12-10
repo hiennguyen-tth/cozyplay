@@ -349,7 +349,7 @@ function resumeRide() {
 function lootCard(it, s) {
   const c = cur(), old = c.gear[it.s], better = L.better(c, it), scripted = s && s.script && mode === 'main';
   st.pend = mode === 'main' ? it : null;
-  tok++; setState('event'); ev = { s: null, opts: [], busy: 0 };
+  tok++; setState('event'); ev = { s: null, opts: [], busy: 0, t: 0 };
   evAuto = scripted ? Infinity : sv.set.auto ? AUTO_FAST : AUTO_T;
   const diff = it.v - (old ? old.v : 0);
   cin.innerHTML = `<div class="loot" style="--rc:${L.RAR[it.r][1]}"><span class="em">${SLOT_E[it.s]}</span><div><p class="sm" style="margin:0">${L.RAR[it.r][0]} ${L.SLOT_N[it.s].toLowerCase()} · item level ${it.l}</p><h3>${esc(it.n)}</h3>
