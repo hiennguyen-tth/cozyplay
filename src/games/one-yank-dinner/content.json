@@ -1,0 +1,55 @@
+{
+ "title": "One Yank Dinner – Tablecloth Trick Game, Play Free Online",
+ "description": "Whip the tablecloth out from under a cozy holiday dinner in one swipe. Keep plates, candles and the roast on the table in this free 3D physics game.",
+ "name": "One Yank Dinner",
+ "tagline": "Pull the cloth. Keep the dinner.",
+ "genre": "Physics / Skill",
+ "how_to_play": [
+  "Press Play. Plates, glasses, candles and a roast drop onto a plaid tablecloth that hangs over every edge of the table.",
+  "Swipe fast in any direction to whip the cloth away. On a keyboard, aim with the arrow keys, hold Space and let go when the meter is full.",
+  "Read the table first: dishes near the side you pull toward ride the cloth the longest, slide the most and are closest to that edge.",
+  "Everything still standing on the table scores points. Dishes that barely moved (less than 5 mm) score 50% extra.",
+  "A table with nothing broken is Clean. It earns a bonus, raises your streak multiplier and gives back a spare dish.",
+  "Each broken dish uses up a spare. When the spares run out, dinner is over and your score goes on the leaderboard."
+ ],
+ "tips": [
+  "Speed is everything. A quick, firm flick beats a long, slow pull every time.",
+  "Pull away from the busy side. If candles and bottles crowd one edge, yank the cloth toward the opposite edge.",
+  "Tall, thin things like candles and cider bottles tip over when they are dragged too long. Keep them near the side the cloth leaves last.",
+  "Diagonal pulls are allowed, and sometimes they are the only safe route between two crowded edges.",
+  "Later tables use grippier cloths (flannel and wool), so a weak flick drags everything with it.",
+  "A slow drag moves the cloth without finishing the trick. You can use it to shift the cloth before the real yank, but dishes come along for the ride."
+ ],
+ "features": [
+  "A real-time tablecloth trick with hand-written physics: friction, sliding, collisions and tipping",
+  "Ten kinds of dinnerware, from plates and wine glasses to candles, cider bottles, a cake and a roast",
+  "Endless Dinner Party mode with harder tables, grippier cloths and a clean-streak multiplier",
+  "Daily Feast: the same five tables for every player, with its own global leaderboard",
+  "A cozy snowy cabin with a crackling fire, twinkling lights and shattering china",
+  "One-swipe controls for phones, mouse dragging, and full keyboard play"
+ ],
+ "about": "One Yank Dinner turns the oldest party trick into a quick physics game. A holiday dinner is set on a plaid tablecloth in a snowy log cabin, and you get one swipe to whip the cloth away. Pull fast and straight and the plates barely shiver. Pull slowly and the whole dinner rides along with the cloth, straight off the edge and onto the floor.\n\nEvery table is a small puzzle. Dishes close to the edge you pull toward are dragged the furthest, and tall candles and cider bottles tip over if the cloth tugs at them for too long, so the direction you choose matters as much as your speed. Clean tables build a streak multiplier and win back spare dishes, while later tables bring heavier roasts, taller bottles and grippier wool cloths. The Daily Feast gives every player the same five tables, so you can compare scores on the global leaderboard. It runs in any modern browser on phone, tablet or desktop.",
+ "faq": [
+  [
+   "Is One Yank Dinner free?",
+   "Yes. It is free to play in your browser with no download or sign-up. An optional video ad can give you two extra spare dishes after a game over, but you never need it."
+  ],
+  [
+   "Does it work on phones?",
+   "Yes. Swipe anywhere on the screen to yank the cloth. Portrait and landscape both work."
+  ],
+  [
+   "Can I play with a keyboard?",
+   "Yes. Use the arrow keys or WASD to choose a direction, hold Space or Enter to wind up, and release when the meter is full."
+  ],
+  [
+   "What is the Daily Feast?",
+   "Each day everyone gets the same five tables. Broken dishes cost points instead of ending the game, and your best score of the day goes on the Daily board, which resets at midnight UTC."
+  ],
+  [
+   "Is my progress saved?",
+   "Your best score, clean tables, daily best and settings are saved in your browser. You can reset them in the settings."
+  ]
+ ],
+ "accent": "#e8434f"
+}

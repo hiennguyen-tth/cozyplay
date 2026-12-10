@@ -1,0 +1,42 @@
+{
+  "title": "Snail Knight: The Long Way – Play Free Online Idle RPG",
+  "description": "Ride an endless 3D road on a very slow snail. Fight, pick forks, equip loot and keep travelling while you're away. Free idle RPG in your browser.",
+  "name": "Snail Knight: The Long Way",
+  "tagline": "The slowest knight in the realm never stops, not even while you're away.",
+  "genre": "Idle RPG",
+  "how_to_play": [
+    "Press Ride on! and Sir Shelby sets off on his snail. He rides by himself along an endless road.",
+    "When a foe blocks the road, pick Charge, Shell-up or Bribe. Each button shows your chance to win.",
+    "After you choose, tap when the shrinking ring meets the green ring (or press Space) for a Perfect bonus.",
+    "At every fork, choose the next biome, how dangerous the road is, and whether it favours coins, gear or XP.",
+    "Equip better lances, shells, helms, lanterns and saddlebags. Each one shows on the knight or his snail.",
+    "Spend coins at Camp on speed, health, coins, luck and a bigger Campfire for longer offline trips.",
+    "Come back later to collect what he found while you were away, then ride today's Daily Road for the leaderboard."
+  ],
+  "tips": [
+    "Armored foes shrug off a Charge. Shell-up works better against them.",
+    "Sneaky foes slip past a Shell-up, so Charge them instead.",
+    "Greedy foes take cheap bribes, but proud ones refuse any coin.",
+    "Perilous roads pay much more, but set your standing orders to Safe before a long break if you hate naps.",
+    "A Campfire upgrade raises the offline cap from 4 to up to 8 hours and makes offline riding faster.",
+    "On the Daily Road, bribes and shrine offerings are paid from your treasure, so spend them only to stay alive.",
+    "Explore orders head for biomes you have not seen yet, which fills the Atlas faster."
+  ],
+  "features": [
+    "An endless, procedurally generated 3D road through six biomes with day, night and weather",
+    "Quick choices with one timing tap instead of long fights",
+    "Visible gear: every lance, shell, helm, lantern and saddlebag changes the model",
+    "Offline progress for up to 8 hours, worked out with the same rules as live play",
+    "A shared Daily Road with a global leaderboard, badges and streaks",
+    "An Atlas of 42 biomes, encounters and landmarks to discover"
+  ],
+  "about": "Snail Knight: The Long Way is a cozy idle exploration RPG about Sir Shelby, the slowest knight in the realm. He rides a giant snail along an endless road that is generated as he goes, from Clover Meadow and Mushroom Wood to the Salt Flats, the Amber Orchard, Lantern Marsh and Frost Pass. He travels on his own, so you are never stuck waiting. You step in where it matters: which way to go at a fork, how to deal with a bandit frog or a toll troll, and which shiny new lance to strap on.\n\nEvery fight is a single choice with the odds shown up front, plus a timing tap if you want a bonus. Loot is visible: a garden stick becomes a lance with a pennant, the red cap becomes a plumed helm, and a lantern lights up the night. Close the game and Sir Shelby keeps riding for up to eight hours, then hands you a scroll of everything that happened. Each day there is also a shared Daily Road: twelve stops, the same for every player and the same loaner kit, ranked on a global leaderboard.",
+  "faq": [
+    ["Is Snail Knight free to play?", "Yes. It runs in your browser on phones, tablets and computers with no download or sign-up. Optional ads can double offline loot, speed up the snail for 10 minutes or wake him after a faint, but you never need to watch one."],
+    ["Does the knight really keep going when I close the game?", "Yes. When you come back, the game works out the time you were away with the same rules as live play, up to 4 hours at first and up to 8 hours with a bigger Campfire."],
+    ["How does the Daily Road work?", "Every player rides the same 12 seeded stops each UTC day with the same loaner kit, so main-road upgrades and ads don't count. Your score is the treasure you carry to the end, and your best run of the day goes on the leaderboard."],
+    ["Can I lose progress?", "No. Fainting only means a short nap and a few dropped coins. Your progress is saved in this browser on this device."],
+    ["What happens if I don't choose anything?", "After a few seconds Sir Shelby makes the recommended choice himself, so the game also works as a relaxing idle ride."]
+  ],
+  "accent": "#5bbf4a"
+}

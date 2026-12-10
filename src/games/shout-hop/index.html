@@ -80,8 +80,8 @@
   <ul class="how">
     <li><b class="ico">〰</b><span><b>Hum or say “ahh”</b> to walk forward.</span></li>
     <li><b class="ico">📣</b><span><b>SHOUT</b> to jump — the louder, the higher!</span></li>
-    <li><b class="ico">👆</b><span><b>Tap mode:</b> hold WALK, hold JUMP to charge and release. Keyboard: → walk, Space charge/jump.</span></li>
-    <li><b class="ico">🪶</b><span>Grab coins and the 3 golden feathers, touch flags to save progress, reach the nest!</span></li>
+    <li><b class="ico">👆</b><span><b>Tap mode:</b> hold WALK. Hold JUMP to charge — Pip slows down and waits at the edge — then let go. Keyboard: → walk, Space charge/jump.</span></li>
+    <li><b class="ico">🪶</b><span>Grab coins and the 3 golden feathers, touch flags to save progress (fall after a flag? continue from it for free), reach the nest!</span></li>
     <li><b class="ico">⭐</b><span>Stars: finish, beat the par time, collect all feathers.</span></li>
   </ul>
   <div class="btns"><button class="btn" data-a="close">Got it!</button></div>
@@ -106,11 +106,12 @@
   <h2 id="endT">Level complete!</h2>
   <div class="stars" id="endStars"><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg><svg><use href="#i-star"/></svg></div>
   <div class="shout">
-    <div><small>LOUDEST SHOUT</small><b id="sDb">0</b><em id="sDbU">dB-ish</em></div>
+    <div><small id="sDbL">LOUDEST SHOUT</small><b id="sDb">0</b><em id="sDbU">dB-ish</em></div>
     <div><small>HIGHEST HOP</small><b id="sHop">0</b><em>metres</em></div>
     <div><small id="sTimeL">TIME</small><b id="sTime">0</b><em id="sPar">par</em></div>
   </div>
   <p id="endInfo" class="info"></p>
+  <div id="endGoal"></div>
   <div id="nameAsk" hidden><p>New best! Add a nickname to join the global board:</p><div class="nrow"><input id="nameIn" maxlength="16" placeholder="Nickname" aria-label="Nickname"><button class="btn sm" data-a="saveName">Save</button></div></div>
   <div class="btns col">
     <button class="btn rw" data-a="rw" id="bRw">▶ Watch ad: 2× coins</button>

@@ -1,6 +1,6 @@
 // Satisfying Wash 3D — CozyPlay (slug wash-3d)
 // Debug / QA API on window.__game:
-//   state ('loading'|'title'|'playing'|'paused'|'reveal'|'won'), mode ('career'|'speed'|'daily'), jobCount
+//   state ('loading'|'title'|'ready' (pre-job card)|'playing'|'paused'|'reveal'|'won'), mode ('career'|'speed'|'daily'), jobCount
 //   start()                 skip title -> playing (career, current job)
 //   loadJob(i)              start career job i (0-based)
 //   startSpeed(), startDaily()  competitive timed modes
@@ -8,12 +8,16 @@
 //   sprayScreen(x,y,frames) spray from the nozzle at client pixel (x,y) for N simulated frames -> hit?
 //   aim(x,y,on)             hold the virtual trigger at (x,y) in real time (for screenshots); aim() releases
 //   cleanPercent(), parts(), debugCleanAll(), debugWin(), setTool('water'|'soap'), rotate(rad), compare(x01)
+//   daily                   the shared daily-kit instance (_shared/daily.js): daily.view(), daily.state
 import*as THREE from 'three';
 import{RoundedBoxGeometry}from 'three/addons/geometries/RoundedBoxGeometry.js';
 import{RoomEnvironment}from 'three/addons/environments/RoomEnvironment.js';
 import{mergeGeometries}from 'three/addons/utils/BufferGeometryUtils.js';
 import{Ads}from '../_shared/ads.js';
 import{LB}from '../_shared/leaderboard.js';
+import{createDaily}from '../_shared/daily.js';
+import{nextGoal}from '../_shared/nextgoal.js';
+import{createMetrics}from '../_shared/metrics.js';
 import{JOBS}from './jobs.js';
 const V3=THREE.Vector3,V2=THREE.Vector2,Col=THREE.Color,TAU=Math.PI*2,SLUG='wash-3d';
 const PAGE='https://cozyplay-games.pages.dev/wash-3d/';
@@ -25,6 +29,8 @@ const mul=(a)=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math
 const S={coins:0,job:0,done:[],up:{noz:1,pow:1,soap:0,pol:0},snd:1,mus:0,tut:0,total:0,best:0,dBest:{},st:{d:'',n:0}};
 try{const o=JSON.parse(localStorage.getItem('cozyplay.'+SLUG));if(o)Object.assign(S,o);}catch(e){}
 const save=()=>{try{localStorage.setItem('cozyplay.'+SLUG,JSON.stringify(S));}catch(e){}};
+// shared daily kit: UTC reset, forgiving streak (migrates S.st once), labels, share line. Metrics: off by default.
+const DL=createDaily(SLUG),MX=createMetrics(SLUG);let NG=null;
 const cv=$('c');
 let R=null;
 try{if(cv.getContext('webgl2'))R=new THREE.WebGLRenderer({canvas:cv,antialias:true});}catch(e){R=null;}
@@ -492,19 +498,33 @@ let rot=0,rotT=0,rotV=0,el=.42,elT=.42,zoom=1,zoomT=1,revealT=0,cmpX=.5,cmpAnim=
 const KIT={noz:2,pow:2};
 const turbo=()=>J&&(J.turbo||false);
 const lv=(k)=>(J&&J.mode!=='career'?KIT[k]:S.up[k]);
-const today=()=>new Date().toISOString().slice(0,10);
 const fmtT=(ms)=>ms<60000?(ms / 1000).toFixed(2)+'s':Math.floor(ms / 60000)+':'+((ms%60000) / 1000).toFixed(1).padStart(4,'0');
 const SPEED_JOB=3,SPEED_SEED=4242;
 const RANKS=[[30000,'Diamond','💎'],[40000,'Platinum','🔷'],[60000,'Gold','🥇'],[90000,'Silver','🥈'],[1e12,'Bronze','🥉']];
 const rankOf=(ms)=>(ms?RANKS.find((r)=>ms<r[0]):null);
 const boards=()=>[{id:'speed',label:'Speed Wash',format:(v)=>fmtT(100000-v)},{id:'daily-'+LB.dailySeed(),label:'Daily',format:(v)=>fmtT(100000-v)},{id:'jobs',label:'Jobs done',format:(v)=>v+' jobs'}];
-function startJob(i,mode='career'){
+function startJob(i,mode='career',direct=false){
 closeModal();$('done').classList.add('hidden');$('cmp').classList.add('hidden');UCMP.value=-1;
 const seed=mode==='daily'?LB.dailySeed():mode==='speed'?SPEED_SEED:i*7919+13;
 buildJob(i,seed,mode);conf.a.length=spark.a.length=0;
 pop.scale.setScalar(.01);popT=0;rotT=rot=rot%TAU;elT=.42;zoomT=1;
+// pre-job card (career, after the tutorial): the only place the rewarded turbo nozzle is offered,
+// before any spraying starts. First-time players and Speed/Daily runs go straight in.
+if(mode==='career'&&S.tut&&!direct){state='ready';$('title').classList.add('hidden');$('hud').classList.add('hidden');jobCard();return;}
+beginJob();
+}
+function beginJob(){
+if(!J||state==='playing')return;closeModal();
 state='playing';Ads.gameplayStart();showHud();SFX.whoosh();
-if(mode==='career'&&!S.tut)tutorial(1);
+if(J.mode==='career'&&!S.tut)tutorial(1);
+}
+function jobCard(){
+const j=J,rw=Math.round((40+j.i*7)*(S.up.pol?1.5:1));
+modal(`<p class="sub">Job ${j.i + 1} of ${JOBS.length}</p><h2>${j.def.n}</h2><div class="reward"><i class="coin"></i>+${rw}</div>
+<div class="col"><button class="btn big" id="jGo">Start washing ▶</button><button class="btn ad" id="jTurbo">▶ Watch ad: turbo nozzle for this job</button></div>`);
+$('jGo').onclick=()=>{au();SFX.click();beginJob();};
+$('jTurbo').onclick=async()=>{au();$('jTurbo').disabled=true;const ok=await Ads.reward('turbo-nozzle');if(state!=='ready'||!J)return;
+if(ok){J.turbo=true;beginJob();toast('Turbo nozzle on for this job! 💨');SFX.buy();}else $('jTurbo').disabled=false;};
 }
 let popT=1;
 function showHud(){
@@ -512,7 +532,6 @@ $('title').classList.add('hidden');$('hud').classList.remove('hidden');
 const comp=J.mode!=='career';
 $('hJob').textContent=comp?(J.mode==='speed'?'Speed Wash · ':'Daily · ')+J.def.n:`Job ${J.i + 1} · ${J.def.n}`;
 $('hTimer').classList.toggle('hidden',!comp);$('hTimer').textContent='0.00s';
-$('bTurbo').classList.toggle('hidden',comp);$('bTurbo').disabled=false;
 $('tSoap').classList.toggle('hidden',comp||!S.up.soap);if(comp||!S.up.soap)setTool('water');
 $('bShop').classList.toggle('hidden',comp);$('hCoinsP').classList.toggle('hidden',comp);
 updHud();
@@ -557,8 +576,7 @@ if(revealT>D)showDone();
 let lastReward=0;
 function showDone(){
 state='won';const j=J,comp=j.mode!=='career',el2=$('done');S.tut=1;tutStep=0;
-S.total++;const td=today(),y=new Date(Date.now()-864e5).toISOString().slice(0,10);
-if(S.st.d!==td){S.st.n=S.st.d===y?S.st.n+1:1;S.st.d=td;}
+S.total++;const coins0=S.coins;
 LB.submit(SLUG,'jobs',S.total);
 let reward,html,isBest=false;
 const time=j.time||1;
@@ -571,6 +589,7 @@ html=`<div class="stars">${'<b>★</b>'.repeat(stars)}${'★'.repeat(3 - stars)}
 reward=30;const board=j.mode==='speed'?'speed':'daily-'+j.seed,score=Math.max(0,100000-Math.round(time));
 const prev=j.mode==='speed'?S.best:S.dBest[j.seed]||0;isBest=!prev||time<prev;
 if(isBest){if(j.mode==='speed')S.best=Math.round(time);else S.dBest={[j.seed]:Math.round(time)};}
+if(j.mode==='daily'&&j.seed===DL.seed()){j.ev=DL.dailyDone({score:Math.round(time),lowerIsBetter:true});MX.ev('daily_done');}
 LB.submit(SLUG,board,score).then((r)=>{if(r.rank&&$('dRank'))$('dRank').textContent=`Global rank #${r.rank}`;});
 const rk=rankOf(S.best);
 html=`<h2>${fmtT(time)}</h2><p class="sub">${j.mode === 'speed' ? 'Speed Wash' : 'Daily Challenge'} · ${j.def.n}</p>
@@ -579,17 +598,21 @@ ${isBest ? '<span class="newb">New best!</span>' : `<p class="small">Best: ${fmt
 ${!LB.name() ? '<p class="small">Pick a nickname to join the global board:</p><div class="nick"><input id="nick" maxlength="16" placeholder="Nickname" aria-label="Nickname"><button id="nickOk">Save</button></div>' + LB.privacyNote('margin:0 0 6px') : ''}`;
 }
 S.coins+=reward;lastReward=reward;save();
-html+=`<div class="reward"><i class="coin"></i>+<span id="dRew">${reward}</span></div>
-<button id="dAd" class="btn ad">▶ Watch ad: 2× coins</button>
+const offer=!comp&&S.total%2===1;
+const sev=j.ev||DL.play();MX.ev('result_seen');
+const stT=[sev.milestones.length?`🔥 ${sev.milestones[sev.milestones.length-1]}-day streak!`:'',sev.earnedFreeze?'❄️ Streak freeze earned: a missed day won\'t break your streak':'',sev.usedFreezes?'❄️ A streak freeze saved your streak!':''].filter(Boolean).join(' ');
+if(stT)setTimeout(()=>{if(state==='won')toast(stT);},900);
+html+=`<div class="reward"><i class="coin"></i>+<span id="dRew">${reward}</span></div><div id="dGoal"></div>
+${offer ? '<button id="dAd" class="btn ad">▶ Watch ad: 2× coins</button>' : ''}
 <div class="row"><button id="dMenu" class="btn sm">Menu</button>${comp ? '' : '<button id="dShop" class="btn sm">Upgrades</button>'}<button id="dLB" class="btn sm" aria-label="Leaderboards">🏆</button><button id="dShare" data-share class="btn sm">Share</button></div>
 <button id="dNext" class="btn big">${comp ? 'Try again' : j.i + 1 < JOBS.length ? 'Next job ▶' : 'Play again ▶'}</button>`;
-el2.innerHTML=html;el2.classList.remove('hidden');
+el2.innerHTML=html;if(NG)NG.destroy();NG=nextGoal({goal:goalData(coins0),daily:DL,compact:innerHeight<760||innerWidth<500});$('dGoal').replaceWith(NG.el);el2.classList.remove('hidden');
 coinsFly(Math.min(12,4+(reward / 12|0)),$('dRew'));
-$('dAd').onclick=async()=>{$('dAd').disabled=true;const ok=await Ads.reward('double-coins');if(ok){S.coins+=lastReward;save();$('dRew').textContent=lastReward*2;coinsFly(8,$('dRew'));SFX.coin();}};
-$('dNext').onclick=async()=>{SFX.click();el2.classList.add('hidden');$('cmp').classList.add('hidden');await Ads.interstitial('next-job');if(comp)startJob(j.i,j.mode);else startJob((j.i+1)%JOBS.length);};
-$('dMenu').onclick=async()=>{SFX.click();await Ads.interstitial('menu');toTitle();};
+if(offer)$('dAd').onclick=async()=>{$('dAd').disabled=true;const ok=await Ads.reward('double-coins');if(ok){S.coins+=lastReward;save();$('dRew').textContent=lastReward*2;coinsFly(8,$('dRew'));SFX.coin();if(NG)NG.update({goal:goalData()});}};
+$('dNext').onclick=async()=>{SFX.click();el2.classList.add('hidden');$('cmp').classList.add('hidden');if(!offer)await Ads.interstitial('next-job');if(comp)startJob(j.i,j.mode);else startJob((j.i+1)%JOBS.length);};
+$('dMenu').onclick=async()=>{SFX.click();if(!offer)await Ads.interstitial('menu');toTitle();};
 $('dLB').onclick=()=>LB.openPanel(SLUG,boards(),{period:'day'});
-$('dShare').onclick=()=>share(comp?`I washed the ${j.def.n} in ${fmtT(time)} in Satisfying Wash 3D 🫧 Can you beat me?`:`I've washed ${S.total} things sparkling clean in Satisfying Wash 3D ✨`);
+$('dShare').onclick=()=>share(j.mode==='daily'?DL.share({title:'Satisfying Wash 3D',parts:['⏱ '+fmtT(time),isBest?'✨ new best':null]}):comp?`I washed the ${j.def.n} in ${fmtT(time)} in Satisfying Wash 3D 🫧 Can you beat me?`:`I've washed ${S.total} things sparkling clean in Satisfying Wash 3D ✨`);
 if($('dShop'))$('dShop').onclick=()=>shop();
 if($('nickOk'))$('nickOk').onclick=()=>{const n=LB.setName($('nick').value);if(n.length>=2){const q=document.createElement('p');q.className='small';q.textContent=`Saved as ${n}!`;const nk=$('nickOk').parentElement;if(nk.previousElementSibling&&nk.previousElementSibling.matches('p.small'))nk.previousElementSibling.remove();if(nk.nextElementSibling&&nk.nextElementSibling.matches('.cz-pv'))nk.nextElementSibling.remove();nk.replaceWith(q);LB.submit(SLUG,j.mode==='speed'?'speed':'daily-'+j.seed,Math.max(0,100000-Math.round(time)));LB.submit(SLUG,'jobs',S.total);}};
 $('cmp').classList.remove('hidden');cmpAnim=0;cmpX=1;
@@ -614,17 +637,23 @@ card.querySelectorAll('[data-x]').forEach((b)=>{b.onclick=()=>{SFX.click();close
 const f=card.querySelector('button:not(.mx)')||card.querySelector('button');f&&f.focus({preventScroll:true});
 }
 function closeModal(){$('modal').classList.add('hidden');if(card.dataset.resume){delete card.dataset.resume;if(state==='paused')state='playing';}}
-function shop(){
 const U=[['noz','Wide Nozzle','Bigger spray circle',4,[0,120,300,650],'#38b6ff','◎'],['pow','Turbo Pressure','Blasts grime faster',4,[0,150,360,760],'#ff9a3c','»'],
 ['soap','Soap Foam','Pink foam loosens grime, then rinse it away',1,[260],'#ff7eb6','○'],['pol','Shine Polish','Sparkly finale + 50% coins',1,[420],'#ffc23d','✦']];
 const lvl=(k)=>k==='noz'||k==='pow'?S.up[k]:S.up[k]+1,max=(u)=>u[3]===4?4:2;
+// next-goal panel data: cheapest upgrade not yet bought, else jobs cleaned
+function goalData(from){
+let best=null;for(const u of U){const l=lvl(u[0]),mx=max(u);if(l>=mx)continue;const c=u[4][u[3]===4?l:0];if(!best||c<best.max)best={label:'Next upgrade',name:u[3]===4?`${u[1]} Lv ${l+1}`:u[1],max:c};}
+if(best)return{...best,cur:S.coins,from,unit:'coins',icon:'🪙',doneText:'You can afford it! Open Upgrades to buy it.'};
+return{label:'Collection',name:'Jobs sparkling clean',cur:S.done.filter(Boolean).length,max:JOBS.length,icon:'🧽',doneText:'Every job is clean. Try Speed Wash!'};
+}
+function shop(){
 modal(`<h2>Upgrades</h2><div class="coins-bal"><i class="coin"></i>${S.coins}</div>`+U.map((u)=>{
 const l=lvl(u[0]),mx=max(u),c=l<mx?u[4][u[3]===4?l:0]:0;
 return `<div class="up"><span class="ico" style="background:${u[5]}">${u[6]}</span><div><b>${u[1]}</b><small>${u[2]}</small><div class="pips">${Array.from({ length: mx - (u[3] === 4 ? 0 : 1) }, (_, i) => `<i class="${i < l - (u[3] === 4 ? 0 : 1) ? 'f' : ''}"></i>`).join('')}</div></div>
 <button class="buy" data-k="${u[0]}" data-c="${c}" ${l >= mx || S.coins < c ? 'disabled' : ''}>${l >= mx ? 'MAX' : `<i class="coin"></i>${c}`}</button></div>`;
 }).join('')+'<button class="btn sm" data-x>Close</button>');
 card.querySelectorAll('.buy').forEach((b)=>{b.onclick=()=>{
-const c=+b.dataset.c;if(S.coins<c)return;S.coins-=c;S.up[b.dataset.k]++;save();SFX.buy();updHud();
+const c=+b.dataset.c;if(S.coins<c)return;S.coins-=c;S.up[b.dataset.k]++;save();SFX.buy();updHud();if(NG&&state==='won')NG.update({goal:goalData()});
 if(b.dataset.k==='soap'&&J&&J.mode==='career'){$('tSoap').classList.remove('hidden');toast('Soap unlocked! Foam it up, then rinse 🫧');}
 const r=card.dataset.resume,st=card.scrollTop;delete card.dataset.resume;shop();card.scrollTop=st;if(r)card.dataset.resume=r;
 };});
@@ -642,7 +671,7 @@ card.querySelectorAll('.tog').forEach((b)=>{b.onclick=()=>{au();const k=b.datase
 $('sHow').onclick=()=>how(()=>settings(inGame));
 if(inGame){$('sJobs').onclick=jobsPanel;$('sMenu').onclick=()=>{delete card.dataset.resume;closeModal();toTitle();};}
 $('sReset').onclick=()=>{modal('<h2>Reset progress?</h2><p>All coins, upgrades and finished jobs will be cleared.</p><div class="col"><button class="btn sm" id="rY" style="background:#ff6b6b;color:#fff">Yes, reset</button><button class="btn sm" data-x>Cancel</button></div>',()=>settings(inGame));
-$('rY').onclick=()=>{try{localStorage.removeItem('cozyplay.'+SLUG);}catch(er){}location.reload();};};
+$('rY').onclick=()=>{try{localStorage.removeItem('cozyplay.'+SLUG);}catch(er){}DL.reset();location.reload();};};
 }
 function how(prev){
 modal(`<h2>How to play</h2><p>💧 <b>Hold & drag</b> on the object to spray grime away and watch the colours come back.</p>
@@ -658,12 +687,10 @@ if(!J||J.mode!=='career'||J.i!==S.job||J.pct>.5){buildJob(S.job,S.job*7919+13,'c
 J.U.uSh.value=.5;J.U.uSw.value=-9;J.U.uB.value=cleanT;elT=.36;zoomT=1.08;
 $('tJob').textContent=`Job ${S.job + 1} · ${JOBS[S.job].n}`;
 const rk=rankOf(S.best);$('tRank').textContent=rk?`${rk[2]} ${rk[1]} · best ${fmtT(S.best)}`:'🏅 Unranked — try Speed Wash';
-$('tStreak').textContent=S.st.n>0?`🔥 ${S.st.n}-day streak`:'🔥 Start a streak today';
 updDaily();
 }
 function updDaily(){
-const n=new Date(),ms=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1)-n,b=S.dBest[LB.dailySeed()];
-$('tDaily').textContent=(b?`best ${fmtT(b)} · `:'')+`new in ${Math.floor(ms / 36e5)}h ${Math.floor(ms / 6e4) % 60}m`;
+const l=DL.label();$('tDaily').textContent=l.short;$('tStreak').textContent=DL.streakLabel();$('bDaily').classList.toggle('dn',l.done);$('bDaily').setAttribute('aria-label',`Daily challenge: ${l.long}`);
 }
 let tutStep=0;
 function tutorial(s){
@@ -710,13 +737,12 @@ hold('rL',-2.2);hold('rR',2.2);
 $('zI').onclick=()=>{zoomT=clamp(zoomT*.85,.55,1.6);SFX.click();};$('zO').onclick=()=>{zoomT=clamp(zoomT*1.15,.55,1.6);SFX.click();};
 $('tWater').onclick=()=>{setTool('water');SFX.click();};$('tSoap').onclick=()=>{setTool('soap');SFX.pop();};
 $('bShop').onclick=()=>{SFX.click();shop();};$('bPause').onclick=()=>{SFX.click();settings(true);};
-$('bTurbo').onclick=async()=>{$('bTurbo').disabled=true;const ok=await Ads.reward('turbo-nozzle');if(ok&&J){J.turbo=true;$('bTurbo').classList.add('hidden');toast('Turbo nozzle on for this job! 💨');SFX.buy();}else $('bTurbo').disabled=false;};
 $('bPlay').onclick=()=>{au();SFX.click();startJob(S.job);};
 $('bSpeed').onclick=()=>{au();SFX.click();startJob(SPEED_JOB,'speed');toast('Timer starts at your first spray — go!');};
 $('bDaily').onclick=()=>{au();SFX.click();startJob(LB.dailySeed()%JOBS.length,'daily');toast("Today's challenge — same for everyone!");};
 $('bJobs').onclick=()=>{SFX.click();jobsPanel();};$('bShop1').onclick=()=>{SFX.click();shop();};
 $('bLB1').onclick=()=>{SFX.click();LB.openPanel(SLUG,boards());};$('bHow1').onclick=()=>{SFX.click();how();};$('bSet1').onclick=()=>{SFX.click();settings(false);};
-$('modal').addEventListener('click',(e)=>{if(e.target.id==='modal')closeModal();});
+$('modal').addEventListener('click',(e)=>{if(e.target.id==='modal'){if(state==='ready')beginJob();else closeModal();}});
 const cmpEl=$('cmp');let cmpDrag=false;
 const cmpSet=(x)=>{cmpX=clamp(x / innerWidth,0,1);cmpAnim=9;};
 cmpEl.addEventListener('pointerdown',(e)=>{cmpDrag=true;cmpEl.setPointerCapture(e.pointerId);cmpSet(e.clientX);});
@@ -733,7 +759,7 @@ toN(x+Math.cos(a)*j,y+Math.sin(a)*j);ray.setFromCamera(ndc,cam);
 _hits.length=0;const h=ray.intersectObjects(J.meshes,false,_hits)[0];
 if(h){const d=sprayHit(h,r?R0*.8:R0,k,soap);if(!hit){hit=h;dirty=d>80;}}
 }
-if(hit&&!J.started){J.started=true;J.t=0;}
+if(hit&&!J.started){J.started=true;J.t=0;MX.ev('first_action');}
 hitNow=hit;if(hit)target.copy(hit.point);
 return[hit,dirty];
 }
@@ -801,9 +827,9 @@ else if(!raf){last=performance.now();raf=requestAnimationFrame(loop);if(AC&&!adP
 });
 function debugCleanAll(){if(!J)return;X.globalCompositeOperation='multiply';X.fillStyle='rgb(0,0,255)';X.fillRect(0,0,AW,AW);X.globalCompositeOperation='source-over';mark(0,0,AW,AW);count();}
 window.__game={
-get state(){return state;},get mode(){return J?J.mode:null;},jobCount:JOBS.length,
-start(){au();startJob(S.job);popT=1;pop.scale.setScalar(1);return state;},
-loadJob(i){startJob(clamp(i|0,0,JOBS.length-1));popT=1;pop.scale.setScalar(1);return J.def.n;},
+get state(){return state;},get mode(){return J?J.mode:null;},jobCount:JOBS.length,daily:DL,
+start(){au();startJob(S.job,'career',true);popT=1;pop.scale.setScalar(1);return state;},
+loadJob(i){startJob(clamp(i|0,0,JOBS.length-1),'career',true);popT=1;pop.scale.setScalar(1);return J.def.n;},
 startSpeed(){startJob(SPEED_JOB,'speed');popT=1;pop.scale.setScalar(1);},startDaily(){startJob(LB.dailySeed()%JOBS.length,'daily');popT=1;pop.scale.setScalar(1);},
 sprayAt(u,v,r=.03){if(!J)return 0;if(!J.started)J.started=true;brushAt(u*AW,v*AW,r*AW,r*AW,1,tool==='soap');count();return this.cleanPercent();},
 sprayScreen(x,y,frames=1){if(!J)return false;scene.updateMatrixWorld();let h=null;for(let i=0;i<frames;i++){const r=sprayFrame(1 / 60,x,y);h=h||r[0];if(J.started)J.t+=1000 / 60;}runFades();flushMask();count();return!!h;},
@@ -816,6 +842,7 @@ get coins(){return S.coins;},addCoins(n){S.coins+=n;save();updHud();},
 };
 if(R){
 Ads.init({onPause:()=>{adPause=true;},onResume:()=>{adPause=false;last=performance.now();},onMute:()=>{if(MG)MG.gain.value=0;},onUnmute:()=>{if(MG)MG.gain.value=1;}});
+MX.start();
 $('lbar').style.width='30%';
 resize();addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));
 buildWorld();buildFx();buildGun();

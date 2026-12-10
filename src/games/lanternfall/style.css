@@ -165,4 +165,16 @@ p,li,.perk span{font-weight:600}
   #modal h2{font-size:18px}#modal p{font-size:13px;margin:2px 0}
   .score{font-size:28px}.stats{margin:5px 0}.stat{padding:2px 4px}.stat b{font-size:15px}
   .pbtn{padding:8px;margin-top:5px}.nick{margin-top:4px}.nick input{padding:7px 10px}
-}
+}/*<v2>*/
+/* v2: low-HP potion nudge, run-end class XP bar */
+#bPot.nudge{animation:lowhp .8s infinite;border-color:#ff4d6d}
+.xpw{margin:8px 0 2px;text-align:left;background:#ffffff0f;border-radius:14px;padding:8px 12px}
+.xpl{display:flex;justify-content:space-between;gap:8px;font-size:14px}.xpl span{color:#ffd28a}
+.xpb{height:10px;margin:6px 0 4px;border-radius:999px;background:#ffffff1f;overflow:hidden}
+.xpb i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffd98a,#ff8a3d);transition:width .9s cubic-bezier(.3,.8,.3,1)}
+.xpw small{display:block;font-size:12px;color:#d9cdf2;line-height:1.35}
+/* v2 shared kit: next-goal panel (_shared/nextgoal.js) in the dark run summary */
+#modal{--cz-ng-bg:#2a2140;--cz-ng-fg:#f3ecff;--cz-ng-muted:#d9cdf2;--cz-ng-accent:#ffd98a;--cz-ng-accent2:#ff8a3d;--cz-ng-track:#ffffff1f;--cz-ng-chip:#ffffff12;--cz-ng-done:#8ff0c0;--cz-ng-radius:14px}
+#modal .cz-ng{margin:8px 0 4px}
+#modal .msl{margin:8px 0 0;color:#ffd28a;font-weight:800}
+/*</v2>*/

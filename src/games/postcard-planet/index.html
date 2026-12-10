@@ -49,7 +49,7 @@
       <div id="dests" role="list" aria-label="Destinations"></div>
     </div>
     <div id="hint" class="hint"></div>
-    <button id="act" class="act" hidden></button>
+    <button id="act" class="act" hidden></button><!--<v2>--><div id="nextStop" class="nexts" hidden></div><!--</v2>-->
   </div>
 
   <div id="card" class="card off" role="dialog" aria-label="Destination">
@@ -73,7 +73,7 @@
 
   <div id="mh" class="off">
     <div class="mcard"><div class="mtop"><b>🔎 Mystery Destination</b><span id="mTime">0:00</span></div><ol id="mClues"></ol>
-      <button id="mMore" class="adb">▶ Watch ad: reveal one more mystery clue</button>
+      <!--<v2>--><p class="mmul" id="mMul"></p><button id="mNext" class="cta alt sm mnext" hidden></button><!--</v2>--><button id="mMore" class="adb">▶ Watch ad: reveal one more mystery clue</button>
       <p class="mtip" id="mTip">Tap the globe to drop your guess flag.</p></div>
     <div class="mbar"><button id="mQuit" class="cta ghost sm">Leave</button><button id="mGo" class="cta sm" disabled>📍 Lock in guess</button></div>
   </div>

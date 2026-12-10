@@ -2,11 +2,14 @@
 // state: loading|title|playing|paused|levelup|photo|catch|catchover; start(); place(type, slot)->bool (costs cheer)
 // shake(); debugCheer(n); debugUnlockAll(); debugLevelUp(); items [{type,slot}]; types; slots (0 centre, 1-6 inner, 7-18 outer, 19 train rim)
 // setNight(b); fireworks(); collectAll(); openAdvent(); photo(b); tutorialSkip(); startCatch(daily); catchTap(); endCatch()
+// v2: advent -> {owned, shown} (read-only; decorations are hidden only when no free spot is left)
 import*as V from'three';
 import{Ads}from'../_shared/ads.js';
 import{LB}from'../_shared/leaderboard.js';
-import{TYPES,makeModel,GLOWS,HALOS,mat,TRACK_R,haloTexture}from'./models.js';
+import{TYPES,makeModel,GLOWS,HALOS,mat,TRACK_R,haloTexture,ADVENT,ADV_SPOTS,makeAdvent}from'./models.js';
 import{makeSky,makeSnow,makeFx,makeConfetti,Au}from'./fx.js';
+import{createDaily,dayIndex,msToReset}from'../_shared/daily.js';
+import{nextGoal}from'../_shared/nextgoal.js';
 const{PI,abs,acos,atan2,ceil,cos,floor,hypot,imul,max,min,random:rnd,round,sign,sin,sqrt,tan}=Math;
 const SLUG='snow-globe',KEY='cozyplay.'+SLUG,URL_='https://cozyplay-games.pages.dev/'+SLUG+'/';
 const $=(id)=>document.getElementById(id),q=(m,s)=>m.querySelector(s),cl=(id,c,on)=>$(id).classList.toggle(c,!!on),rect=(e)=>e.getBoundingClientRect(),has=(id,c)=>$(id).classList.contains(c);
@@ -36,20 +39,35 @@ hand:'<path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.5V8.5a1.5 1.5 0 0 1 3 0V10.5a1.5 
 const svg=(k)=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const icons=(root)=>root.querySelectorAll('[data-i]').forEach((e)=>{if(!q(e,'svg'))e.insertAdjacentHTML('afterbegin',svg(e.dataset.i));});
 const fmt=(n)=>floor(n).toLocaleString('en-US');
-const dkey=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+// v2: ONE reset clock for everything daily (advent door, extra gift, streak, Daily Challenge): UTC midnight, shown in local time.
+// The day number and reset come from the shared kit (_shared/daily.js), the same clock as the streak and LB.dailySeed().
+const day=()=>dayIndex(Date.now()),utc=()=>new Date(),untilReset=()=>msToReset(Date.now());
+const k2d=(v)=>{if(typeof v==='number')return v;const m=/^(\d+)-(\d+)-(\d+)$/.exec(v||'');return m?Date.UTC(+m[1],m[2]-1,+m[3])/864e5:-1;};
 const cln=(v)=>v.replace(/[^\p{L}\p{N} '_-]/gu,'').trim().slice(0,16);
 const esc=(s)=>String(s).replace(/[&<>"]/g,(c)=>'&#'+c.charCodeAt(0)+';');
 const DEF=()=>({name:'',cheer:40,xp:0,lvl:1,items:[{t:'tree',s:0,b:6},{t:'cottage-red',s:1,b:4},{t:'fir',s:4,b:0},{t:'snowman',s:3,b:1},{t:'fir',s:13,b:0},{t:'lamp',s:7,b:0}],
-st:{b:{},shakes:0,adv:0,col:0,night:0,fw:0,cat:0},gd:[],adv:{n:0,day:'',extra:''},dbl:0,night:false,sound:true,music:true,tut:0,seen:Date.now(),streak:{d:'',n:0},best:0,earned:0});
+st:{b:{},shakes:0,adv:0,col:0,night:0,fw:0,cat:0},gd:[],adv:{n:0,day:-1,extra:-1,got:[]},dbl:0,night:false,sound:true,music:true,tut:0,seen:Date.now(),streak:{d:-1,n:0},best:0,earned:0});
 let S;
 try{S=Object.assign(DEF(),JSON.parse(localStorage.getItem(KEY))||{});}catch(e){S=DEF();}
-let dirty=false;
+let dirty=false,migAdv=0;
+// v2 save migration (v1 -> v2): local-date keys 'Y-M-D' become UTC day numbers for the same calendar date;
+// doors already opened (adv.n) are credited with their advent decorations 1..min(n,24).
+if(!(S.v>=2)){
+S.adv=Object.assign({n:0,day:-1,extra:-1},S.adv);S.adv.day=k2d(S.adv.day);S.adv.extra=k2d(S.adv.extra);
+S.streak={d:k2d(S.streak&&S.streak.d),n:(S.streak&&S.streak.n)||0};
+if(!Array.isArray(S.adv.got)){S.adv.got=Array.from({length:min(24,S.adv.n|0)},(_,i)=>i+1);migAdv=S.adv.got.length;}
+S.v=2;dirty=true;
+}
 const save=()=>{S.seen=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S,(k,v)=>(k==='g'||k==='bub'?undefined:v)));}catch(e){}dirty=false;};
 setInterval(()=>dirty&&save(),4000);
 addEventListener('pagehide',save);
-(()=>{const t=dkey(),y=dkey(new Date(Date.now()-864e5));if(S.streak.d!==t){S.streak={d:t,n:S.streak.d===y?S.streak.n+1:1};dirty=true;}})();
+// v2 shared daily kit = the ONE streak (migrates S.streak once; S.streak is kept for older builds, no longer written).
+// A day counts when the player collects cheer, finishes a Snowflake Catch or collects an advent gift.
+// Milestones (3/7/14/30) are celebrated with a toast only and left unclaimed: no streak cosmetic exists yet.
+const DL=createDaily(SLUG);let NG=null;
+function played(ev,quiet){ev=ev||DL.play();if(!ev.counted)return'';const t=[ev.milestones.length?`🔥 ${ev.milestones[ev.milestones.length-1]}-day streak!`:'',ev.earnedFreeze?'❄️ Streak freeze earned':'',ev.usedFreezes?'❄️ A freeze saved your streak!':''].filter(Boolean).join(' ');if(t&&!quiet)setTimeout(()=>toast(t),900);return t;}
 const G={state:'loading'};
-window.__game=G;
+window.__game=G;G.daily=DL;
 const NEED=[0,50,150,330,620,1050,1700,2600,3800,5300,7200,9500];
 const need=(l)=>NEED[l]??9500+(l-11)*2500;
 const RANKS=[['Bronze',0],['Silver',150],['Gold',300],['Platinum',500],['Diamond',800]];
@@ -157,9 +175,33 @@ const box=new V.Box3().setFromObject(g);it.h=it.t==='train'?1.6:box.max.y/it.k;
 const bub=new V.Sprite(bubMat);bub.scale.setScalar(0);bub.renderOrder=6;
 bub.position.set(it.t==='train'?TRACK_R:0,it.h+.8,0);g.add(bub);
 g.userData.it=it;it.g=g;it.bub=bub;it.a=drop?0:1;it.ph=rnd()*9;
-inner.add(g);items.push(it);
+inner.add(g);items.push(it);layoutAdv();
 }
-function clearItems(){items.forEach((it)=>inner.remove(it.g));items.length=0;}
+function clearItems(){items.forEach((it)=>inner.remove(it.g));items.length=0;advs.forEach((o)=>inner.remove(o.g));advs.length=0;}
+const advs=[];
+// Advent decorations never sit on built items: each takes the free candidate spot nearest its preferred spot
+// (96 candidates on r=5.0 and r=7.55), re-laid out whenever the village changes; hidden if nothing fits (still owned).
+const ADV_C=[];for(let k=0;k<96;k++){const a=(k>>1)/48*TAU+PI/12,r=k%2?7.55:5;ADV_C.push({x:sin(a)*r,z:cos(a)*r});}
+const itemR=(it)=>{const d=TYPES[it.t];return d.rim?0:d.big?2.15:['lamp','snowman','lantern'].includes(it.t)?.85:1.2;};
+function layoutAdv(){
+const used=[];
+advs.slice().sort((a,b)=>a.d-b.d).forEach((o)=>{
+const pref=ADV_SPOTS[o.d-1];let best=null,bd=1e9;
+for(const c of ADV_C){
+if(items.some((it)=>{const r=itemR(it);if(!r)return false;const sl=SLOTS[it.s];return hypot(c.x-sl.x,c.z-sl.z)<r+.45;}))continue;
+if(used.some((u)=>hypot(c.x-u.x,c.z-u.z)<.95))continue;
+const d=hypot(c.x-pref.x,c.z-pref.z);if(d<bd){bd=d;best=c;}
+}
+o.g.visible=!!best;if(!best)return;used.push(best);
+o.g.position.x=best.x;o.g.position.z=best.z;o.g.rotation.y=atan2(best.x,best.z);
+});
+}
+function spawnAdv(door,drop){
+if(advs.some((o)=>o.d===door))return;
+const i=door-1,g=makeAdvent(i);g.scale.setScalar(1.15);
+inner.add(g);const o={d:door,g,a:drop?0:1,ph:rnd()*9};advs.push(o);layoutAdv();
+if(drop&&g.visible)setTimeout(()=>fx.sparkle(new V.Vector3(g.position.x,.4,g.position.z),'#ffe27a',30,2.6,.35),650);
+}
 const camS={yaw:.5,pitch:.4,dist:40,ty:3.4},camT={...camS};
 let fitD=40,fitTy=3.4;
 function resize(){
@@ -240,7 +282,7 @@ hud();
 }
 function collect(it,quiet){
 const n=floor(it.b);if(n<1)return 0;
-it.b-=n;S.st.col+=n;addXP(ceil(n/2));
+it.b-=n;S.st.col+=n;addXP(ceil(n/2));played();
 const p=screenOf(it.bub);
 addCheer(n,p);floatTxt(p.x,p.y,'+'+n);
 fx.sparkle(it.bub.getWorldPosition(new V.Vector3()).sub(inner.getWorldPosition(new V.Vector3())),'#ffd65e',quiet?8:22);
@@ -260,7 +302,7 @@ addXP(d.c);cancelPlace();if(S.tut===3)tutNext();goalsUI();dirty=true;buildCards(
 return true;
 }
 function removeItem(it){
-inner.remove(it.g);items.splice(items.indexOf(it),1);S.items.splice(S.items.indexOf(it),1);
+inner.remove(it.g);items.splice(items.indexOf(it),1);S.items.splice(S.items.indexOf(it),1);layoutAdv();
 addCheer(floor(TYPES[it.t].c/2),screenOf(it.g,1));Au.pop();dirty=true;
 }
 function hud(){
@@ -372,7 +414,7 @@ q(m,'#tM').onclick=(e)=>{S.music=!S.music;Au.setMusic(S.music);e.target.setAttri
 q(m,'#nm').onchange=(e)=>{S.name=cln(e.target.value);drawPlate();dirty=true;};
 q(m,'#bHow').onclick=howTo;
 q(m,'#bRes').onclick=()=>modal(`<h2>Start over?</h2><p>Your village, cheer and calendar will be cleared for good.</p><div class="acts"><button class="btn" id="yes">Yes, reset</button><button class="btn ghost" id="no">Keep my village</button></div>`,(mm)=>{
-q(mm,'#yes').onclick=()=>{try{localStorage.removeItem(KEY);}catch(e){}S=DEF();S.tut=5;clearItems();S.items.forEach((i)=>spawn(i));drawPlate();hud();goalsUI();closeModal();toast('A fresh snow globe!');};
+q(mm,'#yes').onclick=()=>{try{localStorage.removeItem(KEY);}catch(e){}DL.reset();S=DEF();S.v=2;S.tut=5;clearItems();S.items.forEach((i)=>spawn(i));drawPlate();hud();goalsUI();closeModal();toast('A fresh snow globe!');};
 q(mm,'#no').onclick=closeModal;
 },resume);
 },resume);
@@ -397,30 +439,32 @@ q(m,'#go').onclick=async()=>{closeModal();G.state='playing';await Ads.interstiti
 });
 setTimeout(()=>confettiAt(),120);
 }
-function advCan(){const d=new Date();return S.adv.day!==dkey()||(d.getMonth()===11&&S.adv.n<min(24,d.getDate()));}
-const untilMidnight=()=>{const d=new Date(),m=new Date(d);m.setHours(24,0,0,0);return m-d;};
+function advCan(){const d=utc();return S.adv.day!==day()||(d.getUTCMonth()===11&&S.adv.n<min(24,d.getUTCDate()));}
+const atLocal=(ms)=>new Date(Date.now()+ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const hms=(ms)=>{const s=max(0,ms/1000|0);return`${s/3600|0}h ${String((s/60|0)%60).padStart(2,'0')}m`;};
 function advent(){
-const can=advCan(),cyc=S.adv.n%24,door=cyc+1,dec=new Date().getMonth()===11;
-const doors=Array.from({length:24},(_,i)=>`<div class="door ${i<cyc?'open':''} ${i===cyc&&can?'today':''} ${(i+1)%6?'':'gd'}">${i<cyc?svg('star'):i+1}</div>`).join('');
-const extra=!can&&S.adv.extra!==dkey();
-modal(`${X}<h2>Advent Calendar</h2><p>${dec?'One gift door for every day of December!':'A gift door opens every day — doors 6, 12, 18 and 24 are golden.'}</p><div class="adv">${doors}</div>
-  <div class="acts">${can?`<button class="btn" id="op">${svg('gift')} Open door ${door}</button>`:`<p>Next door opens in <b>${hms(untilMidnight())}</b></p>`}${extra?`<button class="btn gold" id="ex">${svg('play')} Watch ad: open an extra gift</button>`:''}</div>`,(m)=>{
+const can=advCan(),cyc=S.adv.n%24,door=cyc+1,dec=utc().getUTCMonth()===11,got=S.adv.got;
+const doors=Array.from({length:24},(_,i)=>{const own=got.includes(i+1),nm=ADVENT[i][0];return`<div class="door ${own?'open':''} ${i===cyc&&can?'today':''} ${(i+1)%6?'':'gd'}" title="${own?nm:'Door '+(i+1)}" aria-label="${own?'Door '+(i+1)+': '+nm:'Door '+(i+1)+(i===cyc&&can?', ready to open':'')}">${own&&thumbs['a'+i]?`<img alt="" src="${thumbs['a'+i]}">`:i+1}</div>`;}).join('');
+const extra=!can&&S.adv.extra!==day(),ms=untilReset();
+modal(`${X}<h2>Advent Calendar</h2><p>Every door hides a decoration for your globe${dec?' — missed a day? Catch up any time in December.':'. Doors 6, 12, 18 and 24 are golden.'}</p><p class="advc"><b>Advent collection ${got.length}/24</b></p><div class="adv">${doors}</div>
+  <div class="acts">${can?`<button class="btn" id="op">${svg('gift')} Open door ${door}</button>`:`<p>Next door opens in <b>${hms(ms)}</b> <small>(${atLocal(ms)} your time)</small></p>`}${extra?`<button class="btn gold" id="ex">${svg('play')} Watch ad: open an extra gift</button>`:''}</div>`,(m)=>{
 q(m,'#op')&&(q(m,'#op').onclick=openAdvent);
-q(m,'#ex')&&(q(m,'#ex').onclick=async()=>{const ok=await Ads.reward('extra_gift');if(ok){S.adv.extra=dkey();dirty=true;giftReveal(30+S.lvl*15,'Extra gift!',false);}});
+q(m,'#ex')&&(q(m,'#ex').onclick=async()=>{const ok=await Ads.reward('extra_gift');if(ok){S.adv.extra=day();dirty=true;giftReveal(30+S.lvl*15,'Extra gift!',0);}});
 });
 }
 function openAdvent(){
 if(!advCan())return false;
-const door=S.adv.n%24+1,gold=door%6===0,n=(20+door*6)*(gold?3:1);
-S.adv.n++;S.adv.day=dkey();S.st.adv++;dirty=true;
-giftReveal(n,`Door ${door}${gold?' — golden gift!':''}`,true);
+const door=S.adv.n%24+1,gold=door%6===0,n=(20+door*6)*(gold?3:1),fresh=!S.adv.got.includes(door);
+S.adv.n++;S.adv.day=day();S.st.adv++;if(fresh)S.adv.got.push(door);dirty=true;
+giftReveal(n,`Door ${door}${gold?' — golden gift!':''}`,fresh?door:0);
 return true;
 }
-function giftReveal(n,title,inter){
-modal(`<h2>${title}</h2>${svg('gift').replace('<svg','<svg class="gift"')}<div class="num" id="gn" style="opacity:0">${svg('star')}+${n}</div><div class="acts"><button class="btn" id="ok">Collect</button></div>`,(m)=>{
+// v2: the reveal shows the door's decoration; Collect drops it into the globe. No interstitial after a gift.
+function giftReveal(n,title,door){
+const a=door?ADVENT[door-1]:null;
+modal(`<h2>${title}</h2>${a&&thumbs['a'+(door-1)]?`<img class="advimg" alt="" src="${thumbs['a'+(door-1)]}">`:svg('gift').replace('<svg','<svg class="gift"')}${a?`<p class="advn"><b>${a[0]}</b>${a[2]?' · animated!':''}<br><small>New for your village · Advent ${S.adv.got.length}/24</small></p>`:''}<div class="num" id="gn" style="opacity:0">${svg('star')}+${n}</div><div class="acts"><button class="btn" id="ok">Collect</button></div>`,(m)=>{
 setTimeout(()=>{q(m,'#gn').style.opacity=1;Au.jingle();confettiAt();},450);
-q(m,'#ok').onclick=async()=>{const r=rect($('mc'));closeModal();addCheer(n,{x:r.left+r.width/2,y:r.top+r.height/2});goalsUI();if(inter)await Ads.interstitial('advent');};
+q(m,'#ok').onclick=()=>{const r=rect($('mc'));closeModal();played();addCheer(n,{x:r.left+r.width/2,y:r.top+r.height/2});if(door){spawnAdv(door,1);toast(`${a[0]} added to your village!`);}goalsUI();};
 });
 q($('bAdv'),'.dot').hidden=true;
 }
@@ -437,7 +481,8 @@ gc.className=v>=f.g[2]?'done':'';gc.innerHTML=`<small>${v>=f.g[2]?'Goal complete
 }
 function goals(){
 const a=activeGoals();
-modal(`${X}<h2>Season Goals</h2><p>${S.gd.length} of ${GOALS.length} complete</p>${a.map(({g,i})=>{const v=min(g[1](S),g[2]);return`<div class="goal"><div>${g[0]}<div class="bar"><i style="width:${v/g[2]*100}%"></i></div><small>${fmt(v)} / ${fmt(g[2])}</small></div><button class="chip" data-g="${i}" ${v<g[2]?'disabled':''}>${svg('star')}${g[3]}</button></div>`;}).join('')||'<p>Every goal is complete!</p>'}`,(m)=>{
+modal(`${X}<h2>Season Goals</h2><p>${S.gd.length} of ${GOALS.length} complete</p>${a.map(({g,i})=>{const v=min(g[1](S),g[2]);return`<div class="goal"><div>${g[0]}<div class="bar"><i style="width:${v/g[2]*100}%"></i></div><small>${fmt(v)} / ${fmt(g[2])}</small></div><button class="chip" data-g="${i}" ${v<g[2]?'disabled':''}>${svg('star')}${g[3]}</button></div>`;}).join('')||'<p>Every goal is complete!</p>'}${S.tut>=5&&S.dbl<=Date.now()?`<div class="boost"><small>Optional boost</small><button class="btn gold" id="dbl">${svg('play')} Watch ad: 2× cheer for 5 min</button></div>`:''}`,(m)=>{
+q(m,'#dbl')&&(q(m,'#dbl').onclick=(e)=>dblCheer(e.currentTarget));
 m.querySelectorAll('[data-g]').forEach((b)=>{b.onclick=()=>{const i=+b.dataset.g,r=rect(b);S.gd.push(i);addCheer(GOALS[i][3],{x:r.left,y:r.top});Au.jingle();confettiAt();if(S.gd.length===GOALS.length)fireworks(14);goalsUI();goals();};});
 });
 }
@@ -525,18 +570,19 @@ pool.forEach((p)=>{p.on=0;p.g.visible=false;});
 cl('catchHud','off',1);
 const sc=C.score,prev=S.best,nb=sc>prev&&sc>0,reward=round(sc/4);
 if(nb)S.best=sc;dirty=true;
-const rk=rankOf(S.best),seed=C.seed,daily=C.daily;
+const rk=rankOf(S.best),seed=C.seed,daily=C.daily,sm=played(daily&&seed===DL.seed()?DL.dailyDone({score:sc}):null,1);
 const subs=[LB.submit(SLUG,'catch',sc)];if(daily)subs.push(LB.submit(SLUG,'daily-'+seed,sc));if(S.earned)LB.submit(SLUG,'cheer',S.earned);
 Au.jingle();
 modal(`<h2>${daily?'Daily Challenge':"Time's up!"}</h2><p>${C.caught} snowflakes caught</p><div class="num">${svg('flake')}${fmt(sc)}</div>${nb?'<span class="nb">New best!</span>':`<p>Best: <b>${fmt(S.best)}</b></p>`}
-  <p><span class="badge r${rk}">${RANKS[rk][0]} catcher</span> <span class="badge fire">${svg('fire')}${S.streak.n}-day streak</span></p><p id="rkTxt">&nbsp;</p>
+  <p><span class="badge r${rk}">${RANKS[rk][0]} catcher</span> <span class="badge fire">${svg('fire')}${DL.view().n}-day streak</span></p>${sm?`<p class="msl">${sm}</p>`:''}<p id="rkTxt">&nbsp;</p><div id="cGoal"></div>
   ${!LB.name()?'<p>Pick a nickname for the leaderboard:</p><div style="display:flex;gap:8px"><input class="txt" id="nn" maxlength="16" placeholder="Nickname"><button class="btn blue" id="ns">Save</button></div>'+LB.privacyNote():''}
   <p>+${reward} cheer for your village</p>
   <div class="acts"><div class="grid2"><button class="btn" id="again">Play again</button><button class="btn blue" id="back">Village</button><button class="btn gold" id="lb">${svg('cup')} Leaders</button><button class="btn ghost" id="sh" data-share>${svg('share')} Share</button></div></div>`,(m)=>{
 q(m,'#again').onclick=()=>startCatch(daily);
 q(m,'#back').onclick=()=>{closeModal();backToVillage();};
 q(m,'#lb').onclick=()=>openLB();
-q(m,'#sh').onclick=()=>share(`I scored ${fmt(sc)} in Snow Globe Village Snowflake Catch${daily?' (Daily)':''}! Rank: ${RANKS[rk][0]}. Beat me?`);
+q(m,'#sh').onclick=()=>share(daily?DL.share({title:'Snow Globe Village',label:'Daily Catch',parts:[`❄️ ${fmt(sc)}`,`${C.caught} flakes`]}):`I scored ${fmt(sc)} in Snow Globe Village Snowflake Catch! Rank: ${RANKS[rk][0]}. Beat me?`);
+if(NG)NG.destroy();NG=nextGoal({goal:goalData(),daily:DL,compact:innerHeight<760||innerWidth<500});q(m,'#cGoal').replaceWith(NG.el);
 const ns=q(m,'#ns');if(ns)ns.onclick=async()=>{const v=LB.setName(q(m,'#nn').value);if(!v)return;const pv=ns.parentElement.nextElementSibling;if(pv&&pv.matches('.cz-pv'))pv.remove();ns.parentElement.remove();const r=await LB.submit(SLUG,'catch',S.best);if(daily)LB.submit(SLUG,'daily-'+seed,sc);toast(`Welcome, ${v}!`);if(r.rank)$('rkTxt').textContent=`Global rank #${r.rank}`;};
 },backToVillage);
 addCheer(reward);if(nb)setTimeout(()=>confettiAt(),200);
@@ -544,12 +590,17 @@ const r=await Promise.all(subs);
 const el=$('rkTxt');if(el&&r[r.length-1].rank)el.textContent=`${daily?'Daily':'Global'} rank #${r[r.length-1].rank}`;
 }
 function backToVillage(){if(G.state==='catchover'||G.state==='catch'){C.on=0;G.state='playing';}cl('catchHud','off',1);cl('ui','off',0);camT.dist=fitD;camT.ty=fitTy;camT.pitch=.4;hud();}
+// next-goal panel: XP to the next village level and the first decoration it unlocks
+function goalData(){
+const a=need(S.lvl-1),b=need(S.lvl),u=Object.values(TYPES).find((d)=>d.l===S.lvl+1);
+return{label:'Next village level',name:`Level ${S.lvl+1}`+(u?` · unlocks ${u.n}`:''),cur:S.xp-a,max:b-a,unit:'XP',icon:'⭐',doneText:'Level up!'};
+}
 function titleChips(){
 const rk=rankOf(S.best);
-$('tChips').innerHTML=`<span class="badge fire">${svg('fire')}${S.streak.n}-day streak</span><span class="badge r${rk}">${RANKS[rk][0]}${S.best?' · best '+fmt(S.best):''}</span>`;
+const h=`<span class="badge fire">${esc(DL.streakLabel())}</span><span class="badge r${rk}">${RANKS[rk][0]}${S.best?' · best '+fmt(S.best):''}</span>`;if($('tChips').innerHTML!==h)$('tChips').innerHTML=h;
 }
-function dailyCountdown(){const d=new Date(),n=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+1)-d;$('dailyT').textContent='new in '+hms(n);}
-setInterval(()=>{if(G.state==='title')dailyCountdown();},1000);
+function dailyCountdown(){const l=DL.label();$('dailyT').textContent=l.short;$('bDaily').setAttribute('aria-label','Daily Challenge: '+l.long);cl('bDaily','dn',l.done);}
+setInterval(()=>{if(G.state==='title'){dailyCountdown();titleChips();}},1000);
 function start(){
 if(G.state!=='title'&&G.state!=='loading')return;
 Au.init();cl('title','off',1);cl('ui','off',0);
@@ -581,11 +632,12 @@ if(G.state!=='title')it.b=min(prodCap(d.p),it.b+d.p/60*dt*m);
 const want=ready(it)&&G.state==='playing'?1.1:0,sc=it.bub.scale.x;
 it.bub.scale.setScalar(sc+(want-sc)*min(1,dt*8));it.bub.position.y=it.h+.9+sin(tNow*3+it.ph)*.12;
 });
+advs.forEach((o)=>{if(o.a<1){o.a=min(1,o.a+dt/.8);const a=o.a,e=a<.5?1-(a/.5)**2:0;o.g.position.y=e*6;const sq=a>.5?sin((a-.5)/.5*PI*2)*.2*(1-a)*2:0;o.g.scale.set(1.15*(1+sq*.6),1.15*(1-sq),1.15*(1+sq*.6));}o.g.userData.tick&&o.g.userData.tick(tNow+o.ph,nf);});
 if(G.state==='catch')catchUpdate(dt);
 if(sel){markMat.opacity=.8+.2*sin(tNow*5);markers.forEach((m)=>m.scale.setScalar(1+.08*sin(tNow*5)));}
 if((tNow*4|0)!==((tNow-dt)*4|0)&&G.state==='playing'){
 const nr=items.filter(ready).length;$('bCollect').hidden=nr<3;
-const dl=S.dbl-Date.now();$('pDbl').hidden=dl<=0;$('bDbl').hidden=dl>0||S.tut<5;
+const dl=S.dbl-Date.now();$('pDbl').hidden=dl<=0;
 if(dl>0)$('dblT').textContent=`${dl/60000|0}:${String((dl/1000|0)%60).padStart(2,'0')}`;
 const cd=max(0,1-(tNow-lastShake)/20);$('cool').style.width=cd*100+'%';
 }
@@ -610,7 +662,7 @@ on('bShare2',()=>share(`Come see ${S.name||'my'} snow globe village — level ${
 on('bSet',settings);on('bAdv',advent);on('bGoals',goals);on('goalCard',goals);
 on('bCatch',()=>modal(`${X}<h2>Snowflake Catch</h2><p>Tap the <b>golden flakes</b> before they land! Pink stars score big, icy blue ones cost points. Be quick for combos.</p><p>30 seconds · best: <b>${fmt(S.best)}</b></p><div class="acts"><button class="btn" id="go">Play</button><button class="btn gold" id="dy">Daily Challenge</button></div>`,(m)=>{q(m,'#go').onclick=()=>startCatch(false);q(m,'#dy').onclick=()=>startCatch(true);}));
 on('bCollect',collectAll);
-on('bDbl',async()=>{const ok=await Ads.reward('double_cheer');if(ok){S.dbl=Date.now()+5*60000;dirty=true;toast('Double cheer for 5 minutes!');Au.jingle();}});
+const dblCheer=async(b)=>{b.disabled=true;const ok=await Ads.reward('double_cheer');if(ok){S.dbl=Date.now()+5*60000;dirty=true;toast('Double cheer for 5 minutes!');Au.jingle();b.remove();}else b.disabled=false;};
 $('modal').addEventListener('click',(e)=>{if(e.target.id==='modal'&&q($('mc'),'.x'))closeModal();});
 $('photoUI').addEventListener('pointerdown',photoPing);
 Ads.init({onPause:()=>{adPaused=true;run(false);},onResume:()=>{adPaused=false;run(true);},onMute:()=>Au.mute(true),onUnmute:()=>Au.mute(false)});
@@ -624,7 +676,7 @@ tutorialSkip(){S.tut=5;hand(null);},
 catchTap(){const p=pool.filter((q)=>q.on).sort((a,b)=>a.y-b.y)[0];if(!p)return false;const s=screenOf(p.g);return catchTap(s.x,s.y);},
 slots:SLOTS.length,types:Object.keys(TYPES),
 });
-Object.defineProperties(G,{items:{get:()=>S.items.map((i)=>({type:i.t,slot:i.s}))},save:{get:()=>S}});
+Object.defineProperties(G,{items:{get:()=>S.items.map((i)=>({type:i.t,slot:i.s}))},save:{get:()=>S},advent:{get:()=>({owned:S.adv.got.length,shown:advs.filter((o)=>o.g.visible).length})}});
 async function boot(){
 const step=(k)=>{$('lbar').style.width=k*100+'%';return new Promise((r)=>setTimeout(r,0));};
 drawPlate();await step(.1);
@@ -642,11 +694,20 @@ renderer.render(ts,tc);const x=tcv.getContext('2d');x.clearRect(0,0,176,176);x.d
 thumbs[keys[i]]=tcv.toDataURL();ts.remove(g);
 await step(.15+.7*i/keys.length);
 }
+for(let i=0;i<ADVENT.length;i++){
+const g=makeAdvent(i);g.userData.tick&&g.userData.tick(0,0);ts.add(g);g.updateMatrixWorld(true);
+const box=new V.Box3();g.traverse((o)=>{if(o.isMesh)box.expandByObject(o);});const ctr=box.getCenter(new V.Vector3()),sz=box.getSize(new V.Vector3()).length();
+tc.position.copy(ctr).add(new V.Vector3(.75,.55,1).normalize().multiplyScalar(sz*1.6));tc.lookAt(ctr);
+renderer.render(ts,tc);const x=tcv.getContext('2d');x.clearRect(0,0,176,176);x.drawImage(canvas,0,0,176,176);
+thumbs['a'+i]=tcv.toDataURL();ts.remove(g);
+if(i%6===5)await step(.85+.1*i/24);
+}
 renderer.setClearColor(0,1);
+S.adv.got.forEach((d)=>spawnAdv(d));
 const away=min(8*3600,max(0,(Date.now()-S.seen)/1000));
 S.items.forEach((it)=>{it.b=min(prodCap(TYPES[it.t].p),(it.b||0)+TYPES[it.t].p*away/60);spawn(it);});
 resize();Object.assign(camS,camT,{dist:fitD*1.15,ty:fitTy+1,pitch:.38});Object.assign(camT,{dist:fitD*1.05,ty:fitTy+.6});
-applyNight(nf);hud();buildCards();goalsUI();titleChips();dailyCountdown();
+applyNight(nf);hud();buildCards();goalsUI();titleChips();dailyCountdown();if(migAdv)setTimeout(()=>toast(`Your ${migAdv} advent gift${migAdv>1?'s are':' is'} now in your globe!`),2500);
 await step(1);
 run(true);
 setTimeout(()=>{cl('load','gone',1);if(G.state==='loading'){cl('title','off',0);G.state='title';}snow.shake(.7);},250);

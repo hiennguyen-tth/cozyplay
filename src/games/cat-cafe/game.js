@@ -7,6 +7,8 @@ import{Ads}from '../_shared/ads.js';
 import{LB}from '../_shared/leaderboard.js';
 import{THREE,V,add,SPH,mat,BREEDS,DECOR,WALLS,makeCat,makePerson,buildStation,buildDecor,buildWorld,skyTex}from './world.js';
 import{Sfx}from './audio.js';
+import{createDaily}from '../_shared/daily.js';
+import{nextGoal}from '../_shared/nextgoal.js';
 const{abs,atan2,ceil,cos,exp,floor,hypot,log10,max,min,random,round,sign,sin}=Math;
 let now=()=>Date.now();
 let SLUG='cat-cafe',KEY='cozyplay.'+SLUG,URL_='https://cozyplay-games.pages.dev/'+SLUG+'/';
@@ -52,11 +54,15 @@ let PERS={Playful:[1,1,5,1,1,3],Sleepy:[6,2,.5,1,1,1],Curious:[1,1,1,5,1,3],Cudd
 let PDESC={Playful:'Chases the yarn ball all day',Sleepy:'Naps in the comfiest spot',Curious:'Loves high shelves & windows',Cuddly:'Visits every guest for pets',Sassy:'Kneads with attitude',Gentle:'Calms guests for extra tips'};
 let RANKS=[['Bronze',0,'#cd7f32'],['Silver',5e4,'#8a96a3'],['Gold',1e6,'#d49a00'],['Platinum',5e7,'#2fa892'],['Diamond',1e9,'#5a7dff']];
 let MT=[['serve','Serve {n} customers',[15,30,50]],['pet','Pet cats {n} times',[8,15,25]],['up','Upgrade stations {n} times',[3,6,10]],['earn','Earn {n} coins'],['clean','Clean {n} tables',[5,10,15]],['rush','Play Rush Hour',[1,1,1]]];
-let def=()=>({coins:0,hearts:0,earned:0,life:0,st:[1,0,0,0],cats:[0],decor:[],walls:[0],wall:0,staff:[0,0],rooms:[1,0,0],br:0,boost:0,mis:null,tut:0,last:now(),sfx:1,mus:1,served:0,pets:0,rushBest:0,streak:0,vday:0,adUp:0});
+let def=()=>({coins:0,hearts:0,earned:0,life:0,st:[1,0,0,0],cats:[0],decor:[],walls:[0],wall:0,staff:[0,0],rooms:[1,0,0],br:0,boost:0,mis:null,tut:0,last:now(),sfx:1,mus:1,served:0,pets:0,rushBest:0,streak:0,vday:0,adUp:0,bond:{}});
 let S=def();
 try{let j=JSON.parse(localStorage.getItem(KEY));if(j)S={...S,...j}}catch(e){/* storage off */}
 let save=()=>{S.last=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){/* ignore */}};
-let dayOf=ms=>{let d=new Date(ms);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()};
+// v2 shared daily kit = the one streak (migrates streak/vday once; those fields stay for older builds, no longer written).
+// A day counts when the first order is served or Rush Hour is finished. Milestones: toast only, left unclaimed
+// (no streak cosmetic yet). NG = next-goal panel on the Rush result.
+let DL=createDaily(SLUG,{now:()=>now()}),NG=null;
+function played(ev){ev=ev||DL.play();if(!ev.counted)return;let t=[ev.milestones.length?`🔥 ${ev.milestones[ev.milestones.length-1]}-day streak!`:'',ev.earnedFreeze?'❄️ Streak freeze earned':'',ev.usedFreezes?'❄️ A freeze saved your streak!':''].filter(Boolean).join(' ');if(t)setTimeout(()=>toast(t),900)}
 let tierOf=L=>L>=50?3:L>=25?2:L>=10?1:0;
 let price=i=>{let L=S.st[i];return ST[i].base*(1+.45*(L-1))*2**floor(L/10)};
 let prepT=i=>ST[i].t*max(.3,.95**(S.st[i]-1));
@@ -106,7 +112,7 @@ addEventListener('resize',resize);
 let ray=new THREE.Raycaster(),plane=new THREE.Plane(V(0,1,0),0),tv=V();
 let ground=(x,y)=>{ray.setFromCamera({x:x/innerWidth*2-1,y:-y/innerHeight*2+1},cam);let p=V();ray.ray.intersectPlane(plane,p);return p};
 let scr=(p,dy=0)=>{tv.set(p.x,p.y+dy,p.z).project(cam);return[(tv.x+1)/2*innerWidth,(1-tv.y)/2*innerHeight]};
-let home=()=>{camTgt.set(.4,0,-.6);zoomT=innerWidth<innerHeight?1.2:1};
+let home=()=>{let f=!S.rooms[1]&&!S.br;camTgt.set(f?-.6:.4,0,f?-.8:-.6);zoomT=innerWidth<innerHeight?(f?1.3:1.2):f?1.2:1};
 let clampCam=()=>{camTgt.x=clamp(camTgt.x,-4,11);camTgt.z=clamp(camTgt.z,-12,4)};
 let STP=[V(-5,1.06,-4.5),V(-3.5,1.06,-4.5),V(-2,1.06,-4.5),V(-.5,1.06,-4.5)];
 let stG=[],stAnim=[0,0,0,0],decG={},Y2=4.6;
@@ -150,7 +156,7 @@ let turn=(e,dt,k=10)=>{let d=e.face-e.rot;d=atan2(sin(d),cos(d));e.rot+=d*min(1,
 function spawnCat(i,fx){
 let m=makeCat(BREEDS[i]);scene.add(m.root);
 let c={i,m,p:fx?V(rnd(-1,2),0,rnd(1,3)):randPt(0),st:'idle',t:rnd(.5,3),rot:rnd(0,6),face:0,blink:rnd(1,4),bt:0,ph:rnd(0,9),pet:0,pop:fx?0:1,hop:0,lift:0};
-c.face=c.rot;cats.push(c);return c;
+c.face=c.rot;cats.push(c);if(bondLv(i)>=3)bow(c);return c;
 }
 function freeSpots(r){return W.spots[r].filter(s=>!s.taken&&(!s.dec||S.decor.includes(s.dec)))}
 function catThink(c){
@@ -210,7 +216,7 @@ function restack(){queue.forEach((c,k)=>{if(c.st!=='ord'){c.path=[{p:qpos(k)}];i
 function leaveQueue(c){queue.splice(queue.indexOf(c),1);restack()}
 function exitPath(c){let p=route(c.p,H,true);p.push({p:V(0,0,3.3)},{p:EXIT.clone()});return p}
 function served(c){
-let i=c.ord;leaveQueue(c);S.served++;prog('serve');
+let i=c.ord;leaveQueue(c);S.served++;prog('serve');played();
 gain(price(i)*mult(),V(c.p.x,1.2,c.p.z));Sfx.coin();
 let free=W.seats.filter(s=>S.rooms[s.room]&&!s.who&&!s.dirty);
 if(free.length){let s=pick(free);s.who=c;c.seat=s;c.path=route(c.p,s.p);c.st='toSeat'}
@@ -267,7 +273,7 @@ function cleanSeat(s){if(!s.dirty)return;s.dirty=false;s.clean=null;s.cup.visibl
 let R={on:false,t:60,score:0,k:0,rng:random,last:0,lock:0};
 function startRush(){
 closeSheet();closeModal();clearCusts();
-let s=LB.dailySeed()%2147483647;Object.assign(R,{on:true,t:60,score:0,k:0,lock:0,rng:()=>(s=s*16807%2147483647)/2147483647});
+let s=LB.dailySeed()%2147483647;Object.assign(R,{seed:LB.dailySeed(),on:true,t:60,score:0,k:0,lock:0,rng:()=>(s=s*16807%2147483647)/2147483647});
 state='rush';S.rushDay=LB.dailySeed();$('rush').hidden=false;$('hud').classList.add('rushing');
 for(let k=0;k<6;k++)spawnCustomer(1);
 camTgt.set(-1.6,0,-.6);zoomT=innerWidth<innerHeight?1.5:1.25;toast('Rush Hour! Match orders!');prog('rush');
@@ -284,12 +290,13 @@ function endRush(){
 if(!R.on)return;R.on=false;state='rushdone';$('rush').hidden=true;
 let sc=R.score,nb=sc>S.rushBest,reward=max(50,estRate(1)*6*sc+10*sc),hh=ceil(sc/4);
 S.rushBest=max(S.rushBest,sc);gain(reward);S.hearts+=hh;save();
-let seed=LB.dailySeed();LB.submit(SLUG,'daily-'+seed,sc);LB.submit(SLUG,'rush',sc);
+let seed=LB.dailySeed();LB.submit(SLUG,'daily-'+seed,sc);LB.submit(SLUG,'rush',sc);played(R.seed===DL.seed()?DL.dailyDone({score:sc}):null);
 let stars=(sc>=8)+(sc>=16)+(sc>=26),rk=RANKS[min(4,floor(sc/8))];
 modal(`<div class="stars">${[0,1,2].map(k=>`<i data-i style="opacity:${k<stars?1:.2}">${IC.star}</i>`).join('')}</div><h2>${nb&&sc?'New best!':'Rush Hour over!'}</h2>
 <p>You served <b>${sc}</b> customers${nb?'':` (best ${S.rushBest})`}.<br><span class="badge" style="background:${rk[2]};color:#fff">${rk[0]} Rusher</span></p>
-<div class="reward">${ic('coin')}+${fmt(reward)} &nbsp;${ic('heart')}+${hh}</div>${nickHtml()}
-<button class="pbtn" data-m="lb">${ic('trophy')} Leaderboard</button><button class="pbtn" data-m="share" data-share>${ic('share')} Share</button><button class="big" data-m="back">Back to café</button>`,{back:()=>{closeModal();state='playing';clearCusts();$('hud').classList.remove('rushing');home()},share:()=>share(`I served ${sc} customers in today's Rush Hour at Purrfect Cat Café! Can you beat me?`)});
+<div class="reward">${ic('coin')}+${fmt(reward)} &nbsp;${ic('heart')}+${hh}</div><div id="rGoal"></div>${nickHtml()}
+<button class="pbtn" data-m="lb">${ic('trophy')} Leaderboard</button><button class="pbtn" data-m="share" data-share>${ic('share')} Share</button><button class="big" data-m="back">Back to café</button>`,{back:()=>{closeModal();state='playing';clearCusts();$('hud').classList.remove('rushing');home()},share:()=>share(DL.share({title:'Purrfect Cat Café',label:'Rush Hour',parts:[`☕ ${sc} served`,'⭐'.repeat(stars)||null]})+' Can you beat me?')});
+if(NG)NG.destroy();NG=nextGoal({goal:goalData(),daily:DL,compact:innerHeight<760||innerWidth<500});$('rGoal').replaceWith(NG.el);
 if(stars)confetti();
 }
 function clearCusts(){custs.forEach(c=>{poof(c.p);scene.remove(c.m.root);if(c.seat)c.seat.who=null;if(c.cat)c.cat.t=0});custs.length=queue.length=0;W.seats.forEach(s=>{s.who=null})}
@@ -312,8 +319,13 @@ function petCat(c){
 if(!c||c.pet>0||c.st==='jump')return;c.pet=1.4;S.pets++;prog('pet');petBoost=min(25,petBoost+5);
 Sfx.purr();if(random()<.35)Sfx.meow();hearts(c.p,.9+c.lift,6);
 if(!c.petCd||T>c.petCd){S.hearts++;float(c.p,'+1',1);c.petCd=T+6}
-if(S.tut===2)S.tut=3;
+if(S.tut===1)S.tut=2;
+if(!c.petCd2||T>c.petCd2){c.petCd2=T+6;bondUp(c)}
 }
+let BL=[3,10,25,50,100],BN=['Friend','Buddy','Bestie','Soulmate','Family'],BH=[0,1,2,3,5,10];
+let bondLv=i=>BL.filter(x=>(S.bond[i]||0)>=x).length;
+function bondUp(c){let i=c.i,l0=bondLv(i);S.bond[i]=(S.bond[i]||0)+1;let l=bondLv(i);if(l>l0){S.hearts+=BH[l];hearts(c.p,1,10);Sfx.jingle();if(l>=3)bow(c);toast(`💞 ${BREEDS[i][0]}: ${BN[l-1]}! +${BH[l]} hearts${l==3?' · bow':l>4?' · photo card':''}`);refresh()}}
+function bow(c){if(c.bow)return;let g=new THREE.Group();add(g,SPH,'#ff3f7f',-.11,0,0,.11,.08,.05);add(g,SPH,'#ff3f7f',.11,0,0,.11,.08,.05);add(g,SPH,'#ffd36b',0,0,.03,.05);g.position.set(0,-.2,.2);c.m.head.add(g);c.bow=g}
 function bubTap(){let b=fx.querySelector('.bub');if(b){b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap')}}
 function tapBrew(){
 let c=queue[0];if(!c||c.st!=='ord'||c.rush)return;
@@ -356,7 +368,7 @@ let c=upCost(i);if(!free&&S.coins<c)return Sfx.fail();
 if(!free)S.coins-=c;let t0=S.st[i]?tierOf(S.st[i]):-1;S.st[i]++;prog('up');
 let evo=tierOf(S.st[i])!==t0;setStation(i,1);sparkle(STP[i],.6,evo?12:5);evo?Sfx.jingle():Sfx.pop();
 if(evo)toast(t0<0?`${ST[i].n} unlocked!`:`${ST[i].n} got a fancy new look!`);
-if(S.tut===1)S.tut=2;refresh();
+if(S.tut===2){S.tut=3;setTimeout(()=>toast('Great! Faster coffee, more coins!'),600)}refresh();
 }
 function adopt(i,free){
 if(S.cats.includes(i))return;let d=BREEDS[i],h=d[9]==='h';
@@ -375,7 +387,7 @@ function hire(k,free){let c=STAFF[k].c[S.staff[k]];if(c==null)return;if(!free){i
 function unlockRoom(r,free){
 if(S.rooms[r])return;if(!free){if(S.coins<ROOMS[r].cost)return Sfx.fail();S.coins-=ROOMS[r].cost}
 S.rooms[r]=1;applyRooms();closeSheet();save();Sfx.jingle();confetti();camTgt.set(r===1?8:0,0,r===1?0:-9);
-modal(`<div class="stars">${ic('star').repeat(3)}</div><h2>${ROOMS[r].n} is open!</h2><p>${ROOMS[r].d}.<br>Café income <b>×${ROOMS[r].m}</b>, more seats and new cat spots.</p><button class="big" data-m="x">Yay!</button>`,{onClose:()=>Ads.interstitial('expansion')});
+modal(`<div class="stars">${ic('star').repeat(3)}</div><h2>${ROOMS[r].n} is open!</h2><p>${ROOMS[r].d}.<br>Café income <b>×${ROOMS[r].m}</b>, more seats and new cat spots.</p><button class="big" data-m="x">Yay!</button>`,{onClose:()=>brk('expansion')});
 }
 function branch(free){
 if(!free&&!(S.rooms[2]&&S.earned>=branchReq()))return Sfx.fail();
@@ -383,11 +395,12 @@ S.br++;Object.assign(S,{coins:100*S.br,earned:0,st:[1,0,0,0],decor:[],walls:[0],
 clearCusts();W.seats.forEach(s=>{s.dirty=false;s.cup.visible=false});for(let i=0;i<4;i++)setStation(i,1);
 applyDecor();applyRooms();staffSync();cats.forEach(c=>{c.p.copy(randPt(0));c.spot=null;c.st='idle';c.t=1;c.path=null});W.spots.flat().forEach(s=>{s.taken=null});
 closeSheet();save();LB.submit(SLUG,'worth',worth());Sfx.jingle();confetti();home();
-modal(`<div class="stars">${ic('star').repeat(3)}</div><h2>New Café Branch!</h2><p>Branch #${S.br+1} opens with your cats and hearts.<br>Permanent earnings <b>×${1+S.br}</b></p><button class="big" data-m="x">Let's go!</button>`,{onClose:()=>Ads.interstitial('branch')});
+modal(`<div class="stars">${ic('star').repeat(3)}</div><h2>New Café Branch!</h2><p>Branch #${S.br+1} opens with your cats and hearts.<br>Permanent earnings <b>×${1+S.br}</b></p><button class="big" data-m="x">Let's go!</button>`,{onClose:()=>brk('branch')});
 }
-async function adBoost(){let ok=await Ads.reward('boost2x');if(ok){S.boost=max(now(),S.boost)+3e5;toast('2× earnings for 5 minutes!');Sfx.jingle()}}
+let lastRw=0,rw=n=>{lastRw=now();return Ads.reward(n)},brk=n=>now()-lastRw<9e4?Promise.resolve():Ads.interstitial(n);
+async function adBoost(){if(boostOn())return;let ok=await rw('boost2x');if(ok){S.boost=max(now(),S.boost)+3e5;toast('2× earnings for 5 minutes!');Sfx.jingle()}}
 function adTarget(){let u=unl().filter(i=>upCost(i)>S.coins);return u.sort((a,b)=>upCost(a)-upCost(b))[0]}
-async function adUp(){let i=adTarget();if(i==null||now()<S.adUp)return;let ok=await Ads.reward('instant_upgrade');if(ok){S.adUp=now()+18e4;buyUp(i,1)}}
+async function adUp(){let i=adTarget();if(i==null||now()<S.adUp)return;let ok=await rw('instant_upgrade');if(ok){S.adUp=now()+18e4;buyUp(i,1)}}
 let NAV=[['st','cup','Menu'],['cats','cat','Cats'],['decor','sofa','Decor'],['staff','chef','Staff'],['exp','house','Expand'],['mis','list','Missions']];
 $('nav').innerHTML=NAV.map(([k,i,l])=>`<button data-p="${k}" aria-label="${l}">${ic(i)}${l}<span class="dot" hidden></span></button>`).join('');
 $('nav').onclick=e=>{let b=e.target.closest('button');if(b){Sfx.init();Sfx.click();openSheet(b.dataset.p)}};
@@ -395,8 +408,8 @@ let buy=(a,c,h,lbl)=>`<button class="buy" data-a="${a}" data-c="${c}"${h?' data-
 let own=t=>`<button class="buy own" disabled>${t}</button>`;
 let card=(icon,title,body,btn)=>`<div class="card2"><div class="ic">${icon}</div><div class="tx"><b>${title}</b>${body}</div>${btn}</div>`;
 let R_={
-st:()=>{let a=adTarget();return(a!=null&&now()>S.adUp?`<button class="buy ad" style="width:100%;margin:4px 0" data-a="adUp">▶ Watch ad: instant upgrade (${ST[a].n})</button>`:'')+ST.map((s,i)=>{let L=S.st[i],nt=[10,25,50].find(x=>x>L);return card(IC[SIC[i]],`${s.n}${L?`<span class="lv">Lv ${L}</span>`:''}`,L?`<em>${fmt(price(i)*mult())} each · ${prepT(i).toFixed(1)}s</em>${nt?`<div class="prog"><i style="width:${L/nt*100}%"></i></div><em>New look at Lv ${nt}</em>`:'<em>Max style!</em>'}`:'<em>Unlock a new treat for your menu</em>',buy('up:'+i,upCost(i),0,L?'':'Unlock '))}).join('')},
-cats:()=>`<p class="note">${S.cats.length}/${BREEDS.length} cats · +${round((catMult()-1)*100)}% earnings.</p><div class="grid">`+BREEDS.map((d,i)=>{let o=S.cats.includes(i);return `<div class="cat${o?'':' lockd'}">${catSvg(d)}<b>${d[0]}</b>${d[1]} · ${d[7]}<br><em style="font-style:normal;color:#9a6a4a">${PDESC[d[7]]}</em><br><b style="color:#3a9a5a;font-size:12px">+${d[10]}% earnings</b>${o?`<button class="buy own" data-a="pet:${i}">Pet ${d[0]}</button>`:buy('adopt:'+i,d[8],d[9]==='h','Adopt ')}</div>`}).join('')+'</div>',
+st:()=>{let a=adTarget();return(S.tut>=3&&!boostOn()?`<button class="buy ad" style="width:100%;margin:4px 0" data-a="adBoost">▶ Watch ad: 2× earnings for 5 min</button>`:'')+(a!=null&&now()>S.adUp?`<button class="buy ad" style="width:100%;margin:4px 0" data-a="adUp">▶ Watch ad: instant upgrade (${ST[a].n})</button>`:'')+ST.map((s,i)=>{let L=S.st[i],nt=[10,25,50].find(x=>x>L);return card(IC[SIC[i]],`${s.n}${L?`<span class="lv">Lv ${L}</span>`:''}`,L?`<em>${fmt(price(i)*mult())} each · ${prepT(i).toFixed(1)}s</em>${nt?`<div class="prog"><i style="width:${L/nt*100}%"></i></div><em>New look at Lv ${nt}</em>`:'<em>Max style!</em>'}`:'<em>Unlock a new treat for your menu</em>',buy('up:'+i,upCost(i),0,L?'':'Unlock ').replace('class="buy"',S.tut===2&&!i?'class="buy hl"':'class="buy"'))}).join('')},
+cats:()=>`<p class="note">${S.cats.length}/${BREEDS.length} cats · +${round((catMult()-1)*100)}% earnings · pet cats to raise bonds (♥ 3: bow, ♥ 5: photo card)</p><div class="grid">`+BREEDS.map((d,i)=>{let o=S.cats.includes(i),l=bondLv(i),pt=S.bond[i]||0;return `<div class="cat${o?'':' lockd'}${l>=5?' gold':''}">${l>=5?'<span class="pc">📸 Photo card</span>':''}${catSvg(d)}<b>${d[0]}</b>${o?`<span class="bond" title="Bond level ${l}/5"><span aria-hidden="true">${'♥'.repeat(l)}${'♡'.repeat(5-l)}</span> ${l?BN[l-1]:'New friend'}${l<5?` · ${pt}/${BL[l]}`:''}</span>`:''}${d[1]} · ${d[7]}<br><em style="font-style:normal;color:#9a6a4a">${PDESC[d[7]]}</em><br><b style="color:#3a9a5a;font-size:12px">+${d[10]}% earnings</b>${o?`<button class="buy own" data-a="pet:${i}">Pet ${d[0]}</button>`:buy('adopt:'+i,d[8],d[9]==='h','Adopt ')}</div>`}).join('')+'</div>',
 decor:()=>`<p class="note">Comfort ${comfort()} → happiness ${round(happy())}% → bigger tips.</p><h3>Wallpaper</h3><div class="sw">${WALLS.map((c,k)=>`<button style="background:${c}" class="${S.wall===k?'on':''}" data-a="wall:${k}" ${S.walls.includes(k)?'':`data-c="${WCOST[k]}"`} aria-label="Wallpaper ${k+1}">${S.walls.includes(k)?'':fmt(WCOST[k])}</button>`).join('')}</div>`+DECOR.map(d=>card(IC.sofa,d.n,`<em>Comfort +${d.c}${d.sp?' · new cat spot':''}</em>`,S.decor.includes(d.id)?own('Placed ✓'):buy('decor:'+d.id,d.cost))).join(''),
 staff:()=>STAFF.map((s,k)=>{let L=S.staff[k],c=s.c[L];return card(IC[k?'smile':'chef'],`${s.n}${L?`<span class="lv">${s.lv[L-1]}</span>`:''}`,`<em>${s.d}${k?'':` · speed ×${brew().toFixed(2)}`}</em>`,c==null?own('Max ✓'):buy('hire:'+k,c,0,L?'Train ':'Hire '))}).join('')+`<p class="note">Away earnings: up to ${capH()}h (best with a barista).</p>`,
 exp:()=>ROOMS.slice(1).map((r,k)=>card(IC.house,r.n,`<em>${r.d} · income ×${r.m}</em>`,S.rooms[k+1]?own('Open ✓'):buy('room:'+(k+1),r.cost))).join('')+`<h3>New Café Branch</h3>`+card(IC.star,`Branch #${S.br+2}`,`<em>Restart with your cats & hearts for a permanent <b>×${2+S.br}</b> boost. Needs the Rooftop + ${fmt(branchReq())} earned (now ${fmt(S.earned)}).</em>`,`<button class="buy${S.rooms[2]&&S.earned>=branchReq()?'':' no'}" data-a="branch">Open</button>`),
@@ -411,7 +424,7 @@ function afford_(){document.querySelectorAll('#shB [data-c]').forEach(b=>b.class
 $('shX').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 $('shB').onclick=e=>{
 let b=e.target.closest('[data-a]');if(!b)return;const[a,v]=b.dataset.a.split(':'),n=+v;Sfx.click();
-let f={up:buyUp,adopt,wall,hire,room:unlockRoom,branch,adUp,decor:buyDecor}[a];f&&f(a==='decor'?v:n);
+let f={up:buyUp,adopt,wall,hire,room:unlockRoom,branch,adUp,adBoost,decor:buyDecor}[a];f&&f(a==='decor'?v:n);
 if(a==='pet'){let c=cats.find(c=>c.i===n);closeSheet();if(c){camTgt.set(c.p.x,0,c.p.z);setTimeout(()=>petCat(c),400)}}
 if(a==='claim'){let m=missions()[n];if(m.p>=m.n&&!m.c){m.c=1;gain(misReward());S.hearts+=5;Sfx.jingle();confetti();refresh()}}
 };
@@ -431,7 +444,7 @@ let tg=(k,l)=>`<div class="tg">${l}<button data-m="${k}" aria-pressed="${!!S[k]}
 modal(`<h2>Paused</h2>${tg('sfx','Sound')}${tg('mus','Music')}<button class="pbtn" data-m="how">How to play</button><button class="pbtn" data-m="lb">${ic('trophy')} Leaderboards</button><button class="pbtn" data-m="share" data-share>${ic('share')} Share café</button><button class="pbtn" data-m="reset" style="color:#c0392b">Reset progress</button><button class="big" data-m="resume">Resume</button>`,{
 sfx:b=>tgl(b,'sfx','s'),mus:b=>tgl(b,'mus','m'),
 how:()=>{resume();howTo()},resume,
-reset:b=>{if(b.dataset.ok){try{localStorage.removeItem(KEY)}catch(e){/* ignore */}S=def();save();location.reload()}else{b.dataset.ok=1;b.textContent='Tap again to erase everything'}},
+reset:b=>{if(b.dataset.ok){try{localStorage.removeItem(KEY)}catch(e){/* ignore */}DL.reset();S=def();save();location.reload()}else{b.dataset.ok=1;b.textContent='Tap again to erase everything'}},
 });
 }
 function tgl(b,k,a){S[k]^=1;Sfx.set(a,!!S[k]);b.textContent=S[k]?'On':'Off';b.setAttribute('aria-pressed',!!S[k])}
@@ -448,7 +461,6 @@ try{await navigator.clipboard.writeText(text+' '+URL_);toast('Link copied!')}cat
 $('bSet').onclick=()=>{Sfx.click();openSettings()};
 $('bLB').onclick=$('tLB').onclick=()=>{Sfx.init();Sfx.click();openLB()};
 $('tShare').onclick=()=>share();
-$('bAd2').onclick=()=>{Sfx.click();adBoost()};
 $('bRush').onclick=()=>{Sfx.click();if(PL())startRush()};
 let pendRush=false;
 $('tRush').onclick=()=>{start(1);if($('modal').hidden)startRush();else pendRush=true};
@@ -457,7 +469,6 @@ let RB=$('rBtns');RB.innerHTML=SIC.map((k,i)=>`<button aria-label="${SNAME[i]}">
 [...RB.children].forEach((b,i)=>b.addEventListener('pointerdown',e=>{e.preventDefault();rushTap(i)}));
 let bub=null;let dirt=new Map(),locks=[];
 let pos=(e,p,dy,c=0)=>{const[x,y]=scr(p,dy);e.style.left=clamp(x,c,innerWidth-c)+'px';e.style.top=y+'px'};
-let cd=()=>{let m=(864e5-now()%864e5)/6e4;return `${floor(m/60)}h ${floor(m%60)}m`};
 let uiT=0;
 function ui(dt){
 let h=queue[0],show=h&&h.st==='ord'&&(PL()||state==='rush');
@@ -478,10 +489,10 @@ if(!need&&e){e.remove();locks[r]=null}if(e){pos(e,p,0,84);let nt=$('nav').getBou
 });
 uiT-=dt;if(uiT>0)return;uiT=.2;
 txt('vC',fmt(S.coins));txt('vH',fmt(S.hearts));txt('vJ',round(happy())+'%');let er=estRate();txt('vR','+'+(er<10?er.toFixed(1):fmt(er))+'/s');
-let bo=boostOn();$('pB').hidden=!bo;$('bAd2').hidden=bo||S.tut<3;if(bo){let s=ceil((S.boost-now())/1000);txt('vB',`${floor(s/60)}:${String(s%60).padStart(2,'0')}`)}
+let bo=boostOn();$('pB').hidden=!bo;$('bRush').hidden=S.tut<3;if(bo){let s=ceil((S.boost-now())/1000);txt('vB',`${floor(s/60)}:${String(s%60).padStart(2,'0')}`)}
 let rk=rankOf(worth());txt('badge',rk[0]+' café');$('badge').style.cssText=`background:${rk[2]};color:#fff`;
-txt('streak',S.streak>1?`🔥 ${S.streak}-day streak`:'');
-txt('rushCd',S.rushDay===LB.dailySeed()?`Best ${S.rushBest} · new in ${cd()}`:'Daily challenge!');
+let dv=DL.view();txt('streak',dv.n>1?`🔥 ${dv.n}-day streak`:'');
+txt('rushCd',dv.dailyDone?DL.label().short:'Not played yet');
 let nd=[0,0,0,0,0,missions().filter(m=>m.p>=m.n&&!m.c).length];
 nd[0]=unl().some(i=>upCost(i)<=S.coins)?'!':0;nd[1]=BREEDS.some((d,i)=>!S.cats.includes(i)&&afford(d[8],d[9]==='h'))?'!':0;
 document.querySelectorAll('#nav .dot').forEach((d,k)=>{d.hidden=!nd[k];d.textContent=nd[k]});
@@ -492,9 +503,11 @@ function tutorial(){
 let hd=$('hand');let p=null,m='',up=false;
 if(PL()&&$('sheet').hidden&&$('modal').hidden){
 if(S.tut===0&&bub){let r=bub.getBoundingClientRect();p=[r.left+r.width/2,r.top+r.height/2];m='Tap the order to brew it!'}
-else if(S.tut===1&&S.coins>=upCost(0)){let r=$('nav').children[0].getBoundingClientRect();p=[r.left+r.width/2,r.top+20];m='Upgrade your coffee!';up=true}
-else if(S.tut===2&&cats[0]){p=scr(cats[0].p,.5);m='Tap a cat to pet it!'}
+else if(S.tut===1&&cats[0]){p=scr(cats[0].p,.5+cats[0].lift);m=`Pet ${BREEDS[cats[0].i][0]}: happy guests tip more!`}
+else if(S.tut===2&&S.coins<upCost(0)&&bub){let r=bub.getBoundingClientRect();p=[r.left+r.width/2,r.top+r.height/2];m='Keep brewing to earn coins!'}
+else if(S.tut===2&&S.coins>=upCost(0)){let r=$('nav').children[0].getBoundingClientRect();p=[r.left+r.width/2,r.top+20];m='Upgrade your coffee machine!';up=true}
 }
+let g=PL()&&S.tut===2&&S.coins<upCost(0)?`Goal: ${fmt(upCost(0))} coins to upgrade coffee · ${fmt(S.coins)}/${fmt(upCost(0))}`:'';if($('goal').textContent!==g)txt('goal',g);
 hd.hidden=!p;if(p){hd.style.transform=`translate(${p[0]}px,${p[1]}px)`;hd.classList.toggle('up',up);txt('handT',m);$('handT').style.left=clamp(-90,8-p[0],innerWidth-188-p[0])+'px'}
 }
 let PL=()=>state==='playing';
@@ -541,15 +554,15 @@ let away=(now()-S.last)/1000;
 if(away>60&&S.earned>0){
 let amt=estRate(1)*min(away,capH()*3600)*(S.staff[0]?.5:.2);
 if(amt>=1)modal(`<h2>While you were away…</h2><div style="width:90px;margin:auto">${catSvg(BREEDS[S.cats[S.cats.length-1]])}</div><p>Your cats kept the café cozy for ${away>3600?(away/3600).toFixed(1)+' h':round(away/60)+' min'}.</p><div class="reward">${ic('coin')}+${fmt(amt)}</div><button class="pbtn ad" data-m="dbl">▶ Watch ad: double offline earnings</button><button class="big" data-m="col">Collect</button>`,
-{col:()=>{gain(amt);closeModal();Sfx.coin();confetti()},dbl:async()=>{let ok=await Ads.reward('double_offline');gain(ok?amt*2:amt);closeModal();Sfx.jingle();confetti()},onClose:()=>{if(pendRush){pendRush=false;setTimeout(startRush,300)}}});
-}else if(!S.served&&!q)howTo();
+{col:()=>{gain(amt);closeModal();Sfx.coin();confetti()},dbl:async()=>{let ok=await rw('double_offline');gain(ok?amt*2:amt);closeModal();Sfx.jingle();confetti()},onClose:()=>{if(pendRush){pendRush=false;setTimeout(startRush,300)}}});
+}else if(!S.served&&!q)firstRun();
 save();
 }
+function firstRun(){let c=spawnCustomer();if(c){c.p.set(-.9,0,.9);c.path=[{p:qpos(0)}]}spawnT=6;toast('Your first guest is here!')}
 let steps=p=>new Promise(r=>{$('lBar').style.width=p+'%';setTimeout(r,30)});
 (async function boot(){
 Ads.init({onPause:()=>{adPause=true;Sfx.set('muted',true)},onResume:()=>{adPause=false;last=performance.now()},onMute:()=>Sfx.set('muted',true),onUnmute:()=>Sfx.set('muted',false)});
 Sfx.set('s',!!S.sfx);Sfx.set('m',!!S.mus);
-let d=LB.dailySeed();if(S.vday!==d){S.streak=S.vday===dayOf(now()-864e5)?S.streak+1:1;S.vday=d}
 await steps(20);resize();W=buildWorld(scene);
 await steps(55);
 DECOR.forEach(d=>(d.sp||[]).forEach(s=>W.spots[0].push({p:V(s[0],s[1],s[2]),fl:s[3]!=null?V(s[3],0,s[4]):null,dec:d.id})));
@@ -560,13 +573,17 @@ W.seats.forEach(s=>{if(s.dirty)s.cup.visible=true});
 await steps(85);placeCam();renderer.render(scene,cam);await steps(100);
 $('logoT').innerHTML=['Purrfect','Cat Café'].map((w,k)=>`<span class="${k?'l2':''}">${[...w].map((ch,j)=>`<b style="animation-delay:${(j+k*8)*.08}s">${ch===' '?'&nbsp;':ch}</b>`).join('')}</span>`).join('');
 $('logoCat').innerHTML=catSvg(BREEDS[0]);
-let rk=rankOf(worth());$('tInfo').innerHTML=`${rk[0]} café · ${S.cats.length} cat${S.cats.length===1?'':'s'}${S.streak>1?` · ${S.streak}-day streak`:''} · New Rush in ${cd()}`;
+tInfo();setInterval(()=>{if(state==='title')tInfo()},30000);
 $('load').hidden=true;$('title').hidden=false;state='title';$('bPlay').focus();
 requestAnimationFrame(frame);
 })();
+// title: café rank, cats, streak; Rush button sub-label = shared daily label (UTC reset, shown as a countdown)
+function tInfo(){let rk=rankOf(worth()),l=DL.label();$('tInfo').textContent=`${rk[0]} café · ${S.cats.length} cat${S.cats.length===1?'':'s'} · ${DL.streakLabel()}`;txt('tRushL',l.short);$('tRush').setAttribute('aria-label','Daily Rush Hour: '+l.long);$('tRush').classList.toggle('dn',l.done)}
+// next-goal panel: net worth to the next café rank
+function goalData(){let w=worth(),n=RANKS.find(r=>r[1]>w);return n?{label:'Next café rank',name:n[0]+' café',cur:floor(w),max:n[1],unit:'coins',icon:'🏆',leftText:`${(n[1]-floor(w)).toLocaleString('en-US')} more coins of net worth`,doneText:'Rank up!'}:null}
 let findSt=s=>typeof s==='number'?s:SNAME.indexOf(s);
 window.__game={
-get state(){return state},start,startRush,endRush,rushServe(){let c=queue[0];if(c&&c.rush&&c.st==='ord')rushTap(c.ord[c.done.indexOf(0)]);return R.score},
+daily:DL,get state(){return state},start,startRush,endRush,rushServe(){let c=queue[0];if(c&&c.rush&&c.st==='ord')rushTap(c.ord[c.done.indexOf(0)]);return R.score},
 debugCoins(n){S.coins+=n;S.earned+=n;S.life+=n;return S.coins},debugHearts(n){S.hearts+=n;return S.hearts},
 upgrade(s){buyUp(findSt(s),1);return S.st},adoptCat(i){adopt(i,1);return S.cats.length},spawnCustomer:()=>!!spawnCustomer(),
 tick(sec){let r=estRate();gain(r*sec);let n=floor(sec/max(spawnInt(),2));S.served+=n;prog('serve',n);return this.stats()},

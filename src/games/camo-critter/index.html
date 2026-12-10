@@ -14,7 +14,7 @@
 <div id=loading class=screen><div class="logo sm"><span>Camo</span><span>Critter</span></div><p>Setting up the dollhouse…</p></div>
 <div id=nogl class="screen hidden"><div class=card><h2>Oh no!</h2><p id=noglMsg>Your browser couldn't start 3D graphics (WebGL). Try another browser or turn on hardware acceleration.</p></div></div>
 <div id=title class="screen hidden">
-<div class=chips><span id=rankChip class="chip rank"></span><span class=chip><b class="ic gold" data-ic=star></b><b id=starTotal>0</b></span><span id=streakChip class="chip hidden"><b class=ic data-ic=fire></b><b id=streakN>0</b>-day streak</span></div>
+<div class=chips><span id=rankChip class="chip rank"></span><span class=chip><b class="ic gold" data-ic=star></b><b id=starTotal>0</b></span><span id=streakChip class=chip></span></div>
 <h1 class=logo><span>Camo</span><span>Critter</span></h1>
 <p class=tag>Paint yourself. Blend in. Don't get spotted!</p>
 <div class=tbtns>
@@ -32,7 +32,6 @@
 <div id=camo class=meter><span class=lbl>Camo</span><div class=track><i id=camoBar></i></div><b id=camoVal>0%</b><em id=camoWord>Visible!</em></div>
 <div id=seekBar class="meter seek hidden"><b class=ic data-ic=eye></b><span class=lbl>Suspicion</span><div class=track><i id=susBar></i></div></div>
 <div id=dock>
-<div class=adrow><button id=adTime class=ad>▶ Watch ad: +10 s</button><button id=adXray class=ad>▶ Watch ad: X-ray</button></div>
 <div id=palette class=hidden role=group aria-label="Paint colours"></div>
 <div class=tools>
 <button id=tDrop class=tool aria-label="Copy a surface colour"><b class=ic data-ic=drop></b>Copy</button>
@@ -43,6 +42,7 @@
 <button id=tRot class=tool><b class=ic data-ic=rot></b>Turn</button>
 <button id=readyBtn class=ready><b class=ic data-ic=hide></b>Ready!</button>
 </div></div></div>
+<div id=seekCtl class=hidden><button id=holdBtn class=hold aria-label="Hold still: freeze suspicion for 2 seconds, once per level"><b class=ic data-ic=hide></b><span>Hold still</span><i id=holdRing></i></button><button id=ffBtn class=ff aria-pressed=false aria-label="Fast-forward the seek">⏩ ×2</button></div>
 <div id=fx aria-hidden=true></div>
 <div id=banner class=banner aria-live=polite></div>
 <div id=tut class=hidden aria-live=polite><div class=hand></div><div class=tip></div></div>
@@ -53,6 +53,8 @@
 <p class=bignum><span id=winCamo>0</span>% camo</p>
 <p id=winBest class="best hidden">New best!</p>
 <p id=winSub class=sub></p>
+<p id=winMs class="msl hidden"></p>
+<div id=winGoal></div>
 <button id=nickBox class="sec hidden">✏️ Set a nickname to join the leaderboard</button>
 <div class=btns><button id=winLb class=icon aria-label=Leaderboard><span class=emo>🏆</span></button><button id=winShare data-share class=icon aria-label=Share><b class=ic data-ic=share></b></button><button id=winLv class=sec>Levels</button><button id=winNext class=primary>Next ▶</button></div>
 </div></div>
@@ -68,6 +70,7 @@
 <label class=tog>Sound effects<input type=checkbox id=optSound></label>
 <label class=tog>Music<input type=checkbox id=optMusic></label>
 <label class=tog>Dollhouse blur<input type=checkbox id=optBlur></label>
+<div id=helpRow class="helprow hidden"><p class=sub>Optional helpers for this level:</p><button id=adTime class="ad wide">▶ Watch ad: +10 s hiding time</button><button id=adXray class="ad wide">▶ Watch ad: X-ray seeker paths</button></div>
 <div class=col><button id=resumeBtn class=primary>Resume</button><button id=pHow class=sec>How to play</button><button id=quitBtn class=sec>Quit to title</button><button id=resetBtn class=danger>Reset progress</button></div>
 </div></div>
 <div id=confirmP class="modal hidden" role=alertdialog aria-modal=true aria-labelledby=cfH><div class=card>

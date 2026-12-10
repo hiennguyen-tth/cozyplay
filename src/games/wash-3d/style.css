@@ -59,7 +59,7 @@ button:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #7c5cff}
 .pbar s{position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,#fff9 50%,transparent 60%);background-size:200% 100%;animation:shine 2.2s linear infinite}
 @keyframes shine{from{background-position:150% 0}to{background-position:-50% 0}}
 .prog b{font-size:20px;font-weight:900;color:#fff;min-width:54px;text-shadow:0 2px 0 #2f6fb5,0 0 6px #2f6fb5aa;font-variant-numeric:tabular-nums}
-#bTurbo{display:block;margin:10px auto 0}
+
 .side{position:absolute;right:calc(env(safe-area-inset-right) + 10px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
 .bot{position:absolute;left:0;right:0;bottom:0;padding:0 calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 10px);display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
 .tools{display:flex;gap:8px}
@@ -98,6 +98,8 @@ button:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #7c5cff}
 .card h2{margin:0 0 10px;font-size:26px;font-weight:900;color:#3d2b5a}
 .card p{font-weight:700;color:#5d5078;line-height:1.4}
 .card .col{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+/* pre-job card (rewarded turbo nozzle is offered here, never on the spraying HUD) */
+.card .sub{margin:0 0 2px;font-weight:800;color:#7a6c96;font-size:15px}.card .reward{margin:2px 0 6px}
 .card .btn.sm{width:100%}
 .tog[aria-pressed=false]{opacity:.6}
 .up{display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border-radius:18px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 #eee6f7}
@@ -144,10 +146,14 @@ button:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #7c5cff}
 @media (max-height:500px){.sheet{max-height:calc(100% - 12px);overflow:auto;overscroll-behavior:contain}}
 @media (max-height:500px) and (min-aspect-ratio:6/5){.sheet{top:50%;bottom:auto;transform:translateY(-50%);width:min(56vw,420px)}@keyframes upr{from{transform:translate(120%,-50%)}}#cmp .lbA{right:calc(env(safe-area-inset-right) + 4vw + min(56vw,420px) + 12px)}}
 @media (max-height:420px){.sheet{padding:8px 14px 10px}.sheet h2{font-size:22px}.stars{font-size:24px}.sheet .sub{margin-bottom:4px;font-size:14px}.reward{font-size:22px;margin:2px 0 6px}.sheet .row{margin-top:6px}.sheet .big{margin-top:8px;padding:8px;font-size:19px}.newb{margin-bottom:2px}.sheet .small{margin:2px 0}.nick{margin:4px 0}}
-#bTurbo{min-height:38px}
+
 #cmp .knob{left:clamp(30px,var(--x,50%),calc(100% - 30px))}
 @media (max-width:420px){.top .job{max-width:none;min-width:0;flex:0 1 auto;font-size:15px}}
 /* top-right close that stays visible while a tall dialog (Jobs, Upgrades, How-to) scrolls on short screens */
 .card .mx{position:sticky;top:-6px;float:right;z-index:3;width:38px;height:38px;margin:-8px -8px 0 6px;border-radius:50%;background:#efe6ff;color:#3d2b5a;font-size:18px;font-weight:900;display:grid;place-items:center;box-shadow:0 2px 0 #d9ccf5}
 .card .mx:hover{background:#e3d6ff}
 @media (pointer:coarse){.card .mx{width:44px;height:44px}}
+/* v2 shared kit: next-goal panel theme (see _shared/nextgoal.js) + daily done state */
+.sheet{--cz-ng-bg:#fff;--cz-ng-accent:#1fc5a6;--cz-ng-accent2:#38b6ff;--cz-ng-chip:#eef8ff;--cz-ng-radius:18px;--cz-ng-fg:#3d2b5a}
+.sheet .cz-ng{margin:2px 0 4px}
+#bDaily.dn small{opacity:1}

@@ -12,7 +12,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Ads } from '../_shared/ads.js';
-import { LB } from '../_shared/leaderboard.js';
+import { LB } from '../_shared/leaderboard.js';/*<v2>*/
+import { createDaily } from '../_shared/daily.js';
+import { nextGoal } from '../_shared/nextgoal.js';/*</v2>*/
 import * as L from './logic.js';
 
 const SLUG = 'lanternfall', URL_ = 'https://cozyplay-games.pages.dev/lanternfall/', $ = (q) => document.querySelector(q);
@@ -34,7 +36,76 @@ const totLv = () => Object.keys(L.CLASSES).reduce((a, c) => a + clsLv(c), 0);
 const wkBest = () => (sv.wk.id === week() ? sv.wk.best : 0);
 const tier = (v) => { let t = -1; TIERS.forEach(([, m], i) => { if (v > 0 && v >= m) t = i; }); return t; };
 const streakN = () => (sv.streak.last >= day() - 1 ? sv.streak.n : 0);
-const fmt = (v) => Number(v).toLocaleString('en-US');
+const fmt = (v) => Number(v).toLocaleString('en-US');/*<v2>*/
+// ---------- v2 (website / CrazyGames / itch builds). The OpenGame jam build strips these v2 blocks (tools/portal/build_portal.py). ----------
+// sv.runs = finished runs (new field; old saves start at 0), sv.rkOk = the player confirmed the "one ranked try" prompt.
+const isNew = () => !(sv.runs > 0) && !Object.values(sv.xp).some((x) => x > 0) && !sv.daily.seed;
+let revOffered = false, potNudged = false;
+// Shared daily kit (_shared/daily.js) = the ONE streak: ANY finished run counts (ranked or practice or adventure), UTC
+// reset, freezes. It migrates sv.streak once; sv.streak is no longer written in v2 builds (the jam build still uses it).
+// Streak milestones (3/7/14/30 days) gift the next locked lantern colour (cosmetic only: ranked stays fair), sv.lanG.
+const DL = createDaily(SLUG); let NG = null;
+const lanOk = (i) => totLv() >= LANS[i][2] || (sv.lanG || []).includes(i);
+function grantLans() {
+  let t = '';
+  for (const m of DL.pendingMilestones()) {
+    const i = LANS.findIndex((l, k) => !lanOk(k)); if (i < 0) break;
+    sv.lanG = [...(sv.lanG || []), i]; persist(); DL.claim(m); t = ` ${LANS[i][0]} lantern unlocked!`;
+  }
+  return t;
+}
+function v2Cd() {
+  const l = DL.label(), live = rankedState() === 'live';
+  $('#cd').textContent = live ? `Ranked run in progress · ${DL.countdown()} left` : l.short; $('#cd').title = l.long;
+}
+function v2Title() {
+  const nb = isNew(), rb = $('#bRanked'), n = DL.view().n;
+  $('#bLearn').hidden = !nb;
+  rb.classList.toggle('big', !nb); rb.classList.toggle('mid', nb); if (nb) rb.classList.remove('pulse');
+  if (nb && rankedState() === 'open') { rb.textContent = '☀ Ranked Daily · your 1 try today'; $('#dStat').textContent = 'New here? Learn on today\'s dungeon first: practice is unlimited.'; }
+  $('#streak').hidden = nb && !n; $('#streak').textContent = DL.streakLabel(); $('#streak').title = 'Finish a run (ranked, practice or adventure) on consecutive days';
+  document.querySelectorAll('.lan').forEach((e) => { const i = +e.dataset.i; if (e.disabled && lanOk(i)) { e.disabled = false; e.title = LANS[i][0] + ' — streak gift'; e.setAttribute('aria-label', LANS[i][0] + ' lantern (streak gift)'); } });
+  v2Cd();
+  $('#badge').hidden = tier(wkBest()) < 0;
+}
+function rankedAsk() {
+  audio();
+  openModal('<h2>Your one ranked try today</h2><p>Everyone gets the same dungeon, and only your first ranked run counts. New here? Practice today\'s dungeon first: practice is unlimited and earns class XP.</p><button class="pbtn go" id="mPr">▶ Practice first</button><button class="pbtn" id="mRk">☀ Start my ranked run</button><button class="pbtn ghost" id="mNo">Back</button>', 'Ranked attempt');
+  on('#mPr', () => startRun('practice')); on('#mRk', () => { sv.rkOk = 1; persist(); startRun('ranked'); }); on('#mNo', closeModal);
+}
+function v2Hud(s, p) {
+  const low = p.hp > 0 && p.hp / s.mhp <= 0.3 && p.pots > 0 && !S.over;
+  $('#bPot').classList.toggle('nudge', low);
+  if (low && !potNudged && state === 'playing') { potNudged = true; toast(matchMedia('(pointer:coarse)').matches ? '🧪 Low light! Tap the potion to heal' : '🧪 Low light! Press E to drink a potion'); }
+}
+function v2Summary(cls, gain, lv0, lv1, ranked, sc, f, ds) {
+  sv.runs = (sv.runs || 0) + 1; persist();
+  const ev = ranked && ds === DL.seed() ? DL.dailyDone({ score: sc }) : DL.play(), gift = grantLans();
+  const msg = [ev.milestones.length ? `🔥 ${ev.milestones[ev.milestones.length - 1]}-day streak!${gift}` : '', ev.earnedFreeze ? '❄️ Streak freeze earned: a missed day won\'t break your streak' : '', ev.usedFreezes ? '❄️ A streak freeze saved your streak!' : ''].filter(Boolean).join(' ');
+  // class-XP bar + next lantern unlock, in place of the one-line "XP +n"
+  const xp = sv.xp[cls] || 0, max = lv1 >= 20, p1 = max ? 100 : (xp % 800) / 8, p0 = lv1 > lv0 || max ? 0 : Math.max(0, (xp - gain) % 800) / 8;
+  const nx = LANS.find((l, i) => !lanOk(i)), tt = tier(wkBest());
+  const xl = [...panel.querySelectorAll('p')].find((e) => e.textContent.includes(' XP +'));
+  if (xl) {
+    const d = document.createElement('div'); d.className = 'xpw';
+    d.innerHTML = `<div class="xpl"><b>${L.CLASSES[cls].n} · class Lv ${lv1}</b><span>+${gain} XP${lv1 > lv0 ? ' · level up!' : ''}</span></div><div class="xpb"><i style="width:${p0}%"></i></div><small>${max ? 'Max class level' : `${xp % 800} / 800 XP to Lv ${lv1 + 1}`}${tt >= 0 ? ` · Season: ${TIERS[tt][0]}` : ''}</small>`;
+    xl.replaceWith(d); setTimeout(() => { const b = d.querySelector('.xpb i'); if (b) b.style.width = p1 + '%'; }, 350);
+  }
+  // CrazyGames: revive at most once per session, and never a revive offer plus an interstitial on the same screen
+  const rv = panel.querySelector('#mRev');
+  if (rv) { if (revOffered) rv.remove(); else revOffered = true; }
+  if (panel.querySelector('#mRev')) {
+    on('#mAgain', () => { closeModal(); startRun(ranked ? 'practice' : mode === 'ranked' ? 'practice' : mode); });
+    on('#mHome', () => { closeModal(); toTitle(); });
+  }
+  // next goal: total class level to the next lantern colour + today's descent / streak chips
+  if (NG) NG.destroy();
+  NG = nextGoal({ goal: nx ? { label: 'Next lantern', name: nx[0], cur: totLv(), max: nx[2], unit: 'class levels', icon: '🏮', leftText: `${nx[2] - totLv()} more class level${nx[2] - totLv() === 1 ? '' : 's'} (any class)` } : null, daily: DL, compact: true, title: 'Next goal' });
+  panel.querySelector('#mAgain').before(NG.el);
+  if (msg) { const m = document.createElement('p'); m.className = 'msl'; m.textContent = msg; NG.el.before(m); }
+  if (ranked) on('#mShare', () => share(sc, f, ranked, DL.share({ title: 'Lanternfall Daily', label: 'Descent', parts: [`🏮 F${f}`, `⚔️${S.kills}`, `💰${fmt(S.gold)}`, `${fmt(sc)} pts`] })));
+}
+/*</v2>*/
 
 // ---------- audio ----------
 let AC, master, musG, muted = false, musT = null;
@@ -602,7 +673,7 @@ function hud() {
   $('#potN').textContent = p.pots; $('#bPot').disabled = !p.pots;
   const key = p.scrolls.join();
   if (key !== lastScr) { lastScr = key; $('#scrolls').innerHTML = p.scrolls.map((k, i) => `<button class="act scr" data-i="${i}" aria-label="${L.SCROLLS[k]}"><span class="ic">${SCR_IC[k]}</span><small>${k === 'bolt' ? 'Sparks' : k === 'blink' ? 'Blink' : 'Seeing'}</small></button>`).join(''); }
-  const md = $('#mode'); md.textContent = S.ranked ? '☀ RANKED DAILY' : S.daily ? '☀ PRACTICE' : '⚔ ADVENTURE'; md.className = 'tag' + (S.ranked ? ' r' : '');
+  const md = $('#mode'); md.textContent = S.ranked ? '☀ RANKED DAILY' : S.daily ? '☀ PRACTICE' : '⚔ ADVENTURE'; md.className = 'tag' + (S.ranked ? ' r' : '');/*<v2>*/ v2Hud(s, p);/*</v2>*/
 }
 const modal = $('#modal'), panel = modal.querySelector('.panel');
 function openModal(html, label) { panel.innerHTML = html; panel.setAttribute('aria-label', label || 'Dialog'); modal.hidden = false; setTimeout(() => (panel.querySelector('.perk') || panel.querySelector('.go') || panel.querySelector('button'))?.focus({ preventScroll: true }), 50); }
@@ -638,13 +709,13 @@ function startRun(m, seed, cls) {
     if (rs === 'done') return startRun('practice');
     if (rs === 'live') { S = L.replay(ds, sv.daily.cls, { daily: true, ranked: true }, sv.daily.log || ''); }
     else {
-      const d = day(); sv.streak.n = sv.streak.last === d - 1 ? sv.streak.n + 1 : sv.streak.last === d ? sv.streak.n : 1; sv.streak.last = d;
+      /*<jam>const d = day(); sv.streak.n = sv.streak.last === d - 1 ? sv.streak.n + 1 : sv.streak.last === d ? sv.streak.n : 1; sv.streak.last = d;</jam>*/
       sv.daily = { seed: ds, cls, log: '', done: 0, score: 0 }; persist();
       S = L.newRun(ds, cls, { daily: true, ranked: true });
     }
   } else if (m === 'practice') S = L.newRun(ds, cls, { daily: true });
   else S = L.newRun(seed ?? L.hash(Date.now(), performance.now()), cls, { meta: clsLv(cls) });
-  S.xpGiven = 0;
+  S.xpGiven = 0;/*<v2>*/ potNudged = false;/*</v2>*/
   queue = []; walk = []; busy = 0; lastScr = '-';
   $('#title').hidden = true; $('#hud').hidden = false; state = 'playing';
   buildFloor(); hud(); Ads.gameplayStart();
@@ -704,12 +775,13 @@ async function endRun() {
   on('#mAgain', async () => { closeModal(); await Ads.interstitial('run-end'); startRun(ranked ? 'practice' : mode === 'ranked' ? 'practice' : mode); });
   on('#mLB', () => openLB());
   on('#mShare', () => share(sc, f, ranked));
-  on('#mHome', async () => { closeModal(); await Ads.interstitial('run-end'); toTitle(); });
+  on('#mHome', async () => { closeModal(); await Ads.interstitial('run-end'); toTitle(); });/*<v2>*/
+  v2Summary(cls, gain, lv0, lv1, ranked, sc, f, ds);/*</v2>*/
 }
 function openLB() { const ds = today(); LB.openPanel(SLUG, [{ id: 'daily-' + ds, label: 'Daily run' }, { id: 'best', label: 'Best score' }, { id: 'deepest', label: 'Deepest', format: (v) => 'Floor ' + v }], { onName: () => toast('Nickname saved') }); }
-async function share(sc, f, ranked) {
+async function share(sc, f, ranked/*<v2>*/, line/*</v2>*/) {
   if (window.CZ_PORTAL) return; // portal builds: no off-site links
-  const text = `🏮 Lanternfall Daily — I reached floor ${f} with ${fmt(sc)} points${ranked ? ' on today\'s ranked descent' : ''}! Can you go deeper?`;
+  const text = /*<v2>*/line || /*</v2>*/`🏮 Lanternfall Daily — I reached floor ${f} with ${fmt(sc)} points${ranked ? ' on today\'s ranked descent' : ''}! Can you go deeper?`;
   try { if (navigator.share) { await navigator.share({ title: 'Lanternfall Daily', text, url: URL_ }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(text + ' ' + URL_); toast('Copied to clipboard!'); } catch (e) { toast('Share: ' + URL_); }
 }
@@ -738,7 +810,7 @@ function howTo(back) {
 function settings() {
   openModal(`<h2>Settings</h2>${settingsHtml()}<button class="pbtn ghost" id="mReset">Reset progress</button><button class="pbtn go" id="mOk">Done</button>`, 'Settings');
   bindSettings(); on('#mOk', closeModal);
-  on('#mReset', () => { openModal('<h2>Reset progress?</h2><p>Class levels, lanterns, streak and bests on this device will be erased.</p><button class="pbtn" id="mY" style="background:#c0394f">Yes, reset</button><button class="pbtn ghost" id="mN">Cancel</button>', 'Confirm reset'); on('#mN', settings); on('#mY', () => { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } location.reload(); }); });
+  on('#mReset', () => { openModal('<h2>Reset progress?</h2><p>Class levels, lanterns, streak and bests on this device will be erased.</p><button class="pbtn" id="mY" style="background:#c0394f">Yes, reset</button><button class="pbtn ghost" id="mN">Cancel</button>', 'Confirm reset'); on('#mN', settings); on('#mY', () => { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }/*<v2>*/ DL.reset();/*</v2>*/ location.reload(); }); });
 }
 
 // ---------- title ----------
@@ -759,14 +831,16 @@ function renderTitle() {
   $('.lans').innerHTML = 'Lantern ' + LANS.map(([n, c, req], i) => `<button class="lan" role="radio" aria-checked="${sv.lan === i}" aria-label="${n} lantern${totLv() < req ? ', unlocks at total class level ' + req : ''}" title="${n}${totLv() < req ? ' — total class Lv ' + req : ''}" data-i="${i}" style="--c:#${c.toString(16)}" ${totLv() < req ? 'disabled' : ''}></button>`).join('');
   document.querySelectorAll('.cls').forEach((e) => (e.onclick = () => { audio(); SFX.click(); sv.sel = e.dataset.c; persist(); S.cls = sv.sel; const v = mkHero(sv.sel); world.remove(hero.g); v.x = hero.x; v.y = hero.y; v.g.position.copy(hero.g.position); hero = v; world.add(v.g); views.set('p', v); squash(v, 0.4); renderTitle(); }));
   document.querySelectorAll('.lan').forEach((e) => (e.onclick = () => { audio(); SFX.click(); sv.lan = +e.dataset.i; persist(); toTitle(); }));
-  tickCd();
+  tickCd();/*<v2>*/ v2Title();/*</v2>*/
 }
 function tickCd() {
   const n = new Date(), ms = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1) - n.getTime(), h = (ms / 36e5) | 0, m = ((ms / 6e4) | 0) % 60, s = ((ms / 1e3) | 0) % 60;
   $('#cd').textContent = `New dungeon in ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
-setInterval(() => { if (state === 'title') { tickCd(); if (S && S.seed !== today()) toTitle(); } }, 1000);
-$('#bRanked').onclick = () => { SFX.click(); startRun('ranked'); };
+setInterval(() => { if (state === 'title') { tickCd();/*<v2>*/ v2Cd();/*</v2>*/ if (S && S.seed !== today()) toTitle(); } }, 1000);
+$('#bRanked').onclick = () => { SFX.click(); startRun('ranked'); };/*<v2>*/
+$('#bRanked').onclick = () => { SFX.click(); if (rankedState() === 'open' && !sv.daily.seed && !sv.rkOk) return rankedAsk(); startRun('ranked'); };
+$('#bLearn').onclick = () => { startRun('practice'); SFX.click(); };/*</v2>*/
 $('#bPractice').onclick = () => { startRun('practice'); SFX.click(); };
 $('#bAdv').onclick = () => { startRun('adv'); SFX.click(); };
 $('#bLB').onclick = () => { audio(); SFX.click(); openLB(); };
@@ -908,7 +982,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { can
 
 // ---------- boot ----------
 Ads.init({ onPause: () => { adPaused = true; }, onResume: () => { adPaused = false; last = performance.now(); }, onMute: () => { muted = true; if (master) master.gain.value = 0; }, onUnmute: () => { muted = false; if (master) master.gain.value = 0.7; } });
-window.__game = {
+window.__game = {/*<v2>*/
+  daily: DL,/*</v2>*/
   get state() { return state; }, get s() { return S; }, score: () => (S ? L.score(S) : 0),
   start: () => startRun('adv'), startDaily: () => startRun(rankedState() === 'done' ? 'practice' : 'ranked'), startRun: (seed, cls) => startRun('adv', seed >>> 0, cls),
   step(d) { const k = typeof d === 'string' ? ['up', 'right', 'down', 'left'].indexOf(d) : d; return run('m' + k).length; }, act: (a) => run(a).length,
@@ -920,7 +995,7 @@ window.__game = {
 if (!ren) { $('#load').hidden = true; $('#nogl').hidden = false; state = 'nogl'; }
 else {
   resize(); $('.lbar b').style.width = '60%';
-  try { toTitle(); } catch (e) { console.warn(e); }
+  try {/*<v2>*/ const g = grantLans(); if (g) setTimeout(() => toast('🔥 Streak reward!' + g), 1600);/*</v2>*/ toTitle(); } catch (e) { console.warn(e); }
   $('#title').hidden = true; state = 'loading';
   raf = requestAnimationFrame(frame);
   setTimeout(() => { $('.lbar b').style.width = '100%'; }, 250);

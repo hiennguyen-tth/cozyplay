@@ -8,7 +8,7 @@
 // One row per player per board per UTC day (keeps their best of the day) — "week" and "all"
 // are computed by MAX over days, so storage stays small.
 
-export const GAMES = new Set(['camo-critter', 'shout-hop', 'wash-3d', 'snow-globe', 'cat-cafe', 'lanternfall', 'postcard-planet']);
+export const GAMES = new Set(['camo-critter', 'shout-hop', 'wash-3d', 'snow-globe', 'cat-cafe', 'lanternfall', 'postcard-planet', 'snail-knight', 'inkfog-isles', 'one-yank-dinner']);
 export const MAX_SCORE = 2_000_000_000;
 
 export const json = (data, status = 200) => new Response(JSON.stringify(data), {

@@ -8,7 +8,9 @@
 - src/assets/*                   -> public/assets/
 - src/static/*                   -> public/ (verification files etc.)
 - functions/ stays at repo root (Cloudflare Pages Functions for /api/*)
-Run: python3 build.py
+- shipped game/site JS + CSS is minified with esbuild (tools/buildkit.py) after the v2 gate; src/ stays readable.
+  Only the _shared modules the site's games import are published (cloudsave.js is not wired anywhere yet).
+Run: python3 build.py            (python3 build.py --no-minify for a readable debug build)
 """
 import datetime
 import html
@@ -16,6 +18,10 @@ import json
 import pathlib
 import re
 import shutil
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent / "tools"))
+from buildkit import v2_gate, shared_closure, minify_tree  # noqa: E402
 
 ROOT = pathlib.Path(__file__).parent
 OUT = ROOT / "public"
@@ -80,7 +86,10 @@ def card(g, big=False):
             f'<span class="chips"><span class="chip">{E(g.get("genre", "Casual"))}</span><span class="chip lb">🏆 Leaderboard</span></span></span></a>')
 
 
-def head(title, desc, canonical, ld, robots="index,follow,max-image-preview:large", extra=""):
+ADS_TAG = f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={PUB}" crossorigin="anonymous"></script>'
+
+
+def head(title, desc, canonical, ld, robots="index,follow,max-image-preview:large", extra="", ads=True):
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -103,7 +112,7 @@ def head(title, desc, canonical, ld, robots="index,follow,max-image-preview:larg
 <script src="/assets/site.js" defer></script>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 {extra}
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={PUB}" crossorigin="anonymous"></script>
+{ADS_TAG if ads else ""}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -199,10 +208,13 @@ def game_html(g, games):
 """ + foot(games)
 
 
+NO_AD_PAGES = {"404", "contact", "privacy-policy", "terms"}  # no publisher content worth ads; keeps AdSense "screens without content" policy
+
+
 def page_html(p, games):
     ld = {"@context": "https://schema.org", "@type": "WebPage", "name": p["h1"], "url": url_for(p["slug"]), "description": p["description"]}
     robots = "noindex" if p.get("noindex") else "index,follow,max-image-preview:large"
-    return head(p["title"], p["description"], url_for(p["slug"]), ld, robots) + f"""
+    return head(p["title"], p["description"], url_for(p["slug"]), ld, robots, ads=p["slug"] not in NO_AD_PAGES) + f"""
 <section class="ghero slim"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span>{E(p["h1"])}</nav><h1>{E(p["h1"])}</h1>{('<p class="lead">' + p["lead"] + '</p>') if p.get("lead") else ''}</div></section>
 <div class="wrap content prose">{p["body"]}</div>
 """ + foot(games)
@@ -225,6 +237,27 @@ def copy_game(slug):
             idx.write_text(h, encoding="utf-8")
 
 
+def publish_code(games):
+    """Website = v2 on: gate the game code, publish only the _shared modules the games import, then minify."""
+    play = OUT / "play"
+    for f in play.rglob("*"):
+        if f.suffix in (".js", ".css", ".html"):
+            s = f.read_text(encoding="utf-8")
+            t = v2_gate(s, "website")
+            if t != s:
+                f.write_text(t, encoding="utf-8")
+    shared = shared_closure([f.read_text(encoding="utf-8") for g in games for f in (play / g["slug"]).rglob("*.js")])
+    assert "cloudsave.js" not in shared, "cloudsave.js is not wired into any game yet"
+    (play / "_shared").mkdir(parents=True, exist_ok=True)
+    for name in shared:
+        shutil.copy2(GAMES_DIR / "_shared" / name, play / "_shared" / name)
+    print("  _shared published:", ", ".join(shared))
+    if "--no-minify" not in sys.argv:
+        b, a = minify_tree(play)
+        b2, a2 = minify_tree(OUT / "assets")
+        print(f"  minified game JS+CSS {b:,} -> {a:,} bytes; site assets {b2:,} -> {a2:,} bytes")
+
+
 def main():
     games = load_games()
     pages = load_pages()
@@ -234,7 +267,6 @@ def main():
     static = ROOT / "src" / "static"
     if static.exists():
         shutil.copytree(static, OUT, dirs_exist_ok=True)
-    shutil.copytree(GAMES_DIR / "_shared", OUT / "play" / "_shared")
     for g in games:
         copy_game(g["slug"])
         t = OUT / g["slug"] / "index.html"
@@ -255,6 +287,7 @@ def main():
     (OUT / "ads.txt").write_text(f"google.com, {PUB.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
     (OUT / "404.html").write_text(page_html({"slug": "404", "title": f"Page not found — {SITE}", "description": "This page does not exist.",
                                              "h1": "Page not found", "lead": 'Head back to <a href="/">all games</a>.', "body": "", "noindex": True}, games), encoding="utf-8")
+    publish_code(games)
     (OUT / "_headers").write_text("/play/*\n  Cache-Control: public, max-age=3600\n/assets/*\n  Cache-Control: public, max-age=86400\n/dist/*\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n  X-Robots-Tag: noindex\n", encoding="utf-8")
     print(f"Built {len(games)} games, {len(pages)} pages -> {OUT}")
 

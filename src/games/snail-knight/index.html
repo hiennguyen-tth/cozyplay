@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Snail Knight: The Long Way</title>
+<meta name="description" content="Ride an endless 3D road on a very slow snail. Fight, choose forks, equip loot, and keep travelling while you are away.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="Sir Shelby riding his snail along the road"></canvas>
+<div id="fade"></div>
+
+<div id="load"><div class="lsnail" aria-hidden="true"><i></i><b></b></div><p>Saddling the snail…</p><div class="lbar"><b></b></div></div>
+
+<section id="title" hidden>
+  <div class="logo" aria-label="Snail Knight: The Long Way"><span class="l1">Snail Knight</span><span class="l2">The Long Way</span></div>
+  <div class="card tcard">
+    <div class="row"><b id="tRank">Squire</b><span class="chip" id="tDist">0 m</span></div>
+    <div class="row sm"><span id="tLv">Level 1</span><span id="tAtlas">Atlas 0%</span></div>
+  </div>
+  <div class="card dcard">
+    <div class="row"><b>☀ Daily Road</b><span id="tStreak" class="chip">🔥 0</span></div>
+    <div class="row sm"><span id="tCd">New road in --:--:--</span><span id="tBest" class="chip badge">No run yet</span></div>
+  </div>
+  <div class="btns">
+    <button id="bRide" class="big pulse">🐌 Ride on!</button>
+    <button id="bDaily" class="mid">☀ Daily Road</button>
+  </div>
+  <div class="icons">
+    <button id="bAtlas" class="ib" aria-label="Atlas of Biomes">📖</button>
+    <button id="bLB" class="ib" aria-label="Leaderboards">🏆</button>
+    <button id="bHow" class="ib" aria-label="How to play">?</button>
+    <button id="bSet" class="ib" aria-label="Settings">⚙</button>
+  </div>
+</section>
+
+<section id="hud" hidden>
+  <div class="top">
+    <div class="pill hp" aria-label="Health"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff5f7e" d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><div class="bar"><b id="hpB"></b></div><span id="hpT">30</span></div>
+    <div class="pill" id="coinPill" aria-label="Coins"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffc94a"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#d98f1c" stroke-width="2"/></svg><span id="coinT">0</span></div>
+    <div class="pill" aria-label="Distance"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe2a8" d="M10 2h4l1 20H9z"/><path fill="#fff" d="M11.3 5h1.4v3h-1.4zm0 6h1.4v3h-1.4zm0 6h1.4v3h-1.4z"/></svg><span id="distT">0 m</span></div>
+    <button id="bPause" class="pill rb" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#fff"/></svg></button>
+  </div>
+  <div class="sub">
+    <span class="tag" id="biomeT">🍀 Clover Meadow</span>
+    <span class="lv">Lv <b id="lvT">1</b><i class="xp"><b id="xpB"></b></i></span>
+    <span class="tag" id="buffT" hidden></span>
+  </div>
+  <div class="bottom" id="hbot">
+    <div class="gear" id="gearBar" role="group" aria-label="Equipped gear"></div>
+    <div class="hbtns">
+      <button id="bEsp" class="hb esp" aria-label="Watch ad: double speed for 10 minutes">☕<small>▶ 2× speed</small></button>
+      <button id="bCamp" class="hb" aria-label="Camp upgrades">⛺<small>Camp</small></button>
+      <button id="bAtlas2" class="hb" aria-label="Atlas">📖<small>Atlas</small></button>
+    </div>
+  </div>
+</section>
+
+<div id="card" hidden><div class="cin" role="dialog" aria-live="polite"></div></div>
+<div id="ring" hidden><div class="tgt"></div><div class="shr"></div><p>Tap when the rings meet!</p></div>
+<div id="banner" hidden></div>
+<div id="bubble" hidden></div>
+<div id="floats" aria-hidden="true"></div>
+<div id="hint" hidden><div class="hand">👆</div></div>
+<div id="modal" hidden><div class="panel" role="dialog" aria-modal="true"></div></div>
+<div id="toast" aria-live="polite"></div>
+<div id="nogl" hidden><div class="panel"><h2>Sir Shelby needs WebGL</h2><p>This browser can't show 3D right now. Try updating it or turning on hardware acceleration.</p></div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

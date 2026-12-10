@@ -144,5 +144,91 @@
       "daily challenge"
     ],
     "itch_genre": "Simulation"
+  },
+  "wrap-the-moon": {
+    "title": "Gift-Wrap the Moon",
+    "short": "Swipe ribbons around the Moon until all 37,936,000 km² are wrapped, with elves, reindeer and comets helping.",
+    "description": "Gift-Wrap the Moon is a cozy December incremental game with one absurd goal: wrap the whole Moon like a present. Tap the 3D Moon or swipe across it and a striped ribbon whips around it along your swipe, while a giant counter climbs toward the Moon's real surface area of 37,936,000 km². Every km² you wrap also earns sparkles to spend in the Workshop: wider ribbons, Festive Fingers upgrades, and six kinds of helpers (elves, reindeer, bow cannons, sleighs, orbital spools and comets) that wrap on their own and visibly orbit the Moon. The grey craters slowly disappear under colourful ribbons, and 20 milestones named after real lunar places, from Tranquility Base to Shackleton Crater, pin a bow on the Moon, speed you up and unlock a new ribbon colour. Catch shooting stars for bonuses. When the last square kilometre is covered, a giant bow ties itself on top and you can start the next Moon with a permanent speed bonus. Progress saves automatically, helpers keep working at half speed for up to two hours while you are away, and settings include volume, music and reduced motion.",
+    "controls_desktop": "Mouse: click or drag across the Moon to wrap, click Workshop rows to buy · Space/Enter: wrap (hold to repeat) · 1-9: buy · S: catch star · Esc/P: pause",
+    "controls_mobile": "Tap or swipe across the Moon to wrap, tap Workshop rows to buy, tap shooting stars",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Clicker",
+    "tags": [
+      "incremental",
+      "clicker",
+      "idle",
+      "christmas",
+      "space",
+      "cozy",
+      "3d",
+      "casual"
+    ],
+    "itch_genre": "Simulation"
+  },
+  "inkfog-isles": {
+    "title": "Inkfog Isles",
+    "short": "Sail into the fog around an invented island while your parchment map inks itself. Get home before the lamp goes out.",
+    "description": "Inkfog Isles is a cozy exploration and map-making game. You sail a small boat into thick sea fog around a procedurally generated, invented island. Your lantern lifts the fog wherever you go, and a parchment map draws itself in ink as you explore: coastlines, shallows, hills, forests and the wonders you sketch, from a Stone Arch to a Sleeping Turtle. The map you bring home is your score. Lamp oil is limited, so every voyage is a push-your-luck choice between charting one more bay and making it back to the lighthouse: commissions only pay if you dock, and if the lamp goes out your map gets soaked. Use the spyglass to see far inland, pick up floating oil casks, and export your finished map as an image to share. Every day brings a new island that every player charts, with its own leaderboard, and uncharted voyages generate endless new islands with rank upgrades, ink colours and an atlas of your maps.",
+    "controls_desktop": "Hold the mouse on the sea to steer · Click: set a course · WASD/Arrows: sail · Space: spyglass · M: map · Enter: dock · Esc/P: pause · Wheel: zoom",
+    "controls_mobile": "Touch and hold the sea to steer, tap to set a course, Spyglass button, pinch to zoom",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Adventure",
+    "tags": [
+      "exploration",
+      "map",
+      "sailing",
+      "cozy",
+      "3d",
+      "daily challenge",
+      "leaderboard",
+      "relaxing"
+    ],
+    "itch_genre": "Adventure",
+    "jam_pitch": "Inkfog Isles is a cozy sailing game where the map is the score: wherever your lantern lifts the fog, a parchment map inks itself in real time. Chart a procedurally generated invented island, sketch its wonders and get home before the lamp oil runs out. Everyone charts the same island each day, and every finished map can be exported as a shareable image."
+  },
+  "one-yank-dinner": {
+    "title": "One Yank Dinner",
+    "short": "Whip the tablecloth out from under a cozy holiday dinner in one swipe, and keep the china on the table.",
+    "description": "One Yank Dinner turns the classic tablecloth trick into a quick 3D physics game. A holiday dinner is set on a plaid cloth in a snowy log cabin: plates, soup bowls, mugs of cocoa, wine glasses, candles, cider bottles, flower vases, a teapot, a cake and a roast. Swipe in any direction to whip the cloth away. Pull fast and the dishes barely move. Pull slowly and the dinner rides along with the cloth, over the edge and onto the floor. Dishes near the side you pull toward slide the furthest, and tall candles and bottles tip over if they are dragged too long, so every table is a small puzzle about which way to pull. Everything still standing scores, and dishes that barely moved score extra. A clean table builds a streak multiplier and earns back one of your five spare dishes. Later tables are fuller and use grippier cloths. The Daily Feast gives every player the same five tables, with a daily leaderboard. Online leaderboards load from the CozyPlay server, which receives your IP address; everything else works offline.",
+    "controls_desktop": "Mouse: press and swipe in any direction to yank the cloth · Arrows/WASD: aim · hold Space/Enter: wind up, release to yank · Esc/P: pause",
+    "controls_mobile": "Swipe anywhere, in any direction, to yank the tablecloth",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Casual",
+    "tags": [
+      "physics",
+      "skill",
+      "tablecloth trick",
+      "holiday",
+      "3d",
+      "one more try",
+      "daily challenge",
+      "casual"
+    ],
+    "itch_genre": "Action"
+  },
+  "snail-knight": {
+    "title": "Snail Knight: The Long Way",
+    "short": "A tiny knight rides a giant snail along an endless 3D road, and keeps riding while you're away.",
+    "description": "Snail Knight: The Long Way is a cozy idle exploration RPG. Sir Shelby, the slowest knight in the realm, rides his giant snail along an endless, procedurally generated 3D road through six biomes, from Clover Meadow and Mushroom Wood to Lantern Marsh and Frost Pass, with day, night and weather. He rides by himself; you step in when it matters. Foes such as bandit frogs, proud geese and toll trolls block the road: pick Charge, Shell-up or Bribe with the odds shown on each button, then tap when the rings meet for a Perfect bonus. At every fork you choose the next biome, how dangerous the road is and whether it favours coins, gear or wisdom. Loot is visible: a garden stick becomes a lance with a pennant, a cloth cap becomes a plumed helm, and a lantern lights the night. Spend coins at camp on speed, health, luck and a bigger campfire. Close the game and he keeps riding for up to 8 hours, then hands you a scroll of everything he found. The Daily Road gives every player the same 12 seeded stops and the same loaner kit, ranked on a global leaderboard.",
+    "controls_desktop": "Mouse: click card buttons · Space or click: timing tap · 1-3: choose · Esc: pause",
+    "controls_mobile": "Tap the card buttons, tap anywhere when the rings meet",
+    "mobile_friendly": true,
+    "orientation": "both",
+    "crazygames_category": "Adventure",
+    "tags": [
+      "idle",
+      "rpg",
+      "exploration",
+      "3d",
+      "cozy",
+      "offline progress",
+      "daily challenge",
+      "leaderboard"
+    ],
+    "itch_genre": "Role Playing",
+    "jam_pitch": "Snail Knight: The Long Way puts an idle RPG on a visible, endless 3D road: a tiny knight on a giant snail rides through six procedural biomes and keeps riding while you're away (up to 8 hours, worked out with the same deterministic rules as live play). Every stop is one quick choice with the odds shown and a timing tap, every fork picks biome, danger and loot, and every piece of gear changes the model. A seeded Daily Road with a fixed loaner kit gives everyone the same 12 stops for a fair global leaderboard."
   }
 }

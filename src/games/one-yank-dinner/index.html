@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>One Yank Dinner</title>
+<meta name="theme-color" content="#3a1f2b">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="One Yank Dinner game view"></canvas>
+
+<div id="load" class="scr">
+  <div class="logo"><span class="l1">One</span><span class="l2">YANK</span><span class="l3">Dinner</span></div>
+  <div class="lbar"><i id="lbar"></i></div><p class="hint">Setting the table…</p>
+</div>
+
+<div id="title" class="scr hidden">
+  <div class="thead">
+  <div class="logo bounce"><span class="l1">One</span><span class="l2">YANK</span><span class="l3">Dinner</span></div>
+  <p class="tag">Pull the cloth. Keep the dinner.</p>
+  <div class="badges"><span id="tRank" class="pill sm"></span><span id="tBest" class="pill sm"></span><span id="tStreak" class="pill sm"></span></div>
+  </div>
+  <div class="tmenu">
+    <button id="bPlay" class="btn big pulse">Play</button>
+    <button id="bDaily" class="btn mid sun"><span>📅 Daily Feast</span><small id="tDaily"></small></button>
+    <div class="row">
+      <button id="bLB1" class="btn sm" aria-label="Leaderboards">🏆</button>
+      <button id="bHow1" class="btn sm" aria-label="How to play">?</button>
+      <button id="bSet1" class="btn sm" aria-label="Settings">⚙</button>
+    </div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div class="top">
+    <div class="pill score"><b id="hScore">0</b></div>
+    <div class="spw"><div id="hSpare" class="pill spare" aria-label="Spare dishes"></div><small id="hSpareL">spare dishes</small></div>
+    <button id="bPause" class="rb" aria-label="Pause"><svg viewBox="0 0 24 24" class="ic"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg></button>
+  </div>
+  <div class="sub"><span id="hTable" class="pill sm"></span><span id="hStreak" class="pill sm streak"></span></div>
+  <div id="meter" class="hidden" aria-hidden="true"><i></i><b></b></div>
+  <p id="kHint" class="khint">Swipe to yank · keys: arrows aim, hold Space</p>
+</div>
+
+<div id="banner" class="hidden" aria-live="polite"></div>
+<div id="modal" class="hidden"><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+<div id="hand" class="hidden" aria-hidden="true"><div class="trail"></div><svg viewBox="0 0 40 48" class="hnd"><path d="M14 4a4 4 0 0 1 8 0v16l9 2.5c3 .8 4.5 3.4 4 6.3l-2.2 11A7 7 0 0 1 26 46H17a7 7 0 0 1-5.6-2.8L4 33.4c-1.8-2.4.9-5.4 3.5-3.9L14 33V4Z" fill="#fff" stroke="#3a1f2b" stroke-width="2.4" stroke-linejoin="round"/></svg><p>Swipe fast to yank the cloth!</p></div>
+<div id="fx"></div>
+<div id="toast" class="hidden" role="status"></div>
+<div id="nogl" class="scr hidden"><div class="card"><h2>Oh no, no 3D here</h2><p>One Yank Dinner needs WebGL. Try updating your browser or turning on hardware acceleration.</p></div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

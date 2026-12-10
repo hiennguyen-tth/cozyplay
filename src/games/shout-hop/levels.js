@@ -1,5 +1,8 @@
 // Shout Hop: seeded level generator + deterministic physics + autoplay planner (pure JS, no DOM).
 export const G = 34, WALK = 4.8, ACC = 22, STEP = 1 / 120, R = 0.34, KILL = -5.2, MUSH = 7, COUNT = 36;
+// v2 tap-mode assists: walk at 30% while a jump is charging and stop at the ledge; 0.12 s coyote time;
+// 0.25 m ledge-grab when falling just short of a platform's near edge; a jump with walk held leaves at full walk speed.
+export const CHARGE_WALK = 0.3, COYOTE = 0.12, GRAB = 0.25, EDGE_STOP = 0.05;
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
 export const jumpH = (p) => 0.9 + 3.9 * cl(p, 0, 1);
 export const jumpV = (p) => Math.sqrt(2 * G * jumpH(p));
@@ -61,7 +64,7 @@ export function genLevel(i, seed) {
   const nest = [last.x + 1, last.y];
   const cand = P.filter((p, j) => j > 0 && j < P.length - 1 && p.k === 'n' && !p.ax && !p.ay && p.w >= 2.4);
   [0.2, 0.5, 0.8].forEach((f) => { const p = cand[Math.floor(f * cand.length)]; if (p) F.push([p.x, p.y + 2.3]); });
-  const nf = n >= 15 ? 2 : 1;
+  const nf = n >= 15 || (i < 6 && seed == null) ? 2 : 1; // v2: levels 1-6 get two checkpoints
   for (let j = 1; j <= nf; j++) {
     const p = cand[Math.floor((j / (nf + 1)) * cand.length)];
     if (p) flags.push({ k: P.indexOf(p), x: p.x - p.w / 2 + 0.8, y: p.y });
@@ -71,17 +74,18 @@ export function genLevel(i, seed) {
 }
 
 export function pos(p, t) { const s = Math.sin(p.sp * t + p.ph); return [p.x + p.ax * s, p.y + p.ay * s]; }
-export function newPlayer(x = 1, y = 0, k = 0) { return { x, y, vx: 0, vy: 0, g: k, lk: k, co: 0, buf: 0, bp: 0, ty: y, apex: y, imp: 0 }; }
+export function newPlayer(x = 1, y = 0, k = 0) { return { x, y, vx: 0, vy: 0, g: k, lk: k, co: 0, buf: 0, bp: 0, ty: y, apex: y, imp: 0, j: 0 }; }
 
-// One fixed physics step. walk: bool, jp: jump power (0..1) or -1. Returns event ''|'jump'|'land'|'bounce'|'die'|'win'.
-export function step(L, s, walk, jp, t) {
+// One fixed physics step. walk: bool, jp: jump power (0..1) or -1, hold: a jump is being charged (tap mode).
+// Returns event ''|'jump'|'land'|'bounce'|'die'|'win'.
+export function step(L, s, walk, jp, t, hold = false) {
   const P = L.P, dt = STEP, t1 = t + dt, lo = Math.max(0, s.lk - 2), hi = Math.min(P.length, s.lk + 6);
   let ev = '';
   if (s.g >= 0) { const p = P[s.g], a = pos(p, t), b = pos(p, t1); s.x += b[0] - a[0]; s.y = b[1]; }
-  if (s.g >= 0) { const tg = walk ? WALK : 0; s.vx += Math.sign(tg - s.vx) * Math.min(Math.abs(tg - s.vx), ACC * dt); }
+  if (s.g >= 0) { const tg = walk ? WALK * (hold ? CHARGE_WALK : 1) : 0; s.vx += Math.sign(tg - s.vx) * Math.min(Math.abs(tg - s.vx), ACC * dt); }
   else if (walk) s.vx = Math.min(WALK, s.vx + ACC * 0.5 * dt); else s.vx *= 1 - 0.6 * dt;
   if (jp >= 0) { s.buf = 0.12; s.bp = jp; }
-  if (s.buf > 0 && (s.g >= 0 || s.co > 0)) { s.vy = jumpV(s.bp); s.g = -1; s.co = 0; s.buf = 0; s.ty = s.apex = s.y; ev = 'jump'; }
+  if (s.buf > 0 && (s.g >= 0 || s.co > 0)) { s.vy = jumpV(s.bp); if (walk) s.vx = Math.max(s.vx, WALK); s.j = 1; s.g = -1; s.co = 0; s.buf = 0; s.ty = s.apex = s.y; ev = 'jump'; }
   s.buf -= dt;
   if (s.g < 0) { s.vy = Math.max(-30, s.vy - G * dt); s.co -= dt; }
   let nx = s.x + s.vx * dt;
@@ -90,6 +94,7 @@ export function step(L, s, walk, jp, t) {
     const [px, py] = pos(p, t1), l = px - p.w / 2;
     if (s.x + R <= l + 1e-6 && nx + R > l && s.y < py - 0.15 && s.y + 0.8 > py - (p.k === 'm' ? 0.5 : 1.4)) { nx = l - R; s.vx = 0; }
   }
+  if (hold && s.g >= 0) { const p = P[s.g], ex = Math.max(pos(p, t1)[0] + p.w / 2 + EDGE_STOP, s.x); if (nx > ex) { nx = ex; s.vx = 0; } } // never walk off while charging
   s.x = nx;
   if (s.g < 0) {
     const ny = s.y + s.vy * dt;
@@ -97,16 +102,22 @@ export function step(L, s, walk, jp, t) {
       const p = P[k], [px, py] = pos(p, t1), oy = pos(p, t)[1];
       if (Math.abs(s.x - px) <= p.w / 2 + 0.15 && s.y >= oy - 0.06 && ny <= py) {
         s.y = py; s.lk = k;
-        if (p.k === 'm') { s.imp = -s.vy; s.vy = MUSHV; s.ty = s.apex = py; ev = 'bounce'; s.bk = k; }
-        else { s.g = k; s.imp = -s.vy; s.vy = 0; ev = 'land'; }
+        if (p.k === 'm') { s.imp = -s.vy; s.vy = MUSHV; s.ty = s.apex = py; ev = 'bounce'; s.bk = k; s.j = 1; }
+        else { s.g = k; s.imp = -s.vy; s.vy = 0; ev = 'land'; s.j = 0; }
         break;
       }
+    }
+    // ledge-grab assist (only after a jump/bounce): falling, feet <= 0.45 below the top, centre within 0.15 + GRAB of the near edge
+    if (s.g < 0 && !ev && s.vy <= 0) for (let k = lo; k < hi; k++) {
+      const p = P[k]; if (p.k === 'm') continue;
+      const [px, py] = pos(p, t1), l = px - p.w / 2;
+      if (s.j && ny < py && ny > py - 0.45 && s.x >= l - 0.15 - GRAB && s.x <= l + 0.2) { s.x = Math.max(s.x, l + 0.05); s.y = py; s.lk = k; s.g = k; s.imp = -s.vy; s.vy = 0; ev = 'land'; s.j = 0; break; }
     }
     if (s.g < 0 && ev !== 'bounce') s.y = ny;
     if (s.g < 0) s.apex = Math.max(s.apex, s.y);
   } else {
     const p = P[s.g];
-    if (Math.abs(s.x - pos(p, t1)[0]) > p.w / 2 + 0.15) { s.g = -1; s.co = 0.1; s.ty = s.apex = s.y; }
+    if (Math.abs(s.x - pos(p, t1)[0]) > p.w / 2 + 0.15) { s.g = -1; s.co = COYOTE; s.ty = s.apex = s.y; }
   }
   if (s.g === P.length - 1 && s.x >= L.nest[0] - 0.6) ev = 'win';
   if (s.y < KILL) ev = 'die';

@@ -10,7 +10,9 @@
 //   photo(on)        photo mode    back()  return to the globe    closeModal()    landmarks  ids    debugStampAll()
 import * as THREE from 'three';
 import { Ads } from '../_shared/ads.js';
-import { LB } from '../_shared/leaderboard.js';
+import { LB } from '../_shared/leaderboard.js';/*<v2>*/
+import { createDaily, dayKey } from '../_shared/daily.js';
+import { nextGoal } from '../_shared/nextgoal.js';/*</v2>*/
 import { createGlobe, distKm, biomeAt, ll2v, v2ll, lmGroup } from './globe.js';
 import { createWorld, LOOK } from './world.js';
 import { MYSTERY, CODES, countryName, flag, codeFor, continentOf, ACH, RANKS } from './data.js';
@@ -30,12 +32,24 @@ const DEF = () => ({ look: { ...LOOK }, stamps: {}, countries: {}, conts: [], bo
 let S;
 try { S = Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { S = DEF(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
-(() => { const t = dkey(), y = dkey(new Date(Date.now() - 864e5)); if (S.streak.d !== t) { S.streak = { d: t, n: S.streak.d === y ? S.streak.n + 1 : 1 }; save(); } })();
+/*<jam>(() => { const t = dkey(), y = dkey(new Date(Date.now() - 864e5)); if (S.streak.d !== t) { S.streak = { d: t, n: S.streak.d === y ? S.streak.n + 1 : 1 }; save(); } })();</jam>*//*<v2>*/
+// Shared daily kit (_shared/daily.js) = the ONE streak (UTC, forgiving: freezes). It migrates S.streak once. A day counts
+// when the player lands somewhere (any completed flight) or locks in a Mystery guess (no longer on a mere visit).
+// S.streak is kept as a mirror of the kit's streak, so the jam-era UI lines and the "On a Roll" achievement stay right.
+// Milestones (3/7/14/30): toast only, left unclaimed (no streak cosmetic exists yet).
+const DL = createDaily(SLUG); let NG = null;
+const mirror = () => { const l = DL.state.last; S.streak = { d: l == null ? '' : dayKey(l), n: DL.view().n }; };
+mirror(); save();
+function played(ev) {
+  ev = ev || DL.play(); mirror(); save(); if (!ev.counted) return;
+  const t = [ev.milestones.length ? `🔥 ${ev.milestones[ev.milestones.length - 1]}-day streak!` : '', ev.earnedFreeze ? '❄️ Streak freeze earned' : '', ev.usedFreezes ? '❄️ A freeze saved your streak!' : ''].filter(Boolean).join(' ');
+  if (t) { G.streakShown = 1; setTimeout(() => toast(t), 900); }
+}/*</v2>*/
 if (!S.pid) { try { S.pid = (JSON.parse(localStorage.getItem('cozyplay.lb')) || {}).id || ''; } catch (e) { /* */ } if (!S.pid) S.pid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); save(); }
 Au.sound = S.sound; Au.music = S.music;
 
 const G = { mode: 'loading', modal: null };
-const game = window.__game = { get state() { return G.modal || G.mode; } };
+const game = window.__game = { get state() { return G.modal || G.mode; } };/*<v2>*/ game.daily = DL;/*</v2>*/
 
 // ---------- renderer ----------
 let renderer;
@@ -141,15 +155,52 @@ function checkAch() {
 }
 function updateHud(bump) {
   const n = N(), r = rankOf(n.total);
-  $('hStamps').textContent = n.lm + S.bonus + n.c; $('hCountries').textContent = n.c;
+/*<jam>  $('hStamps').textContent = n.lm + S.bonus + n.c; $('hCountries').textContent = n.c;</jam>*//*<v2>*/  $('hStamps').textContent = n.lm; $('hStamps').parentNode.title = 'Landmark stamps'; $('hCountries').textContent = n.c;/*</v2>*/
   $('hRank').textContent = '🎖 ' + r[0]; $('hRank').style.setProperty('--rc', r[2]);
   $('tRank').textContent = '🎖 ' + r[0] + ' traveller'; $('tRank').style.setProperty('--rc', r[2]);
-  $('tStreak').textContent = S.streak.n > 1 ? `🔥 ${S.streak.n}-day streak` : '';
+  $('tStreak').textContent = S.streak.n > 1 ? `🔥 ${S.streak.n}-day streak` : '';/*<v2>*/ $('tStreak').textContent = DL.streakLabel();/*</v2>*/
   if (bump) document.querySelectorAll('.pill').forEach((p) => { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); });
 }
 
 // ---------- UI helpers ----------
-function toast(t, ms = 2600) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; $('toasts').appendChild(d); setTimeout(() => d.remove(), ms); }
+/*<jam>function toast(t, ms = 2600) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; $('toasts').appendChild(d); setTimeout(() => d.remove(), ms); }</jam>*//*<v2>*/
+// ---------- v2 (website / CrazyGames / itch builds). The OpenGame jam build strips these blocks and restores the
+// original lines (tools/portal/build_portal.py), so the frozen jam entry is unchanged. ----------
+// toasts: one at a time (arrival used to stack 3 over the landmark); duplicates dropped; shorter when others wait
+const TQ = [];
+function toast(t, ms = 2600) { if (TQ.some((q) => q[0] === t)) return; TQ.push([t, ms]); if (TQ.length === 1) showToast(); }
+function showToast() {
+  const q = TQ[0]; if (!q) return;
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = q[0]; $('toasts').appendChild(d);
+  setTimeout(() => { d.remove(); TQ.shift(); showToast(); }, TQ.length > 1 ? Math.min(q[1], 2200) : q[1]);
+}
+// Daily Mystery: clues are revealed one at a time; fewer clues = more points. Separate board from the jam build's
+// 'daily-<seed>' (different scoring), so the two never mix.
+const MULT = [0, 1.5, 1, 0.6], MBOARD = 'mystery-';
+function mysteryClueUi() {
+  const n = M.place.clues.length, more = M.clues < Math.min(3, n) && !M.done;
+  $('mMore').hidden = true;
+  $('mNext').hidden = !more;
+  if (more) $('mNext').innerHTML = `🔎 Reveal clue ${M.clues + 1} <small>score ×${MULT[M.clues]} → ×${MULT[M.clues + 1]}</small>`;
+  $('mMul').textContent = `Clue ${M.clues}/${Math.min(3, n)} · score ×${MULT[M.clues]}`;
+}
+function passHead(b, n, r, nx) {
+  const p = b.querySelector('p'); if (!p) return;
+  const k = nx ? nx[1] - n.total : 0;
+  p.innerHTML = `<span class="rankp" style="--rc:${r[2]}">🎖 ${r[0]}</span> &nbsp;${n.lm}/${n.lmTotal} landmarks · ${n.c} countr${n.c === 1 ? 'y' : 'ies'}${S.bonus ? ` · ${S.bonus} bonus` : ''}${nx ? ` · <span title="Landmark, country and bonus stamps all count">${esc(nx[0])} in ${k} more stamp${k === 1 ? '' : 's'}</span>` : ''}${S.streak.n > 1 ? ` · 🔥 ${S.streak.n} days` : ''}`;
+}
+// "Next stop" after a stamp: nearest unstamped landmark (inside the continent filter if one is set)
+function nextStop(from) {
+  const un = LMS.filter((l) => !S.stamps[l.id] && l.id !== from.id), inF = un.filter((l) => !DF.cont || l.cont === DF.cont);
+  const pool = inF.length ? inF : un; if (!pool.length) return;
+  const nx = pool.reduce((a, l) => (distKm(from, l) < distKm(from, a) ? l : a));
+  const el = $('nextStop'), km = Math.round(distKm(from, nx));
+  el.innerHTML = `<span>✈ Next stop: <b>${esc(nx.name)}</b> <small>${flag(nx.code)} ${km.toLocaleString('en-US')} km</small></span><button class="cta sm" id="nsGo">Fly</button><button class="x" id="nsX" aria-label="Close">✕</button>`;
+  setTimeout(() => { if (G.mode === 'scene' && G.dest && G.dest.id === from.id) el.hidden = false; }, 1800);
+  el.querySelector('#nsGo').onclick = () => { sfx.click(); el.hidden = true; back(() => fly(nx, false)); };
+  el.querySelector('#nsX').onclick = () => { sfx.click(); el.hidden = true; };
+}
+/*</v2>*/
 function confetti(x = innerWidth / 2, y = innerHeight * 0.45, n = 36) {
   if (reduce) n = 8;
   const cs = ['#ff7a6b', '#ffd166', '#3fb8a8', '#7a8cff', '#ff9ec7'];
@@ -208,7 +259,7 @@ function setMode(m) {
   $('mh').classList.toggle('off', m !== 'mystery');
   $('pick').classList.toggle('off', m !== 'pick');
   $('photo').classList.toggle('off', m !== 'photo');
-  $('act').hidden = !sc || !W.near;
+  $('act').hidden = !sc || !W.near;/*<v2>*/ if (!sc) $('nextStop').hidden = true;/*</v2>*/
   if (!g) cardOff();
   $('hint').textContent = g ? (coarse ? 'Drag to spin · Pinch to zoom · Tap a pin' : 'Drag to spin · Scroll to zoom · Click a pin  (N = next, Enter = fly)') : sc ? (coarse ? 'Tap to walk · Drag to look around' : 'WASD / arrows or click to walk · Drag to look · E interact · P photo · Esc globe') : '';
   if (g && LMS.length) tutorialHand();
@@ -229,10 +280,11 @@ $('tHelp').onclick = () => { sfx.click(); help(); };
 $('tSet').onclick = $('bSet').onclick = () => { sfx.click(); settings(); };
 function openLB() {
   const seed = LB.dailySeed();
-  LB.openPanel(SLUG, [{ id: 'countries', label: 'Countries' }, { id: 'stamps', label: 'Stamps' }, { id: 'likes', label: 'Postcard likes' }, { id: 'daily-' + seed, label: "Today's Mystery" }], { onClose: () => { G.lbOpen = false; } });
+/*<jam>  LB.openPanel(SLUG, [{ id: 'countries', label: 'Countries' }, { id: 'stamps', label: 'Stamps' }, { id: 'likes', label: 'Postcard likes' }, { id: 'daily-' + seed, label: "Today's Mystery" }], { onClose: () => { G.lbOpen = false; } });</jam>*//*<v2>*/  LB.openPanel(SLUG, [{ id: 'countries', label: 'Countries' }, { id: 'stamps', label: 'Stamps' }, { id: 'likes', label: 'Postcard likes' }, { id: MBOARD + seed, label: "Today's Mystery" }], { onClose: () => { G.lbOpen = false; } });/*</v2>*/
 }
 function countdown() { const now = new Date(), nx = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1), s = Math.max(0, (nx - now) / 1000 | 0); return `${s / 3600 | 0}h ${String((s % 3600) / 60 | 0).padStart(2, '0')}m`; }
-setInterval(() => { const d = S.myst && S.myst.seed === LB.dailySeed(); $('tDaily').textContent = d ? `done ✓ · next in ${countdown()}` : `new today · ${countdown()} left`; const c = document.querySelector('#mBody .cd'); if (c) c.textContent = countdown(); }, 1000);
+/*<jam>setInterval(() => { const d = S.myst && S.myst.seed === LB.dailySeed(); $('tDaily').textContent = d ? `done ✓ · next in ${countdown()}` : `new today · ${countdown()} left`; const c = document.querySelector('#mBody .cd'); if (c) c.textContent = countdown(); }, 1000);</jam>*//*<v2>*/
+setInterval(() => { const l = DL.label(); $('tDaily').textContent = l.short; $('bDaily').setAttribute('aria-label', 'Daily Mystery: ' + l.long); $('bDaily').classList.toggle('dn', l.done); if (G.mode === 'title') $('tStreak').textContent = DL.streakLabel(); const c = document.querySelector('#mBody .cd'); if (c) c.textContent = countdown(); }, 1000);/*</v2>*/
 
 // ---------- destination chips + card ----------
 let sel = null;
@@ -380,7 +432,7 @@ function enterDest(d, first) {
   dest.group = null; if (lm && typeof d.build === 'function') { try { dest.group = lmGroup(d); } catch (e) { /* broken landmark: empty island */ } }
   W.enter(dest, S.look);
   view = 'world'; setMode('scene'); G.dest = d;
-  S.loc = { lat: d.lat, lon: d.lon }; S.flights++;
+  S.loc = { lat: d.lat, lon: d.lon }; S.flights++;/*<v2>*/ played();/*</v2>*/
   const cont = continentOf(d.lat, d.lon); if (!S.conts.includes(cont)) S.conts.push(cont);
   setTimeout(() => $('fade').classList.remove('on'), 80);
   const ban = $('banner'); ban.innerHTML = `<small>GREETINGS FROM</small><b>${esc(d.city || d.name)}</b>`; ban.classList.remove('off');
@@ -418,7 +470,7 @@ function interact(h) {
     setTimeout(() => { toast(`📮 ${d.name} stamp collected!`); updateHud(true); }, 700);
     globe.setVisited(new Set(Object.keys(S.stamps))); renderFilter();
     const n = N(); LB.submit(SLUG, 'stamps', n.total).then((r) => { if (r && r.best === n.total && !LB.name() && !G.nickAsked) { G.nickAsked = 1; setTimeout(() => toast('🏆 Set a nickname in 🏆 Leaderboards to appear on the boards!', 4200), 2500); } });
-    checkAch(); renderDests();
+    checkAch(); renderDests();/*<v2>*/ W.onNear(W.near); nextStop(d);/*</v2>*/
   } else if (h.type === 'photo') { W.facePhoto(); photo(true); }
   else if (h.type === 'gallery' || h.type === 'postcard') placeModal(h.place || d);
 }
@@ -501,7 +553,7 @@ function openPassport(tab = ppTab) {
   if (tab === 'look') body = lookHTML();
   const b = openModal('passport', `<h2>📘 Passport</h2><p style="margin:-4px 0 10px;font-weight:800"><span class="rankp" style="--rc:${r[2]}">🎖 ${r[0]}</span> &nbsp;${n.total} stamps${nx ? ` · ${nx[1] - n.total} more for ${nx[0]}` : ''}${S.streak.n > 1 ? ` · 🔥 ${S.streak.n} days` : ''}</p>
   <div class="tabs">${tabs.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`);
-  b.querySelectorAll('.tabs button').forEach((x) => { x.onclick = () => { sfx.click(); openPassport(x.dataset.t); }; });
+  b.querySelectorAll('.tabs button').forEach((x) => { x.onclick = () => { sfx.click(); openPassport(x.dataset.t); }; });/*<v2>*/ passHead(b, n, r, nx);/*</v2>*/
   if (tab === 'look') bindLook(b);
 }
 game.openPassport = (t) => openPassport(t);
@@ -527,7 +579,7 @@ function settings() {
   b.querySelector('#sM').onclick = (e) => { S.music = !S.music; setMusic(S.music); unlock(); e.target.classList.toggle('on', S.music); save(); };
   b.querySelector('#sNs').onclick = () => { b.querySelector('#sN').value = LB.setName(b.querySelector('#sN').value); toast('Nickname saved ✓'); };
   b.querySelector('#sH').onclick = () => help();
-  b.querySelector('#sR').onclick = (e) => { if (e.target.dataset.c) { try { localStorage.removeItem(KEY); } catch (x) { /* */ } location.reload(); } else { e.target.dataset.c = 1; e.target.textContent = 'Tap again to confirm'; } };
+  b.querySelector('#sR').onclick = (e) => { if (e.target.dataset.c) { try { localStorage.removeItem(KEY); } catch (x) { /* */ }/*<v2>*/ DL.reset();/*</v2>*/ location.reload(); } else { e.target.dataset.c = 1; e.target.textContent = 'Tap again to confirm'; } };
 }
 function help() {
   openModal('help', `<h2>🧳 How to play</h2><ul class="help">
@@ -538,7 +590,8 @@ function help() {
   <li><b>Mystery Destination 🔎</b> — one secret place a day for everyone. Read the clues, drop your flag on the globe; closer and faster = more points.</li>
   <li data-ugc><b>Add a place ＋</b> — share a photo of somewhere you love. After a quick review it appears on everyone's globe as a postcard.</li>
   <li><b>Photo mode 📷</b> — filters, postcard frame, save a PNG. <kbd>P</kbd> on desktop.</li>
-  <li><b>Online</b> — community postcards and leaderboards load from the CozyPlay server, which receives your IP address. Everything else works offline. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener" style="color:inherit">Privacy Policy</a></li></ul>`);
+  <li><b>Online</b> — community postcards and leaderboards load from the CozyPlay server, which receives your IP address. Everything else works offline. <a href="https://cozyplay-games.pages.dev/privacy-policy/" target="_blank" rel="noopener" style="color:inherit">Privacy Policy</a></li></ul>`);/*<v2>*/
+  { const li = [...document.querySelectorAll('#mBody .help li')].find((e) => e.textContent.includes('Mystery Destination')); if (li) li.innerHTML = '<b>Mystery Destination 🔎</b> — one secret place a day for everyone. Clues appear one at a time: guess after 1 clue for ×1.5 points, reveal more if you need them (2 clues ×1, 3 clues ×0.6). Closer and faster = more points.'; }/*</v2>*/
 }
 
 // ---------- mystery destination ----------
@@ -554,27 +607,29 @@ function mystery(practice) {
   Object.assign(M, { place: { name: p[0], country: p[1], lat: p[2], lon: p[3], clues: p.slice(4) }, guess: null, t0: performance.now(), clues: 3, ranked: !practice, done: false });
   cardOff(); setMode('mystery'); globe.setPinsVisible(false); globe.marker('guess', null); globe.marker('answer', null); globe.arc(null);
   globe.focus(20, 10, fitDist() + 0.3, 1.2);
-  renderClues(); $('mMore').hidden = false; $('mGo').disabled = true; $('mTip').textContent = (coarse ? 'Tap' : 'Click') + ' the globe to drop your guess flag.';
+  renderClues(); $('mMore').hidden = false; $('mGo').disabled = true; $('mTip').textContent = (coarse ? 'Tap' : 'Click') + ' the globe to drop your guess flag.';/*<v2>*/ M.clues = 1; renderClues(); mysteryClueUi();/*</v2>*/
   sfx.chime();
 }
 function renderClues() { $('mClues').innerHTML = M.place.clues.slice(0, M.clues).map((c, i) => `<li class="${i === M.clues - 1 && M.clues > 3 ? 'new' : ''}">${esc(c)}</li>`).join(''); }
 $('bMyst').onclick = () => { sfx.click(); mystery(); };
 $('mMore').onclick = async () => { sfx.click(); const ok = await Ads.reward('mystery-clue'); if (ok && G.mode === 'mystery') { M.clues = 4; renderClues(); $('mMore').hidden = true; sfx.pop(); } };
 $('mQuit').onclick = () => { sfx.click(); endMystery(); };
-$('mGo').onclick = () => lockGuess();
+$('mGo').onclick = () => lockGuess();/*<v2>*/
+$('mNext').onclick = () => { if (G.mode !== 'mystery' || M.done || M.clues >= 3) return; sfx.pop(); M.clues++; renderClues(); mysteryClueUi(); };/*</v2>*/
 function setGuess(ll) { if (G.mode !== 'mystery' || M.done) return; M.guess = ll; globe.marker('guess', ll, '#ff5d8f'); $('mGo').disabled = false; $('mTip').textContent = 'Happy with your flag? Lock it in!'; sfx.pop(); }
 function lockGuess() {
   if (G.mode !== 'mystery' || !M.guess || M.done) return;
   M.done = true; const secs = (performance.now() - M.t0) / 1000, d = distKm(M.guess, M.place);
-  const score = Math.round(5000 * Math.exp(-d / 1800) + (d < 2500 ? 1000 * Math.max(0, 1 - secs / 120) * (1 - d / 2500) : 0));
+/*<jam>  const score = Math.round(5000 * Math.exp(-d / 1800) + (d < 2500 ? 1000 * Math.max(0, 1 - secs / 120) * (1 - d / 2500) : 0));</jam>*//*<v2>*/  const score = Math.round((5000 * Math.exp(-d / 1800) + (d < 2500 ? 1000 * Math.max(0, 1 - secs / 120) * (1 - d / 2500) : 0)) * MULT[Math.min(3, M.clues)]); M.done = true; mysteryClueUi();/*</v2>*/
   globe.marker('answer', M.place, '#2fbf9f'); globe.arc(M.guess, M.place);
   const mid = v2ll(ll2v(M.guess.lat, M.guess.lon).add(ll2v(M.place.lat, M.place.lon)));
   globe.focus(mid.lat, mid.lon, Math.min(5.5, 2.4 + d / 4000), 1.4); sfx.whoosh();
-  const res = { seed: LB.dailySeed(), score, d: Math.round(d), secs: Math.round(secs), name: M.place.name, country: M.place.country, ranked: M.ranked, best: false };
+  const res = { seed: LB.dailySeed(), score, d: Math.round(d), secs: Math.round(secs), name: M.place.name, country: M.place.country, ranked: M.ranked, best: false };/*<v2>*/ res.clues = M.clues;/*</v2>*/
   if (M.ranked) {
     const prev = S.mystBest; S.myst = res; res.best = score > prev && prev > 0; S.mystBest = Math.max(S.mystBest, score); save();
-    LB.submit(SLUG, 'daily-' + res.seed, score);
-  } else { S.mystBest = Math.max(S.mystBest, score); save(); }
+/*<jam>    LB.submit(SLUG, 'daily-' + res.seed, score);</jam>*//*<v2>*/    LB.submit(SLUG, MBOARD + res.seed, score);/*</v2>*/
+  } else { S.mystBest = Math.max(S.mystBest, score); save(); }/*<v2>*/
+  played(M.ranked && res.seed === DL.seed() ? DL.dailyDone({ score }) : null);/*</v2>*/
   checkAch();
   setTimeout(() => { if (G.mode === 'mystery') mysteryResult(res, false); }, 1600);
 }
@@ -589,11 +644,17 @@ function mysteryResult(res, again) {
   ${res.ranked && !LB.name() ? `<p style="font-weight:800">Add a nickname to join the leaderboard:</p><div style="display:flex;gap:6px;justify-content:center"><input id="rN" maxlength="16" placeholder="Your nickname" style="border:2px solid #e3d9ff;border-radius:10px;padding:8px;font:inherit"><button class="cta sm" id="rNs">Save</button></div>${LB.privacyNote('margin:6px auto 0;max-width:340px')}` : ''}
   <p style="font-weight:800;color:#7a6c98;margin-bottom:0">Next mystery in <span class="cd">${countdown()}</span>${S.streak.n > 1 ? ` · 🔥 ${S.streak.n}-day streak` : ''}</p>
   <div class="bt"><button class="cta alt sm" id="rShare" data-share>Share</button><button class="cta ghost sm" id="rLB">🏆 Board</button><button class="cta ghost sm" id="rPr">Practice</button><button class="cta sm" id="rOk">Back to globe</button></div></div>`, () => { if (G.mode === 'mystery') endMystery(true); });
-  const nb = b.querySelector('#rNs'); if (nb) nb.onclick = () => { const v = LB.setName(b.querySelector('#rN').value); if (v) { toast('Nickname saved ✓'); LB.submit(SLUG, 'daily-' + res.seed, res.score); } };
-  b.querySelector('#rShare').onclick = () => share(`I scored ${res.score} in today's Postcard Planet Mystery Destination (${res.d} km away)! 🔎✈`);
+/*<jam>  const nb = b.querySelector('#rNs'); if (nb) nb.onclick = () => { const v = LB.setName(b.querySelector('#rN').value); if (v) { toast('Nickname saved ✓'); LB.submit(SLUG, 'daily-' + res.seed, res.score); } };</jam>*//*<v2>*/  const nb = b.querySelector('#rNs'); if (nb) nb.onclick = () => { const v = LB.setName(b.querySelector('#rN').value); if (v) { toast('Nickname saved ✓'); LB.submit(SLUG, (res.clues ? MBOARD : 'daily-') + res.seed, res.score); } };/*</v2>*/
+/*<jam>  b.querySelector('#rShare').onclick = () => share(`I scored ${res.score} in today's Postcard Planet Mystery Destination (${res.d} km away)! 🔎✈`);</jam>*//*<v2>*/  b.querySelector('#rShare').onclick = () => share(res.clues ? DL.share({ title: 'Postcard Planet', label: res.ranked ? 'Mystery' : 'Mystery practice', num: res.ranked ? undefined : '', parts: [`🔎 ${res.clues} clue${res.clues === 1 ? '' : 's'}`, `${res.d.toLocaleString('en-US')} km`, `${'⭐'.repeat(stars) || '✈'} ${res.score}`] }) : `I scored ${res.score} in today's Postcard Planet Mystery Destination (${res.d} km away)! 🔎✈`);/*</v2>*/
   b.querySelector('#rLB').onclick = () => openLB();
   b.querySelector('#rPr').onclick = () => { closeModal(); setTimeout(() => mystery(true), 400); };
-  b.querySelector('#rOk').onclick = () => closeModal();
+  b.querySelector('#rOk').onclick = () => closeModal();/*<v2>*/
+  if (res.clues) b.querySelector('.res .big').insertAdjacentHTML('afterend', `<p class="mclu">🔎 ${res.clues} clue${res.clues === 1 ? '' : 's'} used · score ×${MULT[res.clues]}</p>`);
+  // next goal: stamps to the next passport rank + the shared daily / streak chips (they replace the old countdown line)
+  const n = N(), nx = RANKS.find((x) => x[1] > n.total), cd = b.querySelector('.res .cd'); if (cd) cd.closest('p').remove();
+  if (NG) NG.destroy();
+  NG = nextGoal({ goal: nx ? { label: 'Next passport rank', name: nx[0], cur: n.total, max: nx[1], unit: 'stamps', icon: '🎖', leftText: `${nx[1] - n.total} more stamp${nx[1] - n.total === 1 ? '' : 's'} (landmarks, countries and bonus stamps all count)` } : null, daily: DL, compact: innerHeight < 760 || innerWidth < 500 });
+  b.querySelector('.res .bt').before(NG.el);/*</v2>*/
 }
 async function endMystery(fromResult) {
   globe.marker('guess', null); globe.marker('answer', null); globe.arc(null); globe.setPinsVisible(true);

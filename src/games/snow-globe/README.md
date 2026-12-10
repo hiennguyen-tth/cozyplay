@@ -15,7 +15,10 @@ arrow keys orbit, `Esc` closes panels.
 - 20 plots: centre, inner ring (6), outer ring (12, big items), rim (train track).
 - Thousands of CPU-simulated snowflakes that rest as glitter, swirl when shaken and slowly settle.
 - Cheer economy, village levels with unlocks, offline production (capped), 12 season goals,
-  24-door advent calendar (catch-up allowed in December, one door per day otherwise, golden doors),
+  24-door advent calendar: every door adds an exclusive decoration to the globe (24 small parametric pieces, golden doors
+  6/12/18/24 animated; "Advent collection x/24"), catch-up allowed in December, one door per day otherwise. All daily
+  resets (door, extra gift, streak, Daily Challenge) use one clock: UTC midnight, shown in local time. Old saves are
+  migrated (local-date keys -> UTC day numbers; already-opened doors are credited with their decorations),
   night mode with aurora/stars and warm windows, fireworks shows (level 5/7/10, all goals, New Year,
   tapping the firework tower), photo mode (UI hidden, slow orbit, Share).
 - Competitive: Snowflake Catch (30 s, combos, gold/pink/icy-blue flakes), Daily Challenge with seeded
@@ -23,12 +26,13 @@ arrow keys orbit, `Esc` closes panels.
 - Save: `localStorage['cozyplay.snow-globe']`.
 
 **Ads** (`../_shared/ads.js`)
-- Rewarded (opt-in): `double_cheer` (HUD button "2x Cheer", after the tutorial) and `extra_gift`
-  (advent panel, once a day after the daily door).
-- Interstitial: `advent` (after collecting an advent gift) and `levelup` (after "Continue").
+- Rewarded (opt-in): `double_cheer` ("Watch ad: 2× cheer for 5 min" inside the Goals panel, after the tutorial; not on
+  the main action row) and `extra_gift` (advent panel, once a day after the daily door).
+- Interstitial: `levelup` (after "Continue" on the level-up card). No interstitial after advent gifts.
 
 **Debug API** `window.__game`: `state`, `start()`, `place(type, slot)`, `shake()`, `debugCheer(n)`,
 `debugUnlockAll()`, `debugLevelUp()`, `items`, `types`, `slots`, `save`, `setNight(b)`, `fireworks()`,
-`collectAll()`, `openAdvent()`, `photo(b)`, `tutorialSkip()`, `startCatch(daily)`, `catchTap()`, `endCatch()`.
+`collectAll()`, `openAdvent()`, `photo(b)`, `tutorialSkip()`, `startCatch(daily)`, `catchTap()`, `endCatch()`, `advent` (read-only {owned, shown}).
 
 Source is whitespace-compacted (line structure kept) to fit the 90 KB budget.
+- v2 shared daily kit (`docs/v2/SHARED_KIT.md`): `_shared/daily.js` is the one streak and the one clock (`day()`/`untilReset()` come from it): a day counts when cheer is collected, an advent gift is collected or a Snowflake Catch ends (was: every visit). Old `streak` (local or UTC-day form) migrated once and no longer written. Milestones: toast only, unclaimed (no streak cosmetic yet). Catch result: `_shared/nextgoal.js` panel (XP to the next village level) + daily/streak chips; daily share = kit emoji line. Debug: `__game.daily`.

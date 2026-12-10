@@ -75,6 +75,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 @keyframes ring{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.4);opacity:0}}
 @keyframes press{50%{transform:translateY(-8px)}}
 #hint .bub{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:16px;padding:10px 14px;font-weight:900;font-size:17px;white-space:nowrap;box-shadow:0 6px 0 rgba(0,0,0,.12);animation:bubbob 2s infinite}
+@media (max-width:560px){#hint .bub{white-space:normal;width:max-content;max-width:min(300px,calc(100vw - 28px));text-align:center;font-size:16px}}
 /* own bob keyframes: the shared 'bob' animation overwrote the centring translate, so the bubble hung off the right edge */
 @keyframes bubbob{0%,100%{transform:translate(-50%,-100%) rotate(-2deg)}50%{transform:translate(-50%,calc(-100% - 10px)) rotate(2deg)}}
 .modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(22,28,60,.45);backdrop-filter:blur(3px);padding:calc(12px + var(--st)) 12px calc(12px + var(--sb));animation:fade .2s}
@@ -165,3 +166,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 #levels .card>h2,#how .card>h2,#shop .card>h2,#levels .card>.btns,#how .card>.btns,#shop .card>.btns{flex:none}
 #lvGrid,#how .how,#hatGrid{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 8px;margin:0 -4px}
 #levels .card>.btns,#how .card>.btns,#shop .card>.btns{padding-top:8px;margin-top:4px;border-top:2px solid rgba(38,48,79,.08)}
+
+/* v2 shared kit: next-goal panel theme (see _shared/nextgoal.js), daily done state */
+#end{--cz-ng-bg:#fff;--cz-ng-fg:#26304f;--cz-ng-muted:#4d5a80;--cz-ng-accent:#ffb627;--cz-ng-accent2:#ff5d8f;--cz-ng-chip:#eef3ff;--cz-ng-radius:18px}
+#endGoal .cz-ng{margin:6px 0 10px}
+.msl{display:inline-block;margin-top:4px;color:#c2410c;font-size:14px}
+.btn.daily.dn small{opacity:.85}

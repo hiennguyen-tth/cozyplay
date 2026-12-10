@@ -1,0 +1,56 @@
+{
+ "title": "Inkfog Isles – Play Free Online Map-Making Exploration",
+ "description": "Sail into fog around an invented island while your parchment map inks itself. Chart the coast, sketch wonders and get home before the lamp oil runs out.",
+ "name": "Inkfog Isles",
+ "tagline": "Sail into the fog. Your map draws itself. Get home before the lamp goes out.",
+ "genre": "Exploration",
+ "how_to_play": [
+  "Choose Chart today's isle (the same island for every player today) or an Uncharted voyage.",
+  "Steer by holding the mouse or your finger on the sea, tap to set a course, or use WASD / arrow keys.",
+  "Your lamp lifts the fog around the boat, and everything it reveals is inked onto your map.",
+  "Sail close to wonders like the Stone Arch or the Sleeping Turtle to sketch them for bonus points.",
+  "Use the spyglass (Space or the button) to see far inland. It costs a little lamp oil.",
+  "Watch your oil, follow the harbour pointer home, and dock inside the ring at the lighthouse.",
+  "See your finished map, your score and the leaderboard, then export the map as an image."
+ ],
+ "tips": [
+  "Coastline is worth the most. Hugging the shore charts more than crossing open water.",
+  "Every island hides a wonder within a short sail of the harbour, so look around before you head out.",
+  "Floating oil casks give you extra time. Detours for them often pay off.",
+  "Commissions only pay when you dock, so turn back while you still have oil.",
+  "Use the spyglass from bays and headlands, where it reveals both coast and inland hills.",
+  "If your lamp starts to dim, the fog closes in: head home before the light shrinks too much."
+ ],
+ "features": [
+  "A hand-inked parchment map that draws itself as the fog lifts",
+  "A new procedurally generated island every day, the same for everyone",
+  "Lamp-oil tension: chart more or get home safe",
+  "Six wonders per island, oil casks, commissions and a spyglass",
+  "Export your finished map as a shareable image",
+  "Fame ranks, ink colours, an atlas of your maps and global leaderboards"
+ ],
+ "about": "Inkfog Isles is a cozy exploration game about making maps. You are a young cartographer in a small sailing boat, and the island in front of you is hidden in thick sea fog. Your lantern lifts the fog wherever you sail, and a parchment map inks itself as you go: coastlines, shallows, hills, forests and the wonders you sketch along the way. The map you bring home is your score, and a faster, bolder route means a richer map.\n\nEvery voyage is a small push-your-luck story. Lamp oil is limited, the best coastline is often on the far side of the island, and commissions only pay if you make it back to the lighthouse. Each day brings a new invented island that every player charts, with its own leaderboard. Uncharted voyages generate endless new islands and use the upgrades you earn by gaining fame. Climb the cartographer ranks, unlock new ink colours and keep your best maps in your atlas. When you are proud of a map, export it as an image and share it.",
+ "faq": [
+  [
+   "Is Inkfog Isles free?",
+   "Yes. It runs in your browser on desktop and mobile with no download or sign-up. Optional ads can refill your lamp on uncharted voyages, but you never need them."
+  ],
+  [
+   "Is today's island really the same for everyone?",
+   "Yes. The daily island is generated from the date, so every player gets the same coastline, wonders, oil casks and commissions until midnight UTC."
+  ],
+  [
+   "What happens if my lamp runs out of oil?",
+   "A fishing boat tows you home, but your map gets soaked: you keep half its points and commissions do not pay."
+  ],
+  [
+   "How do I save my map?",
+   "On the results screen, press Export map image. The game creates a picture of your inked map with the island's name and your score."
+  ],
+  [
+   "Are the islands real places?",
+   "No. Every island, name and wonder is invented by the game's generator."
+  ]
+ ],
+ "accent": "#3b78a8"
+}

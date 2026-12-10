@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Gift-Wrap the Moon</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="The Moon. Tap or swipe across it to wrap it in ribbon"></canvas>
+<div id="fx" aria-hidden="true"></div>
+<div id="hud" hidden>
+  <div id="top">
+    <div id="ctr" class="glass">
+      <div class="num"><b id="vW">0</b><span class="u">km²</span></div>
+      <div class="of">of 37,936,000 km² · <b id="vPct">0%</b><span class="wd"> wrapped</span></div>
+      <div class="bar" aria-hidden="true"><i id="vBar"></i></div>
+    </div>
+    <div class="pills">
+      <div class="pill glass" id="pSp" title="Sparkles to spend"><i class="ic spark"></i><b id="vSp">0</b></div>
+      <div class="pill glass" title="Wrapped per second"><i class="ic clock"></i><b id="vRate">0</b><small>/s</small></div>
+      <div class="pill glass boost" id="pBoost" hidden><b>2×</b><span id="vBoost">3:00</span></div>
+    </div>
+    <div class="tb">
+      <button class="rb glass" id="bStats" aria-label="Stats"><i class="ic chart"></i></button>
+      <button class="rb glass" id="bPause" aria-label="Pause and settings"><i class="ic gear"></i></button>
+    </div>
+  </div>
+  <button id="bBoost" class="adb" hidden>▶ Watch ad: 2× wrapping for 3 min</button>
+  <aside id="shop" class="glass" aria-label="Workshop">
+    <header><h2>Workshop</h2><span id="shopN"></span><button id="bShop" aria-expanded="true" aria-label="Collapse workshop"><i class="ic chev"></i></button></header>
+    <div id="shopList"></div>
+  </aside>
+  <button id="star" hidden aria-label="Catch the shooting star (S)"><i></i></button>
+  <div id="hand" hidden><i></i><span>Swipe across the Moon to wrap it!</span></div>
+</div>
+<div id="banner" role="status" aria-live="polite"></div>
+<div id="panel" class="screen dim" hidden role="dialog" aria-modal="true" aria-labelledby="pT"><div class="card"><header><h2 id="pT"></h2><button class="x" id="pX" aria-label="Close">✕</button></header><div id="pB" class="pb"></div></div></div>
+<div id="title" class="screen" hidden>
+  <div class="logo"><span class="l1">Gift-Wrap</span><span class="l2">the Moon</span><i class="bowl" aria-hidden="true"></i></div>
+  <p class="tag">37,936,000 km² of Moon. One ribbon at a time.</p>
+  <button class="big pulse" id="bPlay">Play</button>
+  <div class="trow"><button class="pbtn" id="tHow">How to play</button><button class="pbtn" id="tSet">Settings</button><button class="pbtn" id="tShare" data-share>Share</button></div>
+  <p class="tinfo" id="tInfo"></p>
+</div>
+<div id="load" class="screen"><div class="lmoon"></div><div class="lbar"><i id="lBar"></i></div><p>Unrolling the ribbon…</p></div>
+<div id="nogl" class="screen" hidden><h2>No 3D here!</h2><p>Gift-Wrap the Moon needs WebGL. Try another browser or turn on hardware acceleration.</p></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

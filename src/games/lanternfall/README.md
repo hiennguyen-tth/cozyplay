@@ -36,3 +36,14 @@ Interstitial `Ads.interstitial('run-end')` fires only from the summary's Play ag
 
 **Save:** `localStorage['cozyplay.lanternfall']` holds class XP, selected class and lantern, settings, the
 daily ranked record and log, streak, weekly best and bests.
+
+## v2 (website / CrazyGames / itch builds only; see docs/v2/lanternfall.md)
+The OpenGame jam build is frozen until the jam closes: v2 code sits in `/*<v2>*/ … /*</v2>*/` (and `<!--<v2>-->`)
+blocks that `tools/portal/build_portal.py`'s `jam` target strips, so `dist/jam-lanternfall.zip` stays byte-identical
+to the submitted entry. v2: new players (no finished run, no class XP, never started a ranked run) get
+"▶ Learn the ropes · practice" as the main button and a one-time "Your one ranked try today" confirm on Ranked; zero
+streak/season chips are hidden or reworded; a low-HP potion nudge (≤30 % HP with potions: the potion button pulses,
+one toast per run); the run summary shows a class-XP bar and the next lantern unlock; the revive offer appears at most
+once per session, and when it is on the summary, Play again / Home do not show an interstitial. New save fields:
+`runs`, `rkOk`.
+- v2 shared daily kit (website/CG/itch only, inside `/*<v2>*/` blocks): `_shared/daily.js` = title label under "Today's Descent", UTC reset, forgiving streak (**any finished run counts**, ranked or not; was: ranked starts only). The old `sv.streak` update is kept for the jam build only (`/*<jam>…</jam>*/`). Streak milestones 3/7/14/30 gift the next locked lantern colour (`sv.lanG`, cosmetic; ranked stays fair). Run summary: `_shared/nextgoal.js` panel (class levels to the next lantern) + daily/streak chips; ranked share = kit emoji line. Debug: `__game.daily`.
