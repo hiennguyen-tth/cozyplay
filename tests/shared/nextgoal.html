@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Next-goal component test page</title>
+<style>
+  body{margin:0;padding:12px;font-family:"Nunito",ui-rounded,system-ui,sans-serif;background:linear-gradient(160deg,#bfe6ff,#ffe3f1);min-height:100vh;box-sizing:border-box}
+  h1{font-size:16px;margin:0 0 8px;color:#2b2340}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
+  .sheet{background:#fffaf2;border-radius:24px;padding:12px 14px;box-shadow:0 10px 30px #3d2b5a33}
+  .sheet p.cap{margin:0 0 4px;font-size:12px;font-weight:800;color:#7a6c96}
+  .dark{background:#1e1b2e;color:#f3f0ff;--cz-ng-bg:#2a2640;--cz-ng-fg:#f3f0ff;--cz-ng-muted:#bdb4d9;--cz-ng-accent:#ffd54a;--cz-ng-accent2:#ff8a3d;--cz-ng-track:#3c3758;--cz-ng-chip:#34304d;--cz-ng-done:#6ee7b7}
+  .dark p.cap{color:#bdb4d9}
+  .wash{--cz-ng-accent:#1fc5a6;--cz-ng-accent2:#38b6ff;--cz-ng-radius:20px}
+</style>
+</head>
+<body>
+<h1>Next goal — component states</h1>
+<div class="grid" id="grid"></div>
+<script type="module">
+import { createDaily } from '../../src/games/_shared/daily.js';
+import { nextGoal } from '../../src/games/_shared/nextgoal.js';
+const DAY = 864e5;
+const mem = () => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); } }; };
+const clock = { t: Date.parse('2026-12-09T10:45:30Z') };
+const now = () => clock.t;
+function daily(setup) { const d = createDaily('ng-test', { now, storage: mem() }); const t0 = clock.t; setup(d); clock.t = t0; return d; }
+const days = (d, n, gapAt = -1) => { const t0 = clock.t; for (let i = n - 1; i >= 0; i--) { clock.t = t0 - i * DAY; if (i !== gapAt) d.play(); } clock.t = t0; };
+
+const cases = [
+  ['A: in progress · daily not played · streak at risk', '', { goal: { label: 'Next upgrade', name: 'Wide Nozzle Lv 2', cur: 40, max: 120, unit: 'coins', icon: '🪙', from: 0 },
+    daily: daily((d) => { clock.t -= DAY; days(d, 4); }) }],
+  ['B: goal reached · daily done · 7-day streak + 1 freeze', 'wash', { goal: { label: 'Next upgrade', name: 'Turbo Pressure Lv 3', cur: 400, max: 360, unit: 'coins', icon: '🪙', doneText: 'Ready — open Upgrades to buy it' },
+    daily: daily((d) => { days(d, 7); d.dailyDone({ score: 1 }); }) }],
+  ['C: no goal (daily + streak only), first play today', '', { daily: daily((d) => d.play()) }],
+  ['D: dark theme via CSS variables, long name, big numbers', 'dark', { goal: { label: 'Next unlock', name: 'Platinum Polisher Pro Deluxe Edition nozzle skin', cur: 12345, max: 50000, unit: 'cheer', icon: '✨' },
+    daily: daily((d) => days(d, 30)) }],
+  ['E: compact · no streak yet', '', { compact: true, goal: { name: 'Jobs done', cur: 7, max: 23, icon: '🧽' }, daily: daily(() => {}) }],
+];
+const grid = document.getElementById('grid');
+window.ngs = [];
+for (const [cap, cls, o] of cases) {
+  const s = document.createElement('div'); s.className = 'sheet ' + cls;
+  s.innerHTML = `<p class="cap">${cap}</p>`;
+  const ng = nextGoal({ ...o, tickMs: o.tickMs || 200 });
+  s.appendChild(ng.el); grid.appendChild(s); window.ngs.push(ng);
+}
+window.clock = clock;
+window.ready = true;
+</script>
+</body>
+</html>

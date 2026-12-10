@@ -7,6 +7,7 @@
  *   walk(bool)     hold / release walk;  tapJump(p) jump with power 0..1 (like a charged tap)
  *   autoplay(bool) built-in bot plays the level with tap-style jumps
  *   debugWin() / debugFail() / stats()
+ * v2: tap-mode charge slows Pip to 30% and stops him at the ledge (levels.js step(..., hold)); checkpoints are free.
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -15,6 +16,8 @@ import { Ads } from '../_shared/ads.js';
 import { LB } from '../_shared/leaderboard.js';
 import * as L from './levels.js';
 import { ensure, Sfx, Mic } from './audio.js';
+import { createDaily } from '../_shared/daily.js';
+import { nextGoal } from '../_shared/nextgoal.js';
 
 const { sin, cos, max, min, abs, PI } = Math;
 const SLUG = 'shout-hop', KEY = 'cozyplay.' + SLUG, URL_ = `https://cozyplay-games.pages.dev/${SLUG}/`;
@@ -22,11 +25,13 @@ const $ = (id) => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rnd = (a, b) => a + (b - a) * Math.random();
 const cl = (v, a, b) => max(a, min(b, v));
-const DAY = () => Math.floor(Date.now() / 864e5);
 
 // ---------- save ----------
-const S = Object.assign({ un: 0, st: [], coins: 0, hats: [0], hat: 0, snd: 1, mus: 0, mode: 'tap', cal: null, bl: 0, bh: 0, ach: [], tut: 0, falls: 0, sd: 0, sk: 0, dd: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+const S = Object.assign({ un: 0, st: [], coins: 0, hats: [0], hat: 0, snd: 1, mus: 0, mode: 'tap', cal: null, bl: 0, bh: 0, ach: [], tut: 0, falls: 0, sd: 0, sk: 0, dd: {}, pb: {} }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable */ } };
+// v2 shared daily kit: UTC day, forgiving streak (any level win counts; migrates sk/sd once), labels, share line.
+// sk/sd stay in the save for older builds but are no longer written.
+const DL = createDaily(SLUG); let NG = null;
 const totalStars = () => S.st.reduce((a, b) => a + (b || 0), 0);
 const RANKS = [[0, 'Bronze'], [15, 'Silver'], [35, 'Gold'], [60, 'Platinum'], [90, 'Diamond']];
 const rank = () => RANKS.filter((r) => totalStars() >= r[0]).pop()[1];
@@ -192,7 +197,8 @@ const FX = {
 };
 
 // ---------- level building ----------
-let lv = null, LG = null, statics = [], movers = [], coinIM = null, feaMs = [], flagMs = [], nestM = null, ring = null;
+let lv = null, LG = null, statics = [], movers = [], coinIM = null, feaMs = [], flagMs = [], nestM = null, ring = null, pads = null;
+const padMat = new THREE.MeshBasicMaterial({ color: 0xffc21f, transparent: true, opacity: 0.7, depthWrite: false });
 const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.35, roughness: 0.3, emissive: 0xb07800, emissiveIntensity: 0.8 });
 const feaMat = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0x7a5200, roughness: 0.4 });
 const coinGeo = Cyl(0.3, 0.3, 0.08, 18).rotateX(PI / 2);
@@ -246,7 +252,19 @@ function buildLevel(L_) {
   nestM.position.set(nx, ny, 0); LG.add(nestM);
   ring = new THREE.Mesh(Tor(1.3, 0.09, 8, 40), new THREE.MeshStandardMaterial({ color: 0xffd23f, emissive: 0xffa000, emissiveIntensity: 0.8 }));
   ring.position.set(nx, ny + 2.2, 0); LG.add(ring);
-  water.position.x = 0;
+  water.position.x = 0; pads = null;
+}
+// v2: glowing "charge zone" at the end of each static platform (tap mode, levels 1-3 until cleared once)
+function buildPads() {
+  const ps = [];
+  lv.P.forEach((p, k) => {
+    if (k >= lv.P.length - 1 || p.k !== 'n' || p.ax || p.ay) return;
+    const e = p.x + p.w / 2;
+    ps.push(part(new THREE.BoxGeometry(1.1, 0.03, 1.5), 0xffffff, e - 0.6, p.y + 0.03, 0));
+    for (let j = 0; j < 2; j++) ps.push(part(new THREE.BoxGeometry(0.34, 0.04, 0.12), 0xffffff, e - 0.78 + j * 0.34, p.y + 0.05, 0.12, 1, 1, 1, 0, -0.75), part(new THREE.BoxGeometry(0.34, 0.04, 0.12), 0xffffff, e - 0.78 + j * 0.34, p.y + 0.05, -0.12, 1, 1, 1, 0, 0.75));
+  });
+  if (!ps.length) return;
+  pads = new THREE.Mesh(mergeGeometries(ps), padMat); pads.renderOrder = 2; LG.add(pads);
 }
 
 // ---------- game state ----------
@@ -270,10 +288,12 @@ function newRun(L_, opts = {}) {
 function play(i, opts = {}) {
   ensure(); Ads.gameplayStart();
   newRun(opts.daily ? Object.assign(L.genLevel(14, LB.dailySeed()), { i: -1 }) : L.genLevel(i), opts);
+  run.seed = opts.daily ? LB.dailySeed() : 0;
   hideAll(); $('hud').hidden = false; $('tapc').hidden = S.mode === 'voice' && Mic.on;
   $('mode').textContent = voiceOn() ? 'VOICE' : 'TAP';
   $('hLv').textContent = run.daily ? 'Daily' : 'Lv ' + (i + 1);
   [...$('pFea').children].forEach((e) => e.classList.remove('got'));
+  if (!run.daily && i < 3 && !(S.st[i] > 0) && !voiceOn()) buildPads();
   updCoins(); G.state = 'playing'; camMode = 'play'; tut = !S.tut && i === 0 && !run.daily ? 0 : -1; showHint();
   pip.rotation.set(0, -0.5, 0); Sfx.play('whoosh');
 }
@@ -328,9 +348,8 @@ function win() {
   Sfx.play('win'); FX.confetti(lv.nest[0], lv.nest[1] + 1, 70);
   const nf = run.fea.filter(Boolean).length, stars = 1 + (run.time <= lv.par ? 1 : 0) + (nf === 3 ? 1 : 0);
   run.stars = stars; run.reward = run.coins + (run.daily ? 15 : 10 + stars * 5);
-  S.coins += run.reward;
+  run.coins0 = S.coins; S.coins += run.reward;
   if (!run.daily) { S.st[run.i] = max(S.st[run.i] || 0, stars); S.un = max(S.un, min(L.COUNT - 1, run.i + 1)); }
-  const d = DAY(); if (S.sd !== d) { S.sk = S.sd === d - 1 ? S.sk + 1 : 1; S.sd = d; }
   if (nf === 3) ach('fea', 'Featherweight: all 3 feathers!');
   if (stars === 3) ach('star', 'Superstar: 3 stars!');
   save(); setTimeout(() => { showEnd(true); }, 1600); setTimeout(() => FX.confetti(lv.nest[0], lv.nest[1] + 1, 40), 600);
@@ -354,7 +373,7 @@ async function submitAll(won) {
 }
 async function share() {
   if (window.CZ_PORTAL) return; // portal builds: no off-site links
-  const txt = run && run.stars ? `I hopped through ${run.daily ? "today's Daily Challenge" : 'level ' + (run.i + 1)} of Shout Hop with ${run.stars}★ — loudest shout ${dbOfLvl(run.loud)} dB-ish, highest hop ${run.hop.toFixed(1)} m! 📣🐥` : `I'm a ${rank()} ${shoutTitle(dbOfLvl(S.bl))} in Shout Hop — the louder you shout, the higher you hop! 📣🐥`;
+  const txt = run && run.stars && run.daily ? DL.share({ title: 'Shout Hop', parts: ['⭐'.repeat(run.stars), run.score.toLocaleString('en-US') + ' pts', run.mic ? `🔊 ${dbOfLvl(run.loud)} dB-ish` : `🪶 ${run.fea.filter(Boolean).length}/3`] }) : run && run.stars ? `I hopped through ${run.daily ? "today's Daily Challenge" : 'level ' + (run.i + 1)} of Shout Hop with ${run.stars}★ — loudest shout ${dbOfLvl(run.loud)} dB-ish, highest hop ${run.hop.toFixed(1)} m! 📣🐥` : `I'm a ${rank()} ${shoutTitle(dbOfLvl(S.bl))} in Shout Hop — the louder you shout, the higher you hop! 📣🐥`;
   try { if (navigator.share) { await navigator.share({ title: 'Shout Hop', text: txt, url: URL_ }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(txt + ' ' + URL_); toast('Copied to clipboard!'); } catch (e) { toast('Share: ' + URL_); }
 }
@@ -377,24 +396,34 @@ function toTitle() {
   G.state = 'title'; camMode = 'title'; Ads.gameplayStop(); hideAll();
   newRun(L.genLevel(min(S.un, L.COUNT - 1)));
   $('hud').hidden = true; $('title').hidden = false; pip.rotation.set(0, -0.9, 0);
-  updCoins(); const sk = S.sd >= DAY() - 1 && S.sk > 0;
-  $('streak').hidden = !sk; $('streak').textContent = '🔥 ' + S.sk + '-day streak';
+  updCoins(); $('streak').hidden = false; countdown();
   const rk = rank(); $('rank').className = 'pill rank ' + rk; $('rank').textContent = rk + ' · ' + totalStars() + '★';
 }
 function countdown() {
-  const ms = 864e5 - (Date.now() % 864e5), h = Math.floor(ms / 36e5), m = Math.floor((ms % 36e5) / 6e4);
-  const best = S.dd[LB.dailySeed()];
-  $('dCount').textContent = (best ? `Best ${best} · ` : '') + `new course in ${h}h ${m}m`;
+  const l = DL.label(), b = $('dCount').closest('button');
+  $('dCount').textContent = l.short; b.setAttribute('aria-label', 'Daily Challenge: ' + l.long); b.classList.toggle('dn', l.done);
+  if (G.state === 'title') $('streak').textContent = DL.streakLabel();
 }
 function showEnd(won) {
   hideAll(); $('hud').hidden = true; $('end').hidden = false;
   const s = run.s, nf = run.fea.filter(Boolean).length;
   if (won && run.daily) run.score = 1000 + run.coins * 20 + nf * 250 + max(0, Math.round((90 - run.time) * 25));
+  // v2: a won level (or today's daily course) counts for the streak; milestones gift a hat
+  const ev = won ? (run.daily && run.seed === DL.seed() ? DL.dailyDone({ score: run.score }) : DL.play()) : null, gift = won ? grantHats() : '';
+  if (ev) { const t = [ev.milestones.length ? `🔥 ${ev.milestones[ev.milestones.length - 1]}-day streak!${gift}` : '', ev.earnedFreeze ? '❄️ Streak freeze earned: a missed day won\'t break your streak' : '', ev.usedFreezes ? '❄️ A streak freeze saved your streak!' : ''].filter(Boolean).join(' '); run.msg = t; }
+  if (NG) NG.destroy(); NG = nextGoal({ goal: goalData(won ? run.coins0 : null), daily: DL, compact: innerHeight < 760 || innerWidth < 500 }); $('endGoal').replaceChildren(NG.el);
   const titles = WORLDS[lv.world].splash ? ['Splashdown!', 'Feather Fiasco!', 'Belly Flop!', 'Oops, Pip!'] : ['Poof!', 'Lost in the clouds!', 'Feather Fiasco!'];
   $('endT').textContent = won ? (run.daily ? 'Daily cleared!' : `Level ${run.i + 1} complete!`) : titles[Math.floor(Math.random() * titles.length)];
   $('endStars').hidden = !won;
   [...$('endStars').children].forEach((e, i) => { e.classList.toggle('on', won && i < run.stars); e.style.animationDelay = i * 0.25 + 's'; });
-  $('sDb').textContent = run.loud ? dbOfLvl(run.loud) : '–'; $('sDbU').textContent = run.loud ? 'dB-ish' : 'voice mode only';
+  if (run.loud) { $('sDbL').textContent = 'LOUDEST SHOUT'; $('sDb').textContent = dbOfLvl(run.loud); $('sDbU').textContent = 'dB-ish'; }
+  else if (won) { $('sDbL').textContent = 'FEATHERS'; $('sDb').textContent = nf + '/3'; $('sDbU').textContent = nf === 3 ? 'all found!' : 'golden'; }
+  else { // v2 tap mode: progress tile instead of an empty "voice mode only" tile
+    const key = run.daily ? 'd' + LB.dailySeed() : run.i, pc = Math.round(cl((s.x - 1) / (lv.nest[0] - 1), 0, 1) * 100), m = s.x - 1, prev = lastTry[key], best = S.pb[key] || 0;
+    $('sDbL').textContent = 'BEST TRY'; $('sDb').textContent = max(best, pc) + '%';
+    $('sDbU').textContent = pc > best ? 'new best!' : prev != null && m > prev + 0.5 ? `+${(m - prev).toFixed(1)} m further` : 'your record';
+    lastTry[key] = m; if (pc > best) { if (run.daily) for (const k in S.pb) if (k[0] === 'd') delete S.pb[k]; S.pb[key] = pc; save(); }
+  }
   $('sHop').textContent = run.hop.toFixed(1);
   $('sTime').textContent = won ? run.time.toFixed(1) + 's' : Math.round(cl((s.x - 1) / (lv.nest[0] - 1), 0, 1) * 100) + '%';
   $('sPar').textContent = won ? 'par ' + lv.par + 's' : 'of the way';
@@ -403,6 +432,7 @@ function showEnd(won) {
   if (won) info.push(run.daily ? `Score <b>${run.score.toLocaleString()}</b> · +${run.reward} coins` : `+${run.reward} coins`);
   if (run.mic) info.push(`<span class="badge">${shoutTitle(dbOfLvl(run.mic))}</span>`);
   info.push(`<span class="badge">${rank()} rank</span>`);
+  if (won && run.msg) info.push(`<br><b class="msl">${run.msg}</b>`);
   $('endInfo').innerHTML = info.join(' ');
   run.won = won; submitAll(won).then((best) => {
     if (best.length) $('endInfo').innerHTML += `<br><b style="color:#ff5d8f">New best ${best.join(' & ')}!</b>`;
@@ -411,8 +441,12 @@ function showEnd(won) {
   });
   const rw = $('bRw'), nx = $('bNext');
   rw.disabled = false;
-  if (won) { rw.hidden = false; rw.textContent = '▶ Watch ad: 2× coins'; rw.dataset.a = 'rw'; nx.textContent = run.daily || run.i >= L.COUNT - 1 ? 'Back to menu' : 'Next level'; nx.dataset.a = run.daily || run.i >= L.COUNT - 1 ? 'quit' : 'next'; $('bRetry').hidden = false; }
-  else { rw.hidden = run.cp < 0; rw.textContent = '▶ Watch ad: continue from checkpoint'; rw.dataset.a = 'cont'; nx.textContent = 'Try again'; nx.dataset.a = 'retry'; $('bRetry').hidden = true; }
+  const br = $('bRetry');
+  // v2 ad rule: one ad type per result screen. Wins alternate: every 2nd win offers "2x coins" (then Next shows no
+  // interstitial); the other wins offer nothing and Next may show the adapter-rate-limited interstitial.
+  if (won) { wins++; run.offer = wins % 2 === 0; rw.hidden = !run.offer; rw.textContent = '▶ Watch ad: 2× coins'; rw.dataset.a = 'rw'; nx.textContent = run.daily || run.i >= L.COUNT - 1 ? 'Back to menu' : 'Next level'; nx.dataset.a = run.daily || run.i >= L.COUNT - 1 ? 'quit' : 'next'; br.hidden = false; br.textContent = 'Replay'; }
+  // fails: free continue from the last flag (no ad), or restart. No ads on the fail screen.
+  else { rw.hidden = true; run.offer = false; if (run.cp >= 0) { nx.textContent = 'Continue from flag'; nx.dataset.a = 'cont'; br.hidden = false; br.textContent = 'Restart'; } else { nx.textContent = 'Try again'; nx.dataset.a = 'retry'; br.hidden = true; } }
   updCoins(); setTimeout(() => nx.focus({ preventScroll: true }), 50);
 }
 function buildLevels() {
@@ -423,6 +457,22 @@ function buildLevels() {
     b.innerHTML = `${i + 1}<span>${'★'.repeat(S.st[i] || 0)}${'☆'.repeat(3 - (S.st[i] || 0))}</span>`; b.setAttribute('aria-label', `Level ${i + 1}`);
     b.onclick = () => { Sfx.play('click'); startMode(i); }; g.appendChild(b);
   }
+}
+// v2 next-goal panel: cheapest hat not owned (coins), else stars to the next rank
+function goalData(from) {
+  const h = HATS.map((x, i) => [x[0], x[1], i]).filter((x) => !S.hats.includes(x[2])).sort((a, b) => a[1] - b[1])[0];
+  if (h) return { label: 'Next hat', name: h[0], cur: S.coins, max: h[1], from, unit: 'coins', icon: '🎩', doneText: 'You can afford it! Buy it in the Hat Shop.' };
+  const r = RANKS.find((x) => x[0] > totalStars());
+  return r ? { label: 'Next rank', name: r[1], cur: totalStars(), max: r[0], unit: 'stars', icon: '⭐' } : { label: 'Collection', name: 'Stars', cur: totalStars(), max: L.COUNT * 3, icon: '⭐', doneText: 'Every star collected!' };
+}
+// streak milestones (3/7/14/30 days) gift the cheapest hat not owned yet (cosmetic). Unclaimed if every hat is owned.
+function grantHats() {
+  let t = '';
+  for (const m of DL.pendingMilestones()) {
+    const h = HATS.map((x, i) => [x[1], i]).filter((x) => !S.hats.includes(x[1])).sort((a, b) => a[0] - b[0])[0]; if (!h) break;
+    S.hats.push(h[1]); save(); DL.claim(m); t = ` Free hat: ${HATS[h[1]][0]}!`;
+  }
+  return t;
 }
 let shopSel = 0;
 function buildShop() {
@@ -441,13 +491,14 @@ function buildShop() {
     g.appendChild(b);
   });
 }
-let tut = -1;
+let tut = -1, wins = 0;
+const lastTry = {};
 function showHint() {
   const h = $('hint');
   if (tut < 0 || G.state !== 'playing') { h.hidden = true; return; }
   h.hidden = false;
   const v = voiceOn(), el = v ? $('meter') : tut === 0 ? $('bWalk') : $('bJump'), r = el.getBoundingClientRect();
-  const b = $('hintT'); b.textContent = v ? (tut === 0 ? 'Hum “mmmm” to walk' : 'Now SHOUT to jump!') : tut === 0 ? 'Hold to walk' : 'Hold, then release to jump!';
+  const b = $('hintT'); b.textContent = v ? (tut === 0 ? 'Hum “mmmm” to walk' : 'Now SHOUT to jump!') : tut === 0 ? 'Hold to walk' : 'Hold JUMP — Pip waits at the edge. Let go to hop!';
   const hw = max(110, b.offsetWidth / 2 + 8), x = cl(r.left + r.width / 2, hw, innerWidth - hw), y = v ? r.bottom + 60 : r.top + r.height / 2; // keep the whole bubble on screen
   h.querySelector('.ring').style.cssText = `left:${r.left + r.width / 2}px;top:${v ? r.top + r.height / 2 : y}px`;
   b.style.cssText = `left:${x}px;top:${v ? y + 50 : y - 62}px`;
@@ -525,13 +576,13 @@ const ACT = {
   mVoice: () => { preCalState = G.state; if (Mic.on) { S.mode = 'voice'; save(); syncToggles(); $('tapc').hidden = true; $('mode').textContent = 'VOICE'; } else voiceFlow(run && G.state === 'paused' ? 'resume' : 'title'); },
   recal: () => { preCalState = G.state; voiceFlow(run && G.state === 'paused' ? 'resume' : 'title'); },
   reset: () => { $('confirm').hidden = false; },
-  doReset: () => { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } location.reload(); },
+  doReset: () => { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } DL.reset(); location.reload(); },
   useTap: () => { S.mode = 'tap'; pendingMode = 'tap'; save(); afterCal(); },
   afterCal, doCal: () => calibrate(),
-  next: async () => { $('end').hidden = true; await Ads.interstitial('next-level'); play(run.i + 1); },
+  next: async () => { $('end').hidden = true; if (!run.offer) await Ads.interstitial('next-level'); play(run.i + 1); },
   retry: () => { run.daily ? play(0, { daily: true }) : play(run.i); },
   rw: async () => { const b = $('bRw'); b.disabled = true; const ok = await Ads.reward('double-coins'); if (ok) { S.coins += run.reward; save(); updCoins(); toast(`+${run.reward} bonus coins!`); Sfx.play('buy'); b.textContent = 'Coins doubled!'; } else b.disabled = false; },
-  cont: async () => { const b = $('bRw'); b.disabled = true; const ok = await Ads.reward('continue-checkpoint'); if (ok) respawn(); else b.disabled = false; },
+  cont: () => { if (run && run.cp >= 0) respawn(); },
   share,
   saveName: () => { const n = LB.setName($('nameIn').value); if (n) { toast('Hi ' + n + '!'); $('nameAsk').hidden = true; submitAll(run.won); } },
 };
@@ -576,7 +627,7 @@ function updPlay(dt) {
     if (run.auto) { if (--run.ai <= 0) { run.ai = 5; run.plan = L.plan(lv, s, T); } walk = run.plan[0]; if (run.plan[1] >= 0) { jp = run.plan[1]; run.plan[1] = -1; } }
     inp.pend = -1;
     const ap = s.apex, ty = s.ty;
-    const ev = L.step(lv, s, walk, jp, T); T += L.STEP; run.time += L.STEP;
+    const ev = L.step(lv, s, walk, jp, T, inp.ch && !run.auto); T += L.STEP; run.time += L.STEP;
     if (ev === 'jump') { run.boost = run.vj ? 0.16 : 0; run.bp = s.bp; run.vj = false; }
     if (run.boost > 0) { run.boost -= L.STEP; if (s.vy > 0 && vo) { const p = vpow(vs); if (p > run.bp) { s.vy += L.jumpV(p) - L.jumpV(run.bp); run.bp = p; } } }
     if (ev === 'land' || ev === 'bounce') { run.apex0 = ap; run.ty0 = ty; }
@@ -667,6 +718,7 @@ function frame(now) {
   coinIM.instanceMatrix.needsUpdate = true;
   feaMs.forEach((m, i) => { m.rotation.set(0, tt * 2, 0.4 + sin(tt * 2 + i) * 0.2); m.position.y = lv.F[i][1] + sin(tt * 2.2 + i) * 0.15; });
   flagMs.forEach((f, i) => { f.userData.cloth.rotation.y = sin(tt * 4 + i) * 0.3; });
+  if (pads) padMat.opacity = 0.5 + 0.35 * abs(sin(tt * 3.2));
   ring.rotation.y = tt * 1.5; ring.rotation.x = sin(tt) * 0.15; nestM.rotation.y = sin(tt * 1.4) * 0.05;
   const wp = waterGeo.attributes.position, A = wp.array, wx = water.position.x, wa = WORLDS[lv.world].splash;
   for (let i = 0; i < A.length; i += 3) { const x = wBase[i] + wx, z = wBase[i + 2]; A[i + 1] = wa ? sin(x * 0.35 + tt * 1.6) * 0.2 + cos(z * 0.45 + tt * 1.2 + x * 0.1) * 0.18 : (sin(x * 0.9 + z * 0.3) * cos(z * 0.8 - x * 0.2) + 1) * 0.45 + sin(tt + x * 0.2) * 0.08; }
@@ -703,6 +755,7 @@ Ads.init({
 wearHat(S.hat); syncToggles();
 if (!renderer) { $('loading').hidden = true; $('nogl').hidden = false; }
 else {
+  { const g = grantHats(); if (g) setTimeout(() => toast('🔥 Streak reward!' + g), 1500); }
   resize(); toTitle(); camera.position.set(2, 1.6, 7); requestAnimationFrame(frame);
   countdown(); setInterval(countdown, 30000);
   setTimeout(() => { $('loading').classList.add('out'); setTimeout(() => { $('loading').hidden = true; }, 500); G.state === 'title' && ($('title').hidden = false); }, 700);
@@ -710,7 +763,7 @@ else {
 
 // ---------- QA hook ----------
 window.__game = {
-  get state() { return G.state; },
+  daily: DL, get state() { return G.state; },
   start() { pendingMode = 'tap'; S.mode = 'tap'; play(min(S.un, L.COUNT - 1)); },
   startLevel(i) { pendingMode = 'tap'; if (!Mic.on) S.mode = 'tap'; play(cl(i | 0, 0, L.COUNT - 1)); },
   startDaily() { play(0, { daily: true }); },

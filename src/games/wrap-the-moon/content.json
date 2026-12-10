@@ -1,0 +1,41 @@
+{
+  "title": "Gift-Wrap the Moon – Play Free Online",
+  "description": "Swipe ribbons around the Moon until all 37,936,000 km² are wrapped. A cozy December incremental game with elves, reindeer and comets helping out.",
+  "name": "Gift-Wrap the Moon",
+  "tagline": "37,936,000 km² of Moon. One ribbon at a time.",
+  "genre": "Incremental / Clicker",
+  "how_to_play": [
+    "Tap the Moon or swipe across it. A ribbon wraps around the Moon along your swipe, and the counter shows how many km² you have wrapped.",
+    "Every km² you wrap also gives you a sparkle. Spend sparkles in the Workshop.",
+    "Buy wider ribbon so each tap wraps more, and Festive Fingers so each tap also adds part of your per-second rate.",
+    "Hire helpers: elves, reindeer, bow cannons, sleighs, orbital spools and comets wrap the Moon on their own and fly around it.",
+    "Catch shooting stars when they cross the sky for a big bonus.",
+    "Reach 20 milestones named after real places on the Moon. Each one pins a bow on the Moon, speeds you up and unlocks a new ribbon colour.",
+    "Wrap all 37,936,000 km² to tie the giant bow, then start the next Moon with a permanent +50% speed bonus."
+  ],
+  "tips": [
+    "Buy your first Elf Helper as soon as you can. Helpers keep wrapping while you rest your fingers.",
+    "Once you own 10, 25 or 50 of one helper, a ×2 upgrade for that helper appears in the Workshop. It is usually the best deal.",
+    "Festive Fingers upgrades make tapping worthwhile late in the game, because each tap adds a share of your per-second rate.",
+    "Shooting stars are worth 40 seconds of helper output or 25 taps, whichever is bigger.",
+    "On a keyboard, hold Space to wrap up to 8 times a second and use keys 1 to 9 to buy Workshop rows.",
+    "Your helpers keep working at half speed for up to 2 hours while the game is closed."
+  ],
+  "features": [
+    "A 3D Moon that slowly disappears under candy-stripe, gold, green and blue ribbons as you play",
+    "Six kinds of helpers that you can watch orbiting the Moon",
+    "20 milestones at real lunar landmarks, from Tranquility Base to Shackleton Crater, each adding a new ribbon colour",
+    "A finale with a giant bow, then new Moons with new ribbon colours and a permanent speed bonus",
+    "Automatic saving, offline progress, sound and music settings, and reduced motion",
+    "Plays in your browser on phone or desktop, with no download or sign-up"
+  ],
+  "about": "Gift-Wrap the Moon is a cozy incremental game with a silly goal: wrap the whole Moon like a present. The Moon's surface is about 37,936,000 square kilometres, and you start with a single ribbon. Tap the Moon or swipe across it, and a striped ribbon whips around it along your swipe. As the counter climbs, the grey craters slowly vanish under ribbons, and a bow pops onto the Moon at every milestone. The milestones are real lunar places, such as Tranquility Base, Crater Copernicus, the Ocean of Storms and Shackleton Crater near the south pole.\n\nSparkles from every wrap pay for help. Elves tape ribbon on by hand, reindeer gallop laps with ribbon in tow, and sleighs, city-sized spools and comets take over the heavy lifting. All of them orbit the Moon so you can see your workshop grow. In our pacing simulation, a full wrap takes between about 30 and 60 minutes, depending on how much you tap. Then a giant bow ties itself on top and you can start the next Moon, which wraps faster each time.",
+  "faq": [
+    ["Is Gift-Wrap the Moon free?", "Yes. It is free to play in your browser. An optional ad can give a 2× speed boost or double your offline progress, but you never need to watch one to finish."],
+    ["How long does it take to wrap the whole Moon?", "In our pacing simulation, a player tapping twice a second finishes in about 40 minutes, a fast tapper in about 30, and a mostly idle player in under an hour."],
+    ["Is 37,936,000 km² really the Moon's size?", "Yes. That is the approximate surface area of the Moon, and every milestone is named after a real place on it."],
+    ["Does the game keep going when I close it?", "Your helpers keep wrapping at half speed for up to 2 hours, and you collect it when you come back."],
+    ["Is my progress saved?", "Yes. Progress is saved automatically in your browser on this device."]
+  ],
+  "accent": "#e8304a"
+}

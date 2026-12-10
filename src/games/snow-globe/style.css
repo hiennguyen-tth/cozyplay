@@ -134,3 +134,17 @@ small{display:block;color:#7a84ad;font-size:11px;font-weight:800}
 @media (max-height:420px){#mc{padding-top:10px;padding-bottom:10px}#mc p{margin:3px 0}.num{font-size:30px;line-height:1.1}.num svg{width:26px;height:26px}#rkTxt{margin:0!important;font-size:12px;line-height:1.2}#mc .txt{padding:8px 12px}.acts{margin-top:8px}}
 @media (max-width:520px){.big span{white-space:nowrap}.big.ad{font-size:12.5px}}
 .tog{width:60px;height:36px}.tog::after{width:28px;height:28px}.tog[aria-checked=true]::after{left:28px}
+
+.advc{margin:2px 0 0;color:#3d4a8a}.door{overflow:hidden}.door.open img{width:100%;height:100%;object-fit:cover;display:block}
+.advimg{width:120px;height:120px;display:block;margin:4px auto;border-radius:18px;background:radial-gradient(circle at 50% 40%,#fff8e1,#ffe2a6);animation:wig 1.4s infinite}
+.advn{margin:2px 0}.advn small{color:#6b74a8}
+.boost{margin-top:14px;padding-top:10px;border-top:2px dashed #e1e6f5;display:flex;flex-direction:column;align-items:center;gap:6px}.boost small{color:#6b74a8;font-weight:700}
+@media (max-height:560px){.advimg{width:84px;height:84px}}
+/* v2: labelled left rail on roomy screens */
+.rb .lbl{display:none}
+@media (min-width:700px) and (min-height:560px){#side{gap:24px}#side .rb .lbl{display:block;position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;color:#3d4a8a;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:8px;white-space:nowrap;pointer-events:none}}
+
+/* v2 shared kit: next-goal panel theme (_shared/nextgoal.js), daily done state */
+#mc{--cz-ng-bg:#fff;--cz-ng-fg:#2f3a7a;--cz-ng-muted:#4d5785;--cz-ng-accent:#ffc94a;--cz-ng-accent2:#ff7eb6;--cz-ng-chip:#eef1fb;--cz-ng-radius:18px}
+#bDaily.dn small{opacity:.85}
+#mc .msl{color:#c2410c;font-weight:900}

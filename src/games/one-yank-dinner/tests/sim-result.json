@@ -1,0 +1,99 @@
+{
+ "solvable": {
+  "0": {
+   "seeds": 20,
+   "cleanPossible": 20,
+   "avgItems": 3,
+   "worstBestBroken": 0
+  },
+  "1": {
+   "seeds": 20,
+   "cleanPossible": 20,
+   "avgItems": 4,
+   "worstBestBroken": 0
+  },
+  "2": {
+   "seeds": 20,
+   "cleanPossible": 20,
+   "avgItems": 5,
+   "worstBestBroken": 0
+  },
+  "3": {
+   "seeds": 20,
+   "cleanPossible": 20,
+   "avgItems": 6,
+   "worstBestBroken": 0
+  },
+  "4": {
+   "seeds": 20,
+   "cleanPossible": 20,
+   "avgItems": 7,
+   "worstBestBroken": 0
+  },
+  "5": {
+   "seeds": 20,
+   "cleanPossible": 17,
+   "avgItems": 8,
+   "worstBestBroken": 1
+  },
+  "6": {
+   "seeds": 20,
+   "cleanPossible": 12,
+   "avgItems": 9,
+   "worstBestBroken": 2
+  },
+  "7": {
+   "seeds": 20,
+   "cleanPossible": 13,
+   "avgItems": 10,
+   "worstBestBroken": 1
+  },
+  "8": {
+   "seeds": 20,
+   "cleanPossible": 6,
+   "avgItems": 11,
+   "worstBestBroken": 3
+  },
+  "9": {
+   "seeds": 20,
+   "cleanPossible": 3,
+   "avgItems": 12,
+   "worstBestBroken": 3
+  },
+  "10": {
+   "seeds": 20,
+   "cleanPossible": 1,
+   "avgItems": 12,
+   "worstBestBroken": 3
+  }
+ },
+ "stability": {
+  "yanks": 6000,
+  "steps": 1761136,
+  "nan": 0,
+  "maxPen": 5.551115123125783e-17,
+  "deep": 0,
+  "eGain": 0,
+  "maxSpeed": 2.920881414413452,
+  "timeouts": 0,
+  "falls": 25643,
+  "topples": 3533,
+  "outOfBoundsAtRest": 0,
+  "overlapAtRest": 0
+ },
+ "determinism": true,
+ "bot": {
+  "runs": 60,
+  "score": {
+   "p10": 1596,
+   "median": 2103,
+   "p90": 2945,
+   "max": 4113
+  },
+  "tables": {
+   "p10": 8,
+   "median": 9,
+   "p90": 11
+  }
+ }
+}

@@ -270,6 +270,39 @@ pond:{n:'Pond Bridge',c:160,l:5,p:16,f:pond,big:1},
 train:{n:'Toy Train',c:350,l:6,p:35,f:train,rim:1},
 fireworks:{n:'Firework Tower',c:500,l:7,p:40,f:fwtower,big:1},
 };
+// v2: Advent collection — one small decoration per door (doors 6/12/18/24 are golden and animated). Parametric parts only.
+const RED=mat('#d9474f'),GRN=mat('#3a8a5c'),BRN=mat('#8a5a3c'),GING=mat('#c98a4b');
+const fig=(g,x,z,c,s=1)=>{const f=G(g,x,0,z);f.scale.setScalar(s);P(C(.16,.22,.5,12),mat(c),0,.25,0,f);P(S(.14,12,10),mat('#ffe0c4'),0,.62,0,f);P(C(.15,.15,.08,12),mat(c),0,.75,0,f);P(B(.16,.12,.03,.01),WHITE,0,.38,.16,f);return f;};
+const star5=(r)=>{const sh=new V.Shape();for(let i=0;i<10;i++){const a=i/10*PI*2+PI/2,q=i%2?r*.45:r;sh[i?'lineTo':'moveTo'](cos(a)*q,sin(a)*q);}return new V.ExtrudeGeometry(sh,{depth:.08,bevelEnabled:false});};
+export const ADVENT=[
+['Candy Cane',(g)=>{for(let i=0;i<6;i++)P(C(.07,.07,.16,10),i%2?WHITE:RED,0,.08+i*.16,0,g);const h=new V.TorusGeometry(.18,.07,8,16,PI);P(h,RED,-.18,1.0,0,g);}],
+['Gift Box',(g)=>{P(B(.6,.5,.6,.05),mat('#5aa9e6'),0,.25,0,g);P(B(.62,.52,.12,.02),GOLD,0,.25,0,g);P(B(.12,.52,.62,.02),GOLD,0,.25,0,g);P(T(.1,.035,6,12),GOLD,-.08,.56,0,g,0,.5);P(T(.1,.035,6,12),GOLD,.08,.56,0,g,0,-.5);}],
+['Snowball Pile',(g)=>{[[-.2,0,.2],[.2,0,.2],[0,0,-.15],[0,.28,.08]].forEach(([x,y,z])=>P(S(.2,12,9),SNOW,x,y+.18,z,g));}],
+['Letters-to-Santa Box',(g)=>{P(C(.04,.05,.8,8),WOOD,0,.4,0,g);P(B(.42,.3,.3,.08),RED,0,.92,0,g);P(B(.3,.03,.02,.01),GOLD,0,.98,.16,g);P(B(.46,.06,.34,.03),SNOW,0,1.1,0,g);}],
+['Little Penguin',(g)=>{P(S(.3,14,10),COAL,0,.38,0,g).scale.set(1,1.3,.9);P(S(.22,12,9),WHITE,0,.34,.1,g).scale.set(1,1.3,.8);P(S(.18,12,9),COAL,0,.86,0,g);[-.07,.07].forEach((x)=>P(S(.03,6,5),WHITE,x,.9,.15,g));P(K(.05,.14,8),mat('#ffa23a'),0,.84,.22,g,PI/2);[-.1,.1].forEach((x)=>P(B(.12,.04,.18,.02),mat('#ffa23a'),x,.02,.06,g));}],
+['Twinkling Star',(g)=>{P(C(.05,.06,1.3,8),GOLD,0,.65,0,g);P(S(.22,10,8),SNOW,0,.05,0,g).scale.y=.4;const sp=dyn(G(g,0,1.5));P(star5(.32),GOLD,0,0,-.04,sp);halo(sp,'#ffe27a',1.6,0,0,0);return(t)=>{sp.rotation.y=t*1.6;sp.position.y=1.5+sin(t*2)*.06;};},1],
+['Wooden Sled',(g)=>{P(B(.9,.08,.42,.03),WOOD,0,.3,0,g);[-.2,.2].forEach((z)=>{P(B(1,.05,.05,.02),RED,0,.12,z,g);P(B(.05,.2,.05,.01),RED,-.3,.2,z,g);P(B(.05,.2,.05,.01),RED,.3,.2,z,g);P(T(.1,.025,6,12,PI/2),RED,.5,.22,z,g,0,0,-PI/2);});}],
+['Gingerbread Pal',(g)=>{P(S(.25,12,9),GING,0,.72,0,g).scale.z=.4;P(B(.42,.46,.14,.07),GING,0,.36,0,g);[-1,1].forEach((s)=>{P(C(.07,.07,.3,8),GING,s*.28,.5,0,g,0,0,s*1.1);P(C(.07,.07,.3,8),GING,s*.12,.1,0,g,0,0,s*.3);});[.46,.3].forEach((y)=>P(S(.035,6,5),RED,0,y,.08,g));[-.08,.08].forEach((x)=>P(S(.03,6,5),WHITE,x,.76,.1,g));}],
+['Holly Wreath',(g)=>{P(C(.04,.04,.9,8),WOOD,0,.45,0,g);P(T(.3,.1,8,20),GRN,0,1.05,0,g);for(let i=0;i<6;i++){const a=i/6*PI*2;P(S(.05,6,5),RED,cos(a)*.3,1.05+sin(a)*.3,.09,g);}P(B(.2,.12,.06,.03),RED,0,.76,.1,g);}],
+['Park Bench',(g)=>{P(B(1,.06,.34,.02),WOOD,0,.42,0,g);P(B(1,.26,.05,.02),WOOD,0,.62,-.16,g,-.2);[-.42,.42].forEach((x)=>P(B(.06,.42,.3,.02),DARK,x,.21,0,g));P(B(.9,.06,.3,.03),SNOW,0,.48,0,g);}],
+['Ice Lantern',(g)=>{P(C(.2,.24,.56,8),ICE,0,.28,0,g);P(S(.11,10,8),LANT[1],0,.3,0,g);halo(g,'#ffcf6b',1.1,0,.32,0);P(C(.26,.26,.05,8),SNOW,0,.58,0,g);}],
+['Merry Carousel',(g)=>{P(C(.6,.62,.12,18),mat('#ffe9c7'),0,.06,0,g);P(C(.05,.05,1.1,8),GOLD,0,.6,0,g);const r=dyn(G(g,0,0));P(K(.68,.4,12),RED,0,1.3,0,r);P(S(.08,8,6),GOLD,0,1.55,0,r);for(let i=0;i<4;i++){const a=i/4*PI*2,x=cos(a)*.45,z=sin(a)*.45;P(C(.02,.02,.95,6),GOLD,x,.62,z,r);P(S(.12,10,8),[WHITE,mat('#ff9cc2'),mat('#9fd6ff'),mat('#ffd65e')][i],x,.45,z,r).scale.set(1.4,1,.8);}halo(r,'#ffd88a',2.2,0,1.1,0);return(t)=>{r.rotation.y=t*.9;};},1],
+['Reindeer',(g)=>{const b=mat('#a0714f');P(B(.6,.3,.26,.12),b,0,.55,0,g);[[-.22,-.08],[-.22,.08],[.22,-.08],[.22,.08]].forEach(([x,z])=>P(C(.04,.04,.4,6),b,x,.2,z,g));P(C(.06,.08,.32,8),b,.3,.8,0,g,0,0,-.5);P(B(.26,.18,.18,.07),b,.42,.96,0,g);P(S(.05,8,6),RED,.56,.96,0,g);[-.07,.07].forEach((z)=>{P(C(.015,.015,.26,5),BRN,.36,1.18,z,g,z*4,0,.2);P(C(.015,.015,.14,5),BRN,.3,1.24,z*1.6,g,z*8,0,-.8);});}],
+['Silver Bell',(g)=>{P(C(.04,.04,.9,6),WOOD,-.3,.45,0,g);P(B(.7,.05,.05,.02),WOOD,0,.9,0,g);P(new V.LatheGeometry([[0,.32],[.08,.3],[.16,.18],[.2,.02],[.26,0]].map(([x,y])=>new V.Vector2(x,y)),14),mat('#cfd8e6',{metalness:.6,roughness:.3}),.15,.5,0,g);P(S(.05,8,6),GOLD,.15,.48,0,g);P(B(.12,.08,.06,.03),RED,.15,.86,0,g);}],
+['Cozy Stocking',(g)=>{P(C(.035,.035,.8,6),WOOD,0,.4,0,g);P(B(.24,.42,.1,.05),RED,0,.7,.07,g);P(B(.3,.14,.1,.05),RED,.06,.5,.07,g);P(B(.28,.1,.12,.04),WHITE,0,.92,.07,g);}],
+['Nutcracker',(g)=>{P(C(.13,.15,.34,12),mat('#2e6b4f'),0,.17,0,g);P(C(.15,.15,.38,12),RED,0,.53,0,g);P(B(.32,.05,.32,.02),GOLD,0,.5,0,g);P(S(.13,12,9),mat('#ffe0c4'),0,.84,0,g);P(C(.14,.14,.3,12),COAL,0,1.08,0,g);P(B(.12,.06,.08,.02),WHITE,0,.78,.12,g);}],
+['Ornament Fir',(g)=>{P(C(.05,.06,.2,6),BRN,0,.1,0,g);P(K(.38,.9,10),GRN,0,.62,0,g);P(K(.2,.36,10),SNOW,0,.98,0,g);for(let i=0;i<7;i++){const a=i*2.4,y=.35+i*.07;P(S(.045,6,5),[RED,GOLD,LANT[2]][i%3],cos(a)*(.34-i*.035),y,sin(a)*(.34-i*.035),g);}}],
+['Dancing Snowman',(g)=>{const d=dyn(G(g,0,0));P(S(.3,14,10),SNOW,0,.28,0,d);P(S(.22,14,10),SNOW,0,.68,0,d);P(S(.16,12,9),SNOW,0,.98,0,d);P(K(.035,.16,8),mat('#ff8a2a'),0,.98,.2,d,PI/2);[-.06,.06].forEach((x)=>P(S(.025,6,5),COAL,x,1.03,.14,d));P(T(.15,.045,6,16),mat('#5aa9e6'),0,.84,0,d,PI/2);P(C(.12,.14,.18,12),GOLD,0,1.18,0,d);halo(d,'#bfe3ff',1.4,0,.8,0);return(t)=>{d.rotation.y=sin(t*2.2)*.6;d.position.y=abs(sin(t*4.4))*.1;d.rotation.z=sin(t*4.4)*.08;};},1],
+['Cocoa Stand',(g)=>{P(B(.8,.5,.4,.04),WOOD,0,.25,0,g);[-.36,.36].forEach((x)=>P(C(.03,.03,.5,6),WOOD,x,.75,-.15,g));P(B(.94,.08,.5,.03),mat('#e8506b'),0,1.02,-.05,g,-.2);P(B(.94,.06,.5,.03),SNOW,0,1.08,-.05,g,-.2);[-.2,0,.2].forEach((x)=>P(C(.05,.04,.1,8),WHITE,x,.55,.05,g));}],
+['Birdhouse',(g)=>{P(C(.04,.04,.8,6),WOOD,0,.4,0,g);P(B(.32,.32,.3,.03),mat('#9fd6b0'),0,.95,0,g);P(K(.3,.22,4),RED,0,1.22,0,g,0,PI/4);P(S(.06,8,6),DARK,0,.98,.15,g);P(K(.24,.06,4),SNOW,0,1.32,0,g,0,PI/4);}],
+['Carolers',(g)=>{fig(g,-.32,0,'#3d5a8a',.85);fig(g,0,.12,'#d9474f',.95);fig(g,.32,0,'#3f6e57',.85);P(B(.18,.12,.02,.01),WHITE,0,.48,.3,g);}],
+['Candle Trio',(g)=>{[[-.18,.5],[0,.7],[.18,.4]].forEach(([x,h])=>{P(C(.07,.07,h,10),mat('#fff3e2'),x,h/2,0,g);P(S(.045,8,6),LANT[1],x,h+.06,0,g).scale.y=1.6;halo(g,'#ffcf6b',.7,x,h+.07,0);});P(C(.34,.34,.04,14),GOLD,0,.02,0,g);}],
+['Polar Bear',(g)=>{P(S(.3,14,10),WHITE,0,.38,0,g).scale.set(1.5,1,1);P(S(.2,12,9),WHITE,.42,.52,0,g);P(S(.06,8,6),COAL,.6,.5,0,g);[-.1,.1].forEach((z)=>P(S(.06,8,6),WHITE,.38,.7,z,g));[[-.25,-.14],[-.25,.14],[.2,-.14],[.2,.14]].forEach(([x,z])=>P(C(.09,.09,.24,8),WHITE,x,.12,z,g));}],
+['Wish Lantern',(g)=>{P(C(.18,.22,.08,12),WOOD,0,.04,0,g);const f=dyn(G(g,0,.9));P(C(.22,.16,.4,12),mat('#ffb36b',{emissive:'#ff7a2a',emissiveIntensity:.7}),0,0,0,f);halo(f,'#ffb36b',2,0,0,0);return(t)=>{f.position.y=.9+sin(t*1.4)*.22;f.rotation.y=t*.5;};},1],
+];
+// 24 fixed spots between the build plots (12 on r=5.0, 12 on r=7.55), interleaved so doors spread around the globe
+export const ADV_SPOTS=Array.from({length:24},(_,i)=>{const a=(i>>1)/12*PI*2+PI/12+(i%2?PI/36:0),r=i%2?7.55:5;return{x:sin(a)*r,z:cos(a)*r};});
+export function makeAdvent(i){const g=new V.Group(),tick=ADVENT[i][1](g);bake(g);g.userData.tick=tick;return g;}
 export function makeModel(type){
 const g=new V.Group(),tick=TYPES[type].f(g);
 bake(g);g.userData.tick=tick;

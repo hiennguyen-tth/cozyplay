@@ -23,14 +23,22 @@ turntable in a sunny backyard and watch the bright pastel colours reappear.
 - On completion: orbit reveal with confetti, then a draggable before/after compare slider and a star rating.
 - Competitive: **Speed Wash** (fixed object, same kit for everyone) and a **Daily Challenge** (seeded object and dirt).
   Score = 100000 − ms. Global boards `speed`, `daily-<seed>` and `jobs`, rank badges Bronze→Diamond,
-  a day streak, and Share via `navigator.share` (falls back to the clipboard).
+  Share via `navigator.share` (falls back to the clipboard).
+- v2 kit (`docs/v2/SHARED_KIT.md`): `_shared/daily.js` = Daily label + UTC reset + forgiving streak (any job counts,
+  freezes, milestone toasts; old `st` migrated once; milestones unclaimed until cosmetics exist). Result sheet shows
+  `_shared/nextgoal.js` (cheapest upgrade not owned + daily/streak chips). `_shared/metrics.js` is off (no-op).
 
 ## Ads
-- Rewarded (opt-in): `Ads.reward('turbo-nozzle')` from the HUD pill "▶ Watch ad: turbo nozzle for this job",
-  and `Ads.reward('double-coins')` from the result sheet.
-- Interstitial: `Ads.interstitial('next-job' | 'menu')` only after a finished job (Next / Try again / Menu).
+No ad button is ever on the spraying HUD, and a screen never offers a rewarded ad *and* requests an interstitial
+(see `docs/v2/wash-3d.md`).
+- Rewarded (opt-in): `Ads.reward('turbo-nozzle')` from "▶ Watch ad: turbo nozzle for this job" on the **pre-job card**
+  (career jobs after the first finished job; shown before spraying starts, "Start washing ▶" is the big button).
+  `Ads.reward('double-coins')` "▶ Watch ad: 2× coins" on **every other career result** (1st, 3rd, 5th… finished job).
+- Interstitial: `Ads.interstitial('next-job' | 'menu')` from Next / Try again / Menu, **only on result screens that
+  show no rewarded offer** (the other career results and all Speed Wash / Daily results).
+- Debug `start()` / `loadJob(i)` skip the pre-job card and start spraying directly.
 
 ## Debug API (`window.__game`)
 `state`, `mode`, `jobCount`, `start()`, `loadJob(i)`, `startSpeed()`, `startDaily()`,
 `sprayAt(u,v,r)`, `sprayScreen(x,y,frames)`, `aim(x,y,on)`, `cleanPercent()`, `parts()`,
-`debugCleanAll()`, `debugWin()`, `setTool(t)`, `rotate(a)`, `tilt(e)`, `compare(x)`, `coins`, `addCoins(n)`.
+`debugCleanAll()`, `debugWin()`, `setTool(t)`, `rotate(a)`, `tilt(e)`, `compare(x)`, `coins`, `addCoins(n)`, `daily` (kit).

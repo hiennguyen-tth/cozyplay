@@ -5,13 +5,22 @@
 
 Targets
   crazygames  CrazyGames SDK v3 ads/events, leaderboards via cozyplay-games.pages.dev
-  jam         no ads at all, no external scripts (OpenGame jam, itch.io)
+  jam         no ads at all, no external scripts (OpenGame jam). v2 code OFF (frozen entries)
+  itch        like jam (ad-free, bundled legal page, no share link) but with v2 code ON. Opt-in target
 
 Each package has index.html at its root, three.js vendored (only the files the game
 uses), relative paths only. Output: dist/<target>/<slug>/ and dist/<target>-<slug>.zip
+
+Only the _shared modules a game actually imports (transitively, after the v2 gate) are packaged, so
+_shared/cloudsave.js (not wired into any game yet) ships nowhere.
+crazygames and itch packages have their own JS/CSS minified with esbuild (vendor/three untouched);
+jam packages are never minified (the frozen OpenGame entries must stay byte-identical). --no-minify skips it.
 """
 import json, re, shutil, sys, zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from buildkit import IMPORT_RE, V2_OFF, v2_gate, shared_closure, minify_tree  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src" / "games"
@@ -30,7 +39,20 @@ TEXT = {".html", ".js", ".css", ".json", ".svg"}
 SHARE_URL_RE = re.compile(r"""(['"`])""" + re.escape(ORIGIN) + r"""/(?!privacy-policy/|terms/|api)[\w${}-]*/?\1(?:\s*\+\s*SLUG\s*\+\s*(['"])/\2)?""")
 JAM_SHARE = {"lanternfall": "https://opengame.io/g/tmchk58a3b", "postcard-planet": "https://opengame.io/g/is8zcksrqv"}
 ALLOWED_ORIGIN_RE = re.compile(re.escape(ORIGIN) + r"""(?:/privacy-policy/|/terms/|/api['/]|['"];)""")
-IMPORT_RE = re.compile(r"""(?:from\s*|import\s*\(\s*|import\s+)['"]([^'"]+)['"]""")
+METRICS_STUB = ("// Portal build: usage metrics are disabled here (no network code). See docs/v2/SHARED_KIT.md.\n"
+                "export const METRICS_ENABLED = false;\n"
+                "export const EVENTS = {};\n"
+                "export const returnBucket = () => null;\n"
+                "export const blockedReason = () => 'portal-build';\n"
+                "export function createMetrics() { return { blocked: 'portal-build', start: () => false, ev: () => false }; }\n")
+# v2 gate (owner-approved v2 roadmap): see tools/buildkit.py. The OpenGame jam entries must stay frozen until the
+# jam closes, so the `jam` target (V2_OFF) drops the v2 blocks and restores the original code; every other target
+# (crazygames, itch) and the website keep v2.
+# `itch` = the ad-free jam-style package WITH v2 (no OpenGame share link). Opt-in: not a default target.
+JAMLIKE = {"jam", "itch"}
+# owner decision "compact the code and accept the overage": minify shipped game JS/CSS, never for jam
+MINIFY = {"crazygames", "itch"}
+NO_MINIFY = "--no-minify" in sys.argv
 
 
 def legal_html():
@@ -93,17 +115,34 @@ def build(target, slug):
         dest = out / f.relative_to(gdir)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(f, dest)
-    # shared modules live inside the package (only for games that import them)
-    uses_shared = any("_shared/" in f.read_text(encoding="utf-8") for f in out.rglob("*") if f.suffix in TEXT)
-    if uses_shared:
+    # shared modules live inside the package: only the ones the game imports (transitively), resolved on the
+    # v2-gated code of this target, so the frozen jam entries get exactly ads.js + leaderboard.js as submitted and
+    # unwired modules (cloudsave.js) ship nowhere.
+    for f in out.rglob("*"):
+        if f.suffix in TEXT:
+            s = f.read_text(encoding="utf-8")
+            g = v2_gate(s, target)
+            if g != s:
+                f.write_text(g, encoding="utf-8")
+    shared = shared_closure([f.read_text(encoding="utf-8") for f in out.rglob("*.js")])
+    assert "cloudsave.js" not in shared, (slug, "cloudsave.js is not wired into any game yet")
+    if shared:
         sh = out / "_shared"
         sh.mkdir()
-        shutil.copy2(HERE / ("ads-crazygames.js" if target == "crazygames" else "ads-none.js"), sh / "ads.js")
-        lb = (SRC / "_shared" / "leaderboard.js").read_text(encoding="utf-8")
-        lb, n = re.subn(r"const API = '/api';", f"const API = '{ORIGIN}/api';", lb)
-        assert n == 1, "leaderboard API constant not found"
-        (sh / "leaderboard.js").write_text(lb, encoding="utf-8")
-    if target == "jam":
+        for name in shared:
+            if name == "ads.js":
+                shutil.copy2(HERE / ("ads-crazygames.js" if target == "crazygames" else "ads-none.js"), sh / "ads.js")
+            elif name == "leaderboard.js":
+                lb = (SRC / "_shared" / "leaderboard.js").read_text(encoding="utf-8")
+                lb, n = re.subn(r"const API = '/api';", f"const API = '{ORIGIN}/api';", lb)
+                assert n == 1, "leaderboard API constant not found"
+                (sh / "leaderboard.js").write_text(lb, encoding="utf-8")
+            elif name == "metrics.js":
+                # usage metrics never run in portal packages: a no-op stub with the same exports (no network code)
+                (sh / name).write_text(METRICS_STUB, encoding="utf-8")
+            else:
+                shutil.copy2(SRC / "_shared" / name, sh / name)
+    if target in JAMLIKE:
         (out / "legal.html").write_text(legal_html(), encoding="utf-8")
 
     addons = set()
@@ -112,6 +151,7 @@ def build(target, slug):
             continue
         s = f.read_text(encoding="utf-8")
         o = s
+        s = v2_gate(s, target)
         if f.parent == out:
             s = s.replace("'../_shared/", "'./_shared/").replace('"../_shared/', '"./_shared/')
         elif f.parent.parent == out:
@@ -130,7 +170,7 @@ def build(target, slug):
             s = re.sub(r'"three/addons/":"[^"]+"', '"three/addons/":"./vendor/three/examples/jsm/"', s)
             assert "./vendor/three/build/three.module.js" in s, slug
             extra = "<style>body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}</style>\n"
-            if target == "jam" and slug not in JAM_SHARE:
+            if target in JAMLIKE and (target != "jam" or slug not in JAM_SHARE):
                 extra = ("<script>window.CZ_PORTAL='jam';document.documentElement.classList.add('cz-portal')</script>\n"
                          "<style>.cz-portal [data-share],.cz-portal [data-ugc]{display:none!important}</style>\n" + extra)
             if target == "crazygames":
@@ -140,16 +180,16 @@ def build(target, slug):
                          "<style>.cz-portal [data-share],.cz-portal [data-ugc]{display:none!important}</style>\n" + extra)
             s = s.replace('<script type="importmap">', extra + '<script type="importmap">', 1).replace("<script type=importmap>", extra + "<script type=importmap>", 1)
             assert extra in s, slug
-        if target == "jam" and f.suffix in {".js", ".html"}:
+        if target in JAMLIKE and f.suffix in {".js", ".html"}:
             # jam builds link to the bundled, ad-free legal page instead of the ad-supported website
             s = s.replace(f"{ORIGIN}/privacy-policy/", "legal.html#privacy").replace(f"{ORIGIN}/terms/", "legal.html#terms")
         if target == "crazygames" and f.suffix == ".js":
             # no off-site share URL may ship to CrazyGames (external links are not allowed)
             s = SHARE_URL_RE.sub("''", s)
-        if target == "jam" and f.suffix == ".js":
+        if target in JAMLIKE and f.suffix == ".js":
             # jam builds never point players at the ad-supported website: OpenGame entries share
             # their own OpenGame page; other jam builds (itch.io etc.) drop off-site sharing
-            link = JAM_SHARE.get(slug)
+            link = JAM_SHARE.get(slug) if target == "jam" else None
             s = SHARE_URL_RE.sub(f"'{link}'" if link else "''", s)
         if s != o:
             f.write_text(s, encoding="utf-8")
@@ -172,8 +212,13 @@ def build(target, slug):
             if target == "crazygames":
                 left = [m.group(0) for m in re.finditer(re.escape(ORIGIN) + r".{0,14}", s) if not ALLOWED_ORIGIN_RE.match(s, m.start())]
                 assert not left, (f, left)
-            if target == "jam":
+            if target in JAMLIKE:
                 assert "googlesyndication" not in s and "crazygames-sdk" not in s, f
+    assert not (out / "_shared" / "cloudsave.js").exists()
+    if target in MINIFY and not NO_MINIFY:
+        # after every string rewrite/assert above (they match source quoting); vendor/three is left as shipped
+        b, a = minify_tree(out, skip_dirs=("vendor",))
+        print(f"  minified {slug}: own JS+CSS {b:,} -> {a:,} bytes")
     z = ROOT / "dist" / f"{target}-{slug}.zip"
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for f in sorted(out.rglob("*")):
@@ -184,7 +229,7 @@ def build(target, slug):
 
 
 def main():
-    args = sys.argv[1:]
+    args = [a for a in sys.argv[1:] if a != "--no-minify"]
     games = SITE["games"]
     if "--games" in args:
         i = args.index("--games")

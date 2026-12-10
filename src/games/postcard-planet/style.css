@@ -271,4 +271,16 @@ kbd{background:#efe7ff;border-radius:6px;padding:1px 6px;font-family:inherit;fon
 
 /* destination bar on narrow screens: compact continent select, search collapses to an icon until focused */
 @media (max-width:700px){#dCont{max-width:128px;font-size:13px;padding:0 24px 0 10px;background-position:right 8px center}#dSearch{width:38px;padding:0 0 0 30px;font-size:13px}#dSearch::placeholder{color:transparent}#dSearch:focus,#dSearch:not(:placeholder-shown){width:150px;padding-right:8px}#dests{padding-left:6px}.dtools{gap:5px}}
-@media (pointer:coarse){#dCont,#dSearch{height:40px}}
+@media (pointer:coarse){#dCont,#dSearch{height:40px}}/*<v2>*/
+/* v2: next-stop card, graded mystery clues */
+.nexts{position:absolute;left:50%;transform:translateX(-50%);width:max-content;bottom:calc(172px + env(safe-area-inset-bottom));z-index:8;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);background:#fff8ee;border-radius:18px;padding:8px 8px 8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.22);font-weight:800;color:#4b3a7a;font-size:14.5px;animation:tin .35s cubic-bezier(.2,1.5,.4,1)}
+.nexts span{line-height:1.25}.nexts small{display:block;color:#7a6c98;font-size:12.5px}
+.nexts .cta.sm{padding:9px 16px;font-size:15px}.nexts .x{position:static;flex:none}
+.mmul{margin:6px 0 0;font-size:13px;font-weight:900;color:#c0305f}
+.mnext{display:block;width:100%;margin-top:8px;font-size:15px;padding:9px 14px}.mnext small{display:block;font-size:11.5px;opacity:.9}
+.mclu{margin:2px 0 0;font-weight:800;color:#c0305f}
+/* v2 shared kit: next-goal panel (_shared/nextgoal.js) on the Mystery result; daily label done state */
+.res{--cz-ng-bg:#fff;--cz-ng-fg:#2d2350;--cz-ng-muted:#5e5280;--cz-ng-accent:#3fb8a8;--cz-ng-accent2:#7a8cff;--cz-ng-chip:#f3eeff;--cz-ng-radius:16px}
+.res .cz-ng{margin:8px 0 6px}
+#bDaily.dn small{opacity:.9}
+/*</v2>*/

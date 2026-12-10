@@ -14,7 +14,8 @@ Keys: 1/2/3 pose, R turn, E copy the surface under you, Space ready, Esc pause.
 - Camo % = CIE-Lab ΔE colour match + pattern match, sampled at 9 raycast points under the critter's footprint
   (edges and overhangs reduce it), times a pose/surface fit factor. Stars: 90%+ ★★★, 75%+ ★★, else ★.
 - Seek: line-of-sight raycasts plus light cones; suspicion builds faster at low camo. Heartbeat SFX, "?"/"?!"
-  bubbles, slow-mo "Phew!" near misses, caught animation.
+  bubbles, slow-mo "Phew!" near misses, caught animation. "Hold still" (once per level, Space/H): suspicion cannot rise
+  for 2 s. "⏩ ×2" fast-forward of the seek, available after your first win or in the Daily.
 - Tutorial hand, 7 unlockable cosmetic critters (by total stars), level select with stars, tilt-shift post pass.
 - Competitive: Daily Challenge (`LB.dailySeed()`, board `daily-<seed>`, score = 1000 + camo×10 if you survive,
   camo×4 if caught), season board `stars` (total stars), Bronze→Diamond rank badge, daily streak, Share button,
@@ -22,10 +23,11 @@ Keys: 1/2/3 pose, R turn, E copy the surface under you, Space ready, Esc pause.
 - Progress in `localStorage['cozyplay.camo-critter']`. WebAudio SFX plus calm/suspense music (toggles in Settings).
 
 **Ads** (`../_shared/ads.js`)
-- Rewarded, opt-in only: `hide_time` (▶ +10 s, once per level), `xray_hint` (▶ shows the seeker paths as dots),
-  `second_chance` (▶ on the Spotted screen: re-hide for 12 s). The game is fully playable without them.
-- Interstitial: `next_level` (Next after a win), `retry` (Retry after a loss), `level_end` (Levels from a result).
-  Never during play.
+- No ad buttons on any gameplay screen. Rewarded, opt-in only: `hide_time` (+10 s) and `xray_hint` (seeker paths) in
+  the pause menu during the hide phase, level 4+ and Daily; `second_chance` on the Spotted screen, level 4+ and Daily, at
+  most once per level per session. The game is fully playable without them.
+- Interstitial: `next_level` (Next after a win), `level_end` (Levels from a result), `retry` (Retry after a loss) — but
+  never from a Spotted screen that offered the rewarded second chance (one ad type per screen). Never during play.
 
 **Debug API** (`window.__game`): `state`, `phase`, `start()`, `loadLevel(i)`, `daily()`, `hideAt(x,y,z)`,
 `bestSpot()`, `paintFromSurface()`, `paintColor(hex)`, `setPose(name)`, `rotate()`, `skipToSeek()`,
@@ -34,3 +36,4 @@ Example loop: `loadLevel(3); b=bestSpot(); hideAt(b.x,b.y,b.z); paintFromSurface
 
 Files: index.html, style.css, game.js (main), world.js (rooms/levels/colour maths), actors.js (critter/seekers),
 audio.js (synth).
+- v2 shared daily kit (`docs/v2/SHARED_KIT.md`): `_shared/daily.js` = Daily label ("Not played yet · 13h left" / "Done ✓ · next in …"), UTC reset and a forgiving streak (**any level win counts**, was: daily wins only; 1 freeze per 7 days, max 2; old `streak`/`sday` migrated once and no longer written). Streak milestones 3/7/14/30 gift the next locked critter (`save.gift`, cosmetic). Win screen: `_shared/nextgoal.js` panel (stars to the next critter + daily/streak chips). Daily share = kit emoji line. Debug: `__game.dailyKit`.

@@ -2,6 +2,10 @@
  window.__game QA API: state ('loading'|'title'|'playing'|'paused'|'won'|'lost'), phase ('hide'|'seek'|'caught'|'done'),
  start(), loadLevel(i 0..31), daily(), hideAt(x,y,z)->{ok,camo}, bestSpot()->{x,y,z,pose}, paintFromSurface(),
  paintColor(hex), setPose('flat'|'ball'|'tall'), rotate(), skipToSeek(), debugWin(), debugLose(), camoScore(), speed(n), info()
+ v2: seek phase has 'Hold still' (1 charge/level: suspicion can't rise for 2 s) and a x2 fast-forward (after the first win, or in
+ the Daily). No ad buttons during play: +10 s / X-ray live in the pause menu (level 4+); the Spotted screen shows EITHER the
+ rewarded second chance (level 4+, once per level per session, then Retry has no interstitial) OR an interstitial on Retry.
+ v2: dailyKit = the shared daily-kit instance (_shared/daily.js): dailyKit.view(), dailyKit.state
 */
 import*as THREE from'three';
 import{Ads}from'../_shared/ads.js';
@@ -9,6 +13,8 @@ import{LB}from'../_shared/leaderboard.js';
 import{tex,match,levelDef,dailyDef,buildRoom,NLEVELS,PALETTE}from'./world.js';
 import{makeCritter,makeBot,makeDrone,equipLight,Particles,SKINS,POSES}from'./actors.js';
 import{Sfx}from'./audio.js';
+import{createDaily,emojiBar}from'../_shared/daily.js';
+import{nextGoal}from'../_shared/nextgoal.js';
 const sfx=(n,a)=>Sfx.play(n,a);
 const{PI,abs,atan,atan2,ceil,cos,exp,floor,hypot,max,min,pow,random,round,sin,tan}=Math;
 const SLUG='camo-critter',SHARE_URL='https://cozyplay-games.pages.dev/camo-critter/',KEY='cozyplay.'+SLUG;
@@ -21,14 +27,16 @@ const V3=THREE.Vector3,UP=new V3(0,1,0);
 const clamp=(v,a,b)=>max(a,min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(k,dt)=>1-exp(-k*dt);
 const easeOut=t=>1-pow(1-t,3),easeBack=t=>1+2.7*pow(t-1,3)+1.7*pow(t-1,2);
 const t1=new V3(),t2=new V3(),t3=new V3(),m4=new THREE.Matrix4(),nm=new THREE.Matrix3(),q1=new THREE.Quaternion();
-const save={stars:[],skin:0,sound:true,music:true,blur:true,tut:false,streak:0,sday:0,dbest:{}};
+const save={stars:[],skin:0,sound:true,music:true,blur:true,tut:false,streak:0,sday:0,dbest:{},ff:false,gift:[]};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY))||{});}catch(e){/* storage unavailable */}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){/* ignore */}};
+// v2 shared daily kit: UTC day, forgiving streak (ANY level win counts; migrates streak/sday once), labels, share line.
+// The old streak/sday fields stay in the save for older builds but are no longer written.
+const DL=createDaily(SLUG);let NG=null;
 const totalStars=()=>save.stars.reduce((a,b)=>a+(b||0),0);
 const RANKS=[['Bronze',0],['Silver',15],['Gold',35],['Platinum',60],['Diamond',85]];
 const rankOf=n=>RANKS.reduce((r,x,i)=>(n>=x[1]?i:r),0);
-const today=()=>floor(Date.now()/864e5);
-const streakNow=()=>(save.sday>=today()-1?save.streak:0);
+const streakNow=()=>DL.view().n;
 const unlocked=i=>i===0||save.stars[i-1]>0||save.stars[i]>0;
 const nextLevel=()=>{for(let i=0;i<NLEVELS;i++)if(!save.stars[i])return i;return NLEVELS-1;};
 let renderer;
@@ -80,7 +88,8 @@ const blob=new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),new THREE.MeshStan
 blob.visible=false;scene.add(blob);
 const rc=new THREE.Raycaster();
 const S={state:'loading',ph:'none',level:0,time:0,camo:0,paint:null,pose:'ball',yaw:0,p:new V3(),n:new V3(0,1,0),
- sus:0,peak:0,lastSeen:0,slow:0,ts:1,speed:1,tut:0,flash:0,sq:0,sqv:0,heart:0,endT:0,ad:{}};
+ sus:0,peak:0,lastSeen:0,slow:0,ts:1,speed:1,tut:0,flash:0,sq:0,sqv:0,heart:0,endT:0,ad:{},hold:0,held:false};
+const offered=new Set();// levels whose Spotted screen already offered the rewarded second chance this session
 let def=null,hideList=[],seekers=[],xray=null,T=0,tweens=[];
 const tween=(d,f,done,ez=easeOut)=>{const o={d,t:0,f,done,ez};tweens.push(o);f(0);return o;};
 const fx=$('fx');
@@ -215,10 +224,10 @@ function placeStart(){
  if(h)moveTo(h,true);
 }
 function beginLevel(i,daily){
- S.daily=!!daily;S.level=daily?0:clamp(i|0,0,NLEVELS-1);
+ S.daily=!!daily;S.seed=daily?LB.dailySeed():0;S.level=daily?0:clamp(i|0,0,NLEVELS-1);
  buildWorld(daily?dailyDef(LB.dailySeed()):levelDef(S.level));
  placeStart();S.ad={};
- Object.assign(S,{state:'playing',ph:'hide',time:def.hide,sus:0,peak:0,slow:0,paused:false,busy:false});
+ Object.assign(S,{state:'playing',ph:'hide',time:def.hide,sus:0,peak:0,slow:0,paused:false,busy:false,hold:0,held:false,holdTip:false});show('seekCtl',false);S.uiK='';
  ['title','winM','loseM','levelsP','skinsP','pauseP','howP'].forEach(id=>show(id,false));
  show('hud');show('dock');show('camo');show('seekBar',false);show('palette',false);setDropper(false);
  $('adTime').disabled=$('adXray').disabled=false;
@@ -237,7 +246,7 @@ function rehide(){
  const old=S.p.clone(),on=S.n.clone();
  Object.assign(S,{state:'playing',ph:'hide',time:12,sus:0,peak:0,slow:0});
  setCritMat(S.paint);S.p.copy(old);S.n.copy(on);
- show('loseM',false);show('dock');show('seekBar',false);cam.zoom=1;
+ show('loseM',false);show('dock');show('seekBar',false);cam.zoom=1;S.hold=0;S.held=false;show('seekCtl',false);S.uiK='';
  Sfx.music('hide');banner('Hide again!');updateCamo();
 }
 function startSeek(){
@@ -245,31 +254,45 @@ function startSeek(){
  S.ph='seek';endTut();setDropper(false);show('palette',false);show('dock',false);show('seekBar');
  clearXray();banner('Ready or not!');sfx('go');Sfx.music('seek');updateCamo();
  seekers.forEach(s=>{s.bub.style.opacity=0;});
+ seekUI();
+}
+const ffOk=()=>S.daily||totalStars()>0;
+function seekUI(){
+ const on=S.ph==='seek'&&S.state!=='title',k=[on,S.held,S.hold>0,!S.held&&S.sus>.25,ffOk(),save.ff].join();
+ if(S.hold>0||S.uiK!==k)$('holdRing').style.width=(S.hold>0?S.hold/2*100:0)+'%';
+ if(S.uiK===k)return;S.uiK=k;show('seekCtl',on);if(!on)return;
+ const hb=$('holdBtn');hb.disabled=S.held&&S.hold<=0;hb.classList.toggle('on',S.hold>0);hb.classList.toggle('pulse',!S.held&&S.sus>.25);
+ hb.querySelector('span').textContent=S.hold>0?'Holding…':S.held?'Used':'Hold still';
+ show('ffBtn',ffOk());$('ffBtn').setAttribute('aria-pressed',!!save.ff);
+}
+function holdStill(){
+ if(S.ph!=='seek'||S.state!=='playing'||S.held)return;
+ S.held=true;S.hold=2;sfx('pop');kick(6);banner('Holding still…');seekUI();
 }
 function win(){
  if(S.ph!=='seek')return;
- S.ph='done';S.state='won';Ads.gameplayStop();
- const stars=S.camo>=90?3:S.camo>=75?2:1;
+ S.ph='done';S.state='won';Ads.gameplayStop();show('seekCtl',false);S.uiK='';
+ const stars=S.camo>=90?3:S.camo>=75?2:1,ts0=totalStars();
  let newBest=false,board,score;
  if(S.daily){
   const seed=LB.dailySeed();score=1000+S.camo*10;board='daily-'+seed;
   newBest=score>(save.dbest[seed]||0);save.dbest={[seed]:max(score,save.dbest[seed]||0)};
-  const d=today();if(save.sday!==d){save.streak=save.sday===d-1?save.streak+1:1;save.sday=d;}
  }else{
   newBest=stars>(save.stars[S.level]||0);save.stars[S.level]=max(stars,save.stars[S.level]||0);
   board='stars';score=totalStars();
  }
  persist();
+ S.ev=S.daily&&S.seed===DL.seed()?DL.dailyDone({score}):DL.play();grantGifts();
  Sfx.music(null);sfx('win');
  const c=critCenter(t2).clone();
  parts.burst(c,['#ff7a7a','#ffd34d','#7fd66b','#6fa8ff','#c9a7ff'],RM?20:60,3.2,{flat:true,life:1.6,g:5});
  kick(10);setCritMat(S.paint);
  tween(.7,t=>{crit.jig.position.y=sin(PI*t)*.7;crit.jig.rotation.y=t*PI*2;},()=>{crit.jig.position.y=0;crit.jig.rotation.y=0;});
- setTimeout(()=>showWin(stars,newBest,board,score),1100);
+ setTimeout(()=>showWin(stars,newBest,board,score,ts0),1100);
 }
 function caught(s){
  if(S.ph!=='seek')return;
- S.ph='caught';Ads.gameplayStop();
+ S.ph='caught';Ads.gameplayStop();show('seekCtl',false);S.uiK='';
  bub(s,'!','x');
  sfx('alert');Sfx.music(null);setTimeout(()=>sfx('caught'),350);
  S.slow=RM?0:.8;cam.zoom=.55;cam.shake=RM?0:.25;
@@ -339,6 +362,9 @@ function updSeekers(dt){
   s.bub.style.left=x+'px';s.bub.style.top=y+'px';
  });
  if(seek){
+  if(S.hold>0){S.hold=max(0,S.hold-dt);}
+  if(!S.held&&!S.holdTip&&S.sus>.25){S.holdTip=true;toast('A light is close — tap Hold still!');}
+  seekUI();
   S.sus=max(0,...seekers.map(s=>s.sus));
   $('susBar').style.width=S.sus*100+'%';
   if(anySeen){S.lastSeen=T;S.peak=max(S.peak,S.sus);S.heart-=dt;if(S.heart<=0){sfx('heart');S.heart=.85-S.sus*.4;}}
@@ -353,6 +379,7 @@ function detect(s,dt){
  const inCone=d<s.len&&v.angleTo(dir)<s.half,near=s.kind==='bot'&&d<1.1;
  let seen=false;
  if(inCone||near){const h=cast(eye,v,d);seen=!h||h.distance>d-.3;}
+ if(seen&&S.hold>0)return seen; // holding still: the seeker can't get more suspicious
  if(seen){
   const rate=s.sens*pow(1-S.camo/100,1.5)*2.4*(1.25-.6*d/s.len)*(inCone?1:.6);
   s.sus=min(1,s.sus+rate*dt);
@@ -423,6 +450,7 @@ function tap(x,y){
 addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
  if(e.key==='Escape'){if(S.state==='playing')openPause();else if(S.state==='paused')resume();return;}
+ if(S.state==='playing'&&S.ph==='seek'&&(e.key===' '||e.key.toLowerCase()==='h')&&e.target.tagName!=='BUTTON'){e.preventDefault();holdStill();return;}
  if(S.state!=='playing'||S.ph!=='hide'||S.busy)return;
  const k=e.key.toLowerCase();
  const ps=['flat','ball','tall'][k-1];if(ps)setPose(ps);
@@ -438,19 +466,25 @@ PALETTE.forEach(c=>{const b=document.createElement('button');b.style.background=
 for(const k in POSES)on('p'+k[0].toUpperCase()+k.slice(1),()=>hiding()&&setPose(k));
 on('tRot',()=>hiding()&&rotate());
 on('readyBtn',()=>{click();startSeek();});
+on('holdBtn',holdStill);
+on('ffBtn',()=>{click();save.ff=!save.ff;persist();seekUI();toast(save.ff?'Fast-forward on':'Normal speed');});
 const adBtn=(id,name,ok,grant)=>on(id,async()=>{if(!ok()||S.ad[id]||S.busy)return;S.busy=true;$(id).disabled=true;const r=await Ads.reward(name);S.busy=false;if(r&&ok()){S.ad[id]=1;grant();}else $(id).disabled=false;});
-adBtn('adTime','hide_time',hiding,()=>{S.time+=10;sfx('coin');const r=$('timer').getBoundingClientRect();floatText('+10 s',r.left+r.width/2,r.bottom+14,'#7fe08a');});
-adBtn('adXray','xray_hint',hiding,()=>{showXray();sfx('coin');toast('Seeker paths revealed!');});
+adBtn('adTime','hide_time',hiding,()=>{S.time+=10;sfx('coin');tx('adTime','✓ +10 s added');toast('+10 s hiding time');});
+adBtn('adXray','xray_hint',hiding,()=>{showXray();sfx('coin');tx('adXray','✓ Seeker paths shown');toast('Seeker paths revealed!');});
 adBtn('adSecond','second_chance',()=>S.state==='lost',rehide);
 on('pauseBtn',()=>{click();openPause();});
-function openPause(){if(S.state!=='playing')return;S.prev=S.state;S.state='paused';S.paused=true;tx('pauseH','Paused');tx('resumeBtn','Resume');show('resumeBtn');show('quitBtn');openModal('pauseP');Sfx.suspend(true);}
+function openPause(){if(S.state!=='playing')return;S.prev=S.state;S.state='paused';S.paused=true;tx('pauseH','Paused');tx('resumeBtn','Resume');show('resumeBtn');show('quitBtn');
+ show('helpRow',S.ph==='hide'&&(S.daily||S.level>=3));
+ if(!S.ad.adTime){tx('adTime','▶ Watch ad: +10 s hiding time');$('adTime').disabled=false;}else $('adTime').disabled=true;
+ if(!S.ad.adXray){tx('adXray','▶ Watch ad: X-ray seeker paths');$('adXray').disabled=false;}else $('adXray').disabled=true;
+ openModal('pauseP');Sfx.suspend(true);}
 function resume(){show('pauseP',false);if(S.state==='paused'){S.state=S.prev;S.paused=false;}Sfx.suspend(false);}
 on('resumeBtn',()=>{resume();click();});
 on('quitBtn',()=>{resume();toTitle();});
-on('setBtn',()=>{click();tx('pauseH','Settings');tx('resumeBtn','Close');show('resumeBtn');show('quitBtn',false);openModal('pauseP');});
+on('setBtn',()=>{click();show('helpRow',false);tx('pauseH','Settings');tx('resumeBtn','Close');show('resumeBtn');show('quitBtn',false);openModal('pauseP');});
 on('resetBtn',()=>{openModal('confirmP');});
 on('cfNo',()=>show('confirmP',false));
-on('cfYes',()=>{Object.assign(save,{stars:[],skin:0,tut:false,streak:0,sday:0,dbest:{}});persist();crit.setSkin(SKINS[0]);show('confirmP',false);show('pauseP',false);S.paused=false;toTitle();toast('Progress reset');});
+on('cfYes',()=>{Object.assign(save,{stars:[],skin:0,tut:false,streak:0,sday:0,dbest:{},gift:[]});persist();DL.reset();crit.setSkin(SKINS[0]);show('confirmP',false);show('pauseP',false);S.paused=false;toTitle();toast('Progress reset');});
 [['optSound','sound'],['optMusic','music'],['optBlur','blur']].forEach(([id,k])=>{const el=$(id);el.checked=save[k];el.addEventListener('change',()=>{save[k]=el.checked;persist();Sfx.set(save.sound,save.music);});});
 Sfx.set(save.sound,save.music);
 on('pHow',()=>openModal('howP'));on('howBtn',()=>{click();openModal('howP');});
@@ -463,15 +497,15 @@ const boards=()=>[{id:'daily-'+LB.dailySeed(),label:'Daily',format:v=>v+' pts'},
 const openLB=()=>{click();LB.openPanel(SLUG,S.daily?boards():boards().reverse(),{onName:v=>{if(v){show('nickBox',false);LB.submit(SLUG,'stars',totalStars());}}});};
 on('lbBtn',openLB);on('nickBox',openLB);on('winLb',openLB);on('loseLb',openLB);
 on('winLv',async()=>{await Ads.interstitial('level_end');openLevels();});
-on('loseLv',async()=>{await Ads.interstitial('level_end');openLevels();});
+on('loseLv',async()=>{if(!S.loseOffer)await Ads.interstitial('level_end');openLevels();});
 on('winNext',async()=>{
  show('winM',false);await Ads.interstitial('next_level');
  if(S.daily)toTitle();else if(S.level+1<NLEVELS)beginLevel(S.level+1);else{toTitle();toast('You finished every room!');}
 });
-on('retryBtn',async()=>{show('loseM',false);await Ads.interstitial('retry');beginLevel(S.level,S.daily);});
+on('retryBtn',async()=>{show('loseM',false);if(!S.loseOffer)await Ads.interstitial('retry');beginLevel(S.level,S.daily);});
 on('winShare',async()=>{
  if(window.CZ_PORTAL)return;
- const txt=S.daily?`I stayed hidden in today's Camo Critter daily with ${S.camo}% camo! Can you blend in better?`:`I hid at ${S.camo}% camo on level ${S.level+1} of Camo Critter (${'★'.repeat(save.stars[S.level]||1)}). Can you spot me?`;
+ const txt=S.daily?DL.share({title:'Camo Critter',parts:[`${emojiBar(S.camo/100)} ${S.camo}% camo`]})+' Can you blend in better?':`I hid at ${S.camo}% camo on level ${S.level+1} of Camo Critter (${'★'.repeat(save.stars[S.level]||1)}). Can you spot me?`;
  try{if(navigator.share){await navigator.share({title:'Camo Critter',text:txt,url:SHARE_URL});return;}}catch(e){if(e&&e.name==='AbortError')return;}
  try{await navigator.clipboard.writeText(txt+' '+SHARE_URL);toast('Copied to clipboard!');}catch(e){toast(SHARE_URL);}
 });
@@ -487,17 +521,17 @@ function openLevels(){
  openModal('levelsP');
 }
 function openSkins(){
- const ts=totalStars();tx('skStars',`★ ${ts}`);
- $('skGrid').innerHTML=SKINS.map((k,i)=>`<button class="skin ${ts >= k.need?'':'lock'} ${save.skin===i?'on':''}" data-i="${i}" aria-label="${k.name}${ts >= k.need?'':', needs ' + k.need + ' stars'}"><i style="background:${k.col}"></i>${k.name}<small>${ts >= k.need?(save.skin===i?'Selected':'Tap to wear'):'★ ' + k.need}</small></button>`).join('');
+ const ts=totalStars(),ok=(k,i)=>ts>=k.need||save.gift.includes(i);tx('skStars',`★ ${ts}`);
+ $('skGrid').innerHTML=SKINS.map((k,i)=>`<button class="skin ${ok(k,i)?'':'lock'} ${save.skin===i?'on':''}" data-i="${i}" aria-label="${k.name}${ok(k,i)?'':', needs ' + k.need + ' stars'}"><i style="background:${k.col}"></i>${k.name}<small>${ok(k,i)?(save.skin===i?'Selected':ts<k.need?'🔥 Streak gift':'Tap to wear'):'★ ' + k.need}</small></button>`).join('');
  $('skGrid').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
   const i=+b.dataset.i,k=SKINS[i];
-  if(totalStars()<k.need){toast(`Collect ${k.need} stars to unlock ${k.name}`);sfx('click');return;}
+  if(!ok(k,i)){toast(`Collect ${k.need} stars to unlock ${k.name}`);sfx('click');return;}
   save.skin=i;persist();applySkin();sfx('pop');openSkins();
  }));
  cam.zoom=.5;show('title',false);openModal('skinsP');
 }
 function applySkin(){crit.setSkin(SKINS[save.skin]||SKINS[0]);crit.setPose(POSES[S.pose].s);S.paint={p:'plain',a:crit.skin.col,b:crit.skin.col};setCritMat(S.paint);kick(8);}
-function showWin(stars,newBest,board,score){
+function showWin(stars,newBest,board,score,ts0){
  tx('winH',S.daily?'Daily done!':['','Hidden!','Sneaky!','Invisible!'][stars]);
  tx('winCamo',S.camo);show('winBest',newBest);
  const sts=$('winM').querySelectorAll('.st');sts.forEach(s=>s.classList.remove('on'));
@@ -505,6 +539,9 @@ function showWin(stars,newBest,board,score){
  tx('winSub',S.daily?`Score ${score} · ${streakNow()}-day streak`:`${ts} stars total · ${r} rank`);
  tx('winNext',S.daily?'Done':'Next ▶');
  show('nickBox',!LB.name());
+ if(NG)NG.destroy();NG=nextGoal({goal:goalData(ts0),daily:DL,compact:innerHeight<760||innerWidth<500});$('winGoal').replaceChildren(NG.el);
+ const ev=S.ev||{},msg=[ev.milestones&&ev.milestones.length?`🔥 ${ev.milestones[ev.milestones.length-1]}-day streak!${S.giftMsg||''}`:'',ev.earnedFreeze?'❄️ Streak freeze earned: a missed day won\'t break your streak':'',ev.usedFreezes?'❄️ A streak freeze saved your streak!':''].filter(Boolean).join(' ');S.giftMsg='';
+ tx('winMs',msg);show('winMs',!!msg);
   openModal('winM');
  for(let i=0;i<stars;i++)setTimeout(()=>{sts[i].classList.add('on');sfx('star',i);},350+i*280);
  LB.submit(SLUG,board,score).then(res=>{if(res.ok&&res.rank&&S.state==='won')$('winSub').textContent+=` · #${res.rank} worldwide`;});
@@ -514,23 +551,38 @@ const TIPS=['Tip: use the dropper on the spot you sit on to copy its exact colou
 function showLose(){
  tx('loseCamo',S.camo);
  tx('loseTip',S.camo<60?TIPS[0]:def.drones.length&&S.p.y>.5?'Tip: the lantern drone looks down — high spots aren\'t safe!':TIPS[1+(random()*3|0)]);
- show('adSecond',!S.ad.adSecond);$('adSecond').disabled=false;
+ const key=S.daily?'d':S.level;S.loseOffer=(S.daily||S.level>=3)&&!S.ad.adSecond&&!offered.has(key);
+ if(S.loseOffer)offered.add(key);show('adSecond',S.loseOffer);$('adSecond').disabled=false;
  openModal('loseM');
+}
+// next-goal panel: stars to the next critter (gifted ones skipped), else rooms cleared
+function goalData(from){
+ const ts=totalStars(),i=SKINS.findIndex((k,j)=>k.need>ts&&!save.gift.includes(j));
+ if(i>0)return{label:'Next critter',name:SKINS[i].name,cur:ts,max:SKINS[i].need,from,unit:'stars',icon:'⭐',doneText:'Unlocked! Open Critters to wear it.'};
+ return{label:'Collection',name:'Rooms cleared',cur:save.stars.filter(Boolean).length,max:NLEVELS,icon:'🏠',doneText:'Every room cleared!'};
+}
+// streak milestones (3/7/14/30 days): each gifts the next locked critter (cosmetic only); kept unclaimed if none is left
+function grantGifts(boot){
+ for(const m of DL.pendingMilestones()){
+  const ts=totalStars(),i=SKINS.findIndex((k,j)=>j>0&&k.need>ts&&!save.gift.includes(j));if(i<0)return;
+  save.gift.push(i);persist();DL.claim(m);
+  const t=` ${SKINS[i].name} joins your critters!`;if(boot)setTimeout(()=>toast(`🔥 ${m}-day streak!`+t),1500);else S.giftMsg=t;
+ }
 }
 function updTitle(){
  const ts=totalStars(),r=rankOf(ts);
  tx('starTotal',ts);
  const rc_=$('rankChip');rc_.style.background=`hsl(${[28,215,45,180,265][r]},55%,55%)`;rc_.innerHTML=ic('gem')+RANKS[r][0];
- const sn=streakNow();show('streakChip',sn>0);tx('streakN',sn);
+ const v=DL.view(),sl=DL.streakLabel(),fz=v.freezes?` · ❄️${v.freezes}`:'';$('streakChip').title=sl;
+ tx('streakChip',innerWidth>=500?sl:v.n<=0?'🔥 Start a streak':v.atRisk?`🔥${v.n} · play today${fz}`:`🔥 ${v.n}-day streak${fz}`);// short form fits one chip row on phones
  tx('playLv','Level '+(nextLevel()+1));
- const ms=864e5-Date.now()%864e5;
- tx('dailyCd',(save.dbest[LB.dailySeed()]>=1000?'Done ✓ · ':'')+`new in ${floor(ms/36e5)}h ${floor(ms/6e4)%60}m`);
+ const l=DL.label();tx('dailyCd',l.short);$('dailyBtn').setAttribute('aria-label','Daily Challenge: '+l.long);$('dailyBtn').classList.toggle('dn',l.done);
 }
 setInterval(()=>S.state==='title'&&updTitle(),1000);
 function toTitle(){
  Ads.gameplayStop();
  ['hud','winM','loseM','levelsP','pauseP','skinsP'].forEach(id=>show(id,false));
- S.state='title';S.ph='none';S.daily=false;S.tut=0;endTut();
+ S.state='title';S.ph='none';S.daily=false;S.tut=0;endTut();show('seekCtl',false);S.uiK='';
  buildWorld(levelDef(max(0,nextLevel()-1)%7));
  placeStart();const h=cast(new V3(.2,4,.9),new V3(0,-1,0));h&&moveTo(h,true);cam.zoom=1;cam.dy=0;cam.dp=0;
  seekers.forEach(s=>{s.want=-.5;});
@@ -581,7 +633,7 @@ function loop(now){
  const raw=min(.1,(now-last)/1000);last=now;
  const rdt=S.paused||S.adPause?0:raw;
  S.slow-=rdt;S.ts=lerp(S.ts,S.slow>0?.3:1,damp(8,rdt));
- const dt=rdt*S.ts*S.speed;T+=dt;
+ const dt=rdt*S.ts*S.speed*(save.ff&&ffOk()&&S.ph==='seek'&&S.state==='playing'?2:1);T+=dt;
  for(let i=tweens.length-1;i>=0;i--){const o=tweens[i];o.t=min(1,o.t+dt/o.d);o.f(o.ez(o.t));if(o.t>=1){tweens.splice(i,1);o.done&&o.done();}}
  S.sqv+=(-170*S.sq-11*S.sqv)*dt;S.sq+=S.sqv*dt;S.sq=clamp(S.sq,-.35,.35);
  const br=sin(T*(S.ph==='seek'?1.2:2.4))*(S.ph==='seek'?.012:.03),tr=S.ph==='seek'&&S.sus>.3?sin(T*60)*.02*S.sus:0;
@@ -612,7 +664,7 @@ function loop(now){
 Ads.init({onPause:()=>{S.adPause=true;Sfx.suspend(true);},onResume:()=>{S.adPause=false;Sfx.suspend(false);},onMute:()=>Sfx.mute(true),onUnmute:()=>Sfx.mute(false)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(S.state==='playing'&&(S.ph==='hide'||S.ph==='seek'))openPause();Sfx.suspend(true);}else if(!S.paused)Sfx.suspend(false);});
 window.__game={
- get state(){return S.state;},get phase(){return S.ph;},get level(){return S.level;},get time(){return S.time;},
+ dailyKit:DL,get state(){return S.state;},get phase(){return S.ph;},get level(){return S.level;},get time(){return S.time;},
  start(){beginLevel(nextLevel());return S.state;},
  loadLevel(i){beginLevel(i);return{level:S.level,name:def.name,hide:def.hide,seekers:seekers.length};},
  daily(){beginLevel(0,true);return def.name;},
@@ -633,6 +685,7 @@ window.__game={
 };
 resize();updCam(0,1);
 crit.setSkin(SKINS[save.skin]||SKINS[0]);
+grantGifts(true);
 toTitle();
 renderer.compile(scene,camera);
 show('loading',false);
