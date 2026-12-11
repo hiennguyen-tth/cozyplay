@@ -28,7 +28,7 @@ e.check("before playing: daily label 'Not played yet' with UTC countdown", t["d"
 e.check("daily button aria-label uses the long label", t["aria"] == "Daily Challenge: Today's challenge — not played yet", t["aria"])
 e.check("migrated local-date streak (6, 2026-12-8) -> at risk today", "Play today to keep your 🔥6" in t["s"], t["s"])
 e.check("migration recorded from the old save", t["mig"] == "legacy:snow-globe", t["mig"])
-e.check("milestone 3 reached by migration but left unclaimed (no cosmetic yet)", t["ms"][0]["reached"] and not t["ms"][0]["claimed"], t["ms"])
+e.check("milestone 3 reached by migration and granted at boot (v2.1: Silver globe trim)", t["ms"][0]["reached"] and t["ms"][0]["claimed"], t["ms"])
 sv = e.ev("__game.save")
 e.check("game's own v1->v2 migration still ran; S.streak no longer advanced on boot", sv.get("v") == 2 and sv["streak"]["n"] == 6, sv["streak"])
 

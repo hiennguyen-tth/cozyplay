@@ -36,3 +36,4 @@ planner — node-testable), `audio.js` (WebAudio SFX/music + mic meter).
 `state`, `start()`, `startLevel(i)`, `startDaily()`, `setVolume(v|null)`, `walk(bool)`, `tapJump(p)`, `autoplay(bool)`,
 `debugWin()`, `debugFail()`, `stats()`, `levelCount`.
 - v2 shared daily kit (`docs/v2/SHARED_KIT.md`): `_shared/daily.js` = Daily label, UTC reset, forgiving streak (any won level or the daily counts; freezes; old `sk`/`sd` migrated once, no longer written). Streak milestones 3/7/14/30 gift the cheapest hat not owned (cosmetic). End card: `_shared/nextgoal.js` panel (coins to the next hat, then stars to the next rank) + daily/streak chips. Daily share = kit emoji line. Debug: `__game.daily`.
+- v2.1 (`docs/v2.1/crazygames-readiness.md`): gameplay start re-sent after a checkpoint respawn, no stop at boot; end-card actions sticky with the nickname prompt below them.

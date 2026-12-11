@@ -300,6 +300,7 @@ function play(i, opts = {}) {
 function respawn() {
   const f = lv.flags[run.cp]; run.s = L.newPlayer(f.x, f.y, f.k);
   hideAll(); $('hud').hidden = false; G.state = 'playing'; updCoins(); pip.rotation.set(0, -0.5, 0); FX.sparkle(f.x, f.y + 0.5, 0xffffff, 16); Sfx.play('pop');
+  Ads.gameplayStart(); // v2.1: playing again after a checkpoint respawn (the death sent gameplayStop)
 }
 
 // ---------- events ----------
@@ -393,7 +394,8 @@ function coinFly(x, y) {
 }
 function updCoins() { document.querySelectorAll('.cCoin').forEach((e) => { e.textContent = run && G.state === 'playing' ? run.coins : S.coins; }); }
 function toTitle() {
-  G.state = 'title'; camMode = 'title'; Ads.gameplayStop(); hideAll();
+  if (G.state !== 'loading' && G.state !== 'title') Ads.gameplayStop(); // no stray stop at boot
+  G.state = 'title'; camMode = 'title'; hideAll();
   newRun(L.genLevel(min(S.un, L.COUNT - 1)));
   $('hud').hidden = true; $('title').hidden = false; pip.rotation.set(0, -0.9, 0);
   updCoins(); $('streak').hidden = false; countdown();

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { Ads } from '../_shared/ads.js';
 import { LB } from '../_shared/leaderboard.js';
-import { W, N, CELL, HARBOR, makeIsland, cellsInRadius, tally, PTS } from './island.js';
+import { W, N, CELL, HARBOR, makeIsland, cellsInRadius, tally, PTS, mapMax } from './island.js';
 import * as WD from './world.js';
 import { InkMap, INKS, renderMap, renderCard, viewOf } from './map.js';
 import { sfx, unlock, setOpts, seaLevel } from './audio.js';
@@ -309,7 +309,7 @@ function lampOut() {
     if (V.mode === 'voyage' && !V.adUsed) {
       modal(`<h2>Lamp out!</h2><p>You are adrift in the fog. A fishing boat can tow you home, but your map gets soaked: <b>half points</b> and no commission pay.</p>
         <button class="pbtn ad" id="mAd">▶ Watch ad: refill the lamp (+40 oil)</button><button class="pbtn" id="mTow">Get towed home</button>`);
-      on('#mAd', async () => { const ok = await Ads.reward('refill-oil'); closeModal(); if (ok) { V.adUsed = true; V.oil = 40; V.low = false; state = 'playing'; Ads.gameplayStart(); $('#vig').classList.remove('low'); toast('🕯 The lamp flares back to life!'); } else endRun(false); });
+      on('#mAd', async () => { const ok = await Ads.reward('refill-oil'); if (!ok) return; /* no ad: nothing granted, the card stays open (the ads adapter shows "No ad available right now") */ closeModal(); if (ok) { V.adUsed = true; V.oil = 40; V.low = false; state = 'playing'; Ads.gameplayStart(); $('#vig').classList.remove('low'); toast('🕯 The lamp flares back to life!'); } else endRun(false); });
       on('#mTow', () => { closeModal(); endRun(false); });
     } else endRun(false);
   }, 1600);
@@ -351,7 +351,7 @@ function endRun(returned) {
 }
 function results(t, returned, newBest, dailyNew, rankUp) {
   const rows = [
-    [`Coastline charted (${t.coastPct}%)`, t.coast * PTS.coast], [`Land surveyed (${t.landPct}%)`, t.land * PTS.land],
+    [`🗺 Island mapped: ${t.mapPct}%`, 0, 1], [`Coastline charted (${t.coastPct}%)`, t.coast * PTS.coast], [`Land surveyed (${t.landPct}%)`, t.land * PTS.land],
     ['Shallows sounded', t.shallow * PTS.shallow], [`Wonders sketched (${t.wonders}/${isl.disc.length})`, t.wonderPts],
   ];
   if (returned) rows.push([`Commissions (${t.done.filter(Boolean).length}/3)`, t.comm], [`Oil left (${Math.floor(V.oil)})`, t.oilPts]);
@@ -364,7 +364,7 @@ function results(t, returned, newBest, dailyNew, rankUp) {
     <div id="resMap"></div></div><div>
     <div class="total" id="resTot">0</div>
     ${newBest || dailyNew ? `<span class="newb">${dailyNew && isDaily ? 'New best today!' : 'New best!'}</span>` : ''}
-    <ul class="tally">${rows.map(([k, v], i) => `<li class="${v < 0 ? 'neg' : ''}" style="animation-delay:${0.15 + i * 0.12}s"><span>${k}</span><b>${v < 0 ? '−' + fmt(-v) : '+' + fmt(v)}</b></li>`).join('')}</ul>
+    <ul class="tally">${rows.map(([k, v, hd], i) => `<li class="${v < 0 ? 'neg' : ''}${hd ? ' hd' : ''}" style="animation-delay:${0.15 + i * 0.12}s"><span>${k}</span><b>${hd ? '' : v < 0 ? '−' + fmt(-v) : '+' + fmt(v)}</b></li>`).join('')}</ul>
     ${rankUp ? `<p>🎉 New rank: <b>${RANKS[rk][0]}</b> (bigger lamp and tank on voyages)</p>` : ''}
     <p class="sm">${RANKS[rk][0]} · ${fmt(sv.fame)} fame${nx ? ` · next: ${nx[0]} at ${fmt(nx[1])}` : ''}${isDaily ? ` · 🔥 streak ${sv.streak.n || 0}` : ''}</p>
     <div class="fame"><b style="width:${fameP}%"></b></div>
@@ -385,14 +385,14 @@ function results(t, returned, newBest, dailyNew, rankUp) {
   on('#mShare', () => share(t));
   on('#mFame', async () => { const ok = await Ads.reward('double-fame'); if (ok && !V.famed) { V.famed = true; sv.fame += t.total; persist(); toast(`+${fmt(t.total)} fame`); const b = $('#mFame'); if (b) b.remove(); } });
   on('#mAgain', async () => { closeModal(); await Ads.interstitial('run-end'); startRun(V.mode, isDaily ? today() : (Math.random() * 1e9) | 0); });
-  on('#mHome', async () => { closeModal(); await Ads.interstitial('run-end'); toTitle(); });
+  on('#mHome', () => { closeModal(); toTitle(); }); // no midgame ad on a navigation button (CrazyGames ad rules)
 }
 function cardCanvas(t) {
   const who = LB.name() ? 'Charted by ' + LB.name() : 'Charted by a wandering cartographer';
   return renderCard({
     isl, revealed: V.rev, mask, found: V.found, route: V.route, ink: map.ink, score: t.total,
     sub: `${who} · ${V.mode === 'daily' ? "Daily isle " + dayStr(V.seed) : 'Uncharted voyage'}`,
-    line: `Coast ${t.coastPct}% · Wonders ${t.wonders}/${isl.disc.length} · ${V.returned ? 'Docked safely' : 'Towed home'}`,
+    line: `Map ${t.mapPct}% · Coast ${t.coastPct}% · Wonders ${t.wonders}/${isl.disc.length} · ${V.returned ? 'Docked safely' : 'Towed home'}`,
     url: URL_ ? URL_.replace('https://', '') : '',
   });
 }
@@ -411,7 +411,7 @@ function exportMap(t) {
 }
 async function share(t) {
   if (window.CZ_PORTAL) return; // portal builds: no off-site links
-  const text = `🗺 I charted ${t.coastPct}% of the Isle of ${isl.name} in Inkfog Isles: ${fmt(t.total)} pts${V.mode === 'daily' ? " on today's isle" : ''}. Can you beat my map?`;
+  const text = `🗺 I mapped ${t.mapPct}% of the Isle of ${isl.name} in Inkfog Isles: ${fmt(t.total)} pts${V.mode === 'daily' ? " on today's isle" : ''}. Can you beat my map?`;
   try { if (navigator.share) { await navigator.share({ title: 'Inkfog Isles', text, url: URL_ }); return; } } catch (e) { return; }
   try { await navigator.clipboard.writeText(text + ' ' + URL_); toast('Copied to clipboard!'); } catch (e) { toast('Share: ' + URL_); }
 }
@@ -483,7 +483,10 @@ function hud() {
   const pct = Math.max(0, V.oil / V.oilMax);
   $('#oilB').style.width = pct * 100 + '%'; $('#oilT').textContent = Math.ceil(V.oil);
   $('.oil').classList.toggle('low', V.oil < 25);
-  $('#coT').textContent = Math.round((100 * V.cnt[2]) / isl.cnt[2]) + '%';
+  // v2.1: headline = island mapped % (coast + land + wonders, by map points); coastline % stays in the tooltip, results, commissions
+  const wp = isl.disc.filter((d) => V.found.has(d.id)).reduce((a, d) => a + d.pts, 0);
+  $('#coT').textContent = Math.round((100 * (V.cnt[2] * PTS.coast + V.cnt[3] * PTS.land + wp)) / mapMax(isl)) + '%';
+  $('#coT').parentNode.title = `Island mapped (coast, land, wonders) · coastline ${Math.round((100 * V.cnt[2]) / isl.cnt[2])}%`;
   $('#woT').textContent = V.found.size + '/' + isl.disc.length;
   $('#scT').textContent = fmt(liveScore());
   const dx = HARBOR.x - 2.5 - B.x, dz = HARBOR.z - 1 - B.z;
@@ -645,7 +648,7 @@ window.__game = {
       state, mode: V && V.mode, seed: isl && isl.seed, name: isl && isl.name, islandHash: isl && isl.hash,
       boat: { x: +B.x.toFixed(2), z: +B.z.toFixed(2), h: +B.h.toFixed(3), v: +B.v.toFixed(2) },
       oil: V && +V.oil.toFixed(1), oilMax: V && V.oilMax, radius: V && V.radius * lampK(), t: V && V.t, low: V && V.low,
-      cnt: V && V.cnt.slice(), totals: isl && isl.cnt, coastPct: V && Math.round((100 * V.cnt[2]) / isl.cnt[2]), score: V && liveScore(),
+      cnt: V && V.cnt.slice(), totals: isl && isl.cnt, coastPct: V && Math.round((100 * V.cnt[2]) / isl.cnt[2]), mapPct: V && $('#coT') && parseInt($('#coT').textContent, 10), score: V && liveScore(),
       inkQueue: map && map.queue.length, found: V ? [...V.found] : [], casksGot: V ? V.casks.size : 0, casksTaken: V ? [...V.casks] : [],
       disc: isl && isl.disc.map((d) => ({ id: d.id, type: d.type, name: d.name, x: d.x, z: d.z })), casks: isl && isl.casks,
       scr: (pv.set(B.x, 0, B.z).project(cam), { x: ((pv.x + 1) / 2) * innerWidth, y: ((1 - pv.y) / 2) * innerHeight }),

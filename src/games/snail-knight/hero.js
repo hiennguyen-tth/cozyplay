@@ -104,7 +104,12 @@ export function buildHero() {
     if (it.k >= 2) for (let i = 0; i < 3; i++) { const band = mesh(new THREE.TorusGeometry(0.06 - i * 0.012, 0.012, 4, 10), RAR[r][1]); band.position.z = 0.35 + i * 0.25; lanceG.add(band); }
     if (r >= 3) { const tip = mesh(new THREE.SphereGeometry(0.05, 8, 6), RAR[r][1], { emissive: RAR[r][1], emissiveIntensity: 1.5 }); tip.position.z = L + 0.04; lanceG.add(tip); }
   }
+  let paint = null, lastShell = null; // v2.1: cosmetic shell paint from the Weekly Pilgrimage (null = gear colours)
   function setShell(it) {
+    lastShell = it; setShellBase(it); if (paint) paintShell(sg, paint[0], paint[1]);
+  }
+  function setPaint(p) { paint = p; setShell(lastShell); }
+  function setShellBase(it) {
     clear(shellArm);
     if (!it) { paintShell(sg, 0xd99a5a, 0x9a5a32); shellMat.metalness = 0; shellMat.roughness = 0.45; return; }
     const r = it.r, mc = METAL[r];
@@ -197,5 +202,5 @@ export function buildHero() {
     } else { snail.position.z *= 0.9; stalks.forEach((s) => (s.scale.y = 1)); }
   }
   setGear({});
-  return { root, setGear, update, play, knight, shell, lanceG, get act() { return act; } };
+  return { root, setGear, setPaint, update, play, knight, shell, lanceG, get act() { return act; }, get paint() { return paint; } };
 }

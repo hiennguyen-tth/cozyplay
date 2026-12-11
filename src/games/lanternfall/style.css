@@ -177,4 +177,9 @@ p,li,.perk span{font-weight:600}
 #modal{--cz-ng-bg:#2a2140;--cz-ng-fg:#f3ecff;--cz-ng-muted:#d9cdf2;--cz-ng-accent:#ffd98a;--cz-ng-accent2:#ff8a3d;--cz-ng-track:#ffffff1f;--cz-ng-chip:#ffffff12;--cz-ng-done:#8ff0c0;--cz-ng-radius:14px}
 #modal .cz-ng{margin:8px 0 4px}
 #modal .msl{margin:8px 0 0;color:#ffd28a;font-weight:800}
+/* v2.1: compact run summary (all action buttons above the fold; nickname box last) */
+.sum2 .arow{display:flex;gap:8px}.sum2 .arow>.pbtn{margin-top:8px}.sum2 .arow>#mAgain{flex:2 1 0}.sum2 .arow>#mHome{flex:1 1 0}
+.sum2 .score{line-height:1.05}.sum2 .stats{margin:8px 0}.sum2 #rk{margin:4px 0}.sum2 .xpw{margin:6px 0 2px;padding:6px 12px}
+.sum2 .prow .pbtn{margin-top:8px}.sum2>.nickw{margin-top:10px}
+@media (max-height:900px){.sum2 h2{font-size:22px}.sum2 .score{font-size:36px}.sum2 .stat{padding:4px}.sum2 .stat b{font-size:17px}.sum2 .pbtn{padding:10px}}
 /*</v2>*/

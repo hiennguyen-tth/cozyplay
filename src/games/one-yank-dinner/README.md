@@ -37,3 +37,4 @@ because headless software WebGL renders at only a few frames per second).
 - `node tests/sim.mjs [seedsPerTier] [yanks]`: solvability per tier, a physics stability sweep, determinism, bot runs.
 - `python3 tests/playtest.py [desk|mob|both] [outdir]`: real-input Playwright playtest (mouse, CDP touch, keyboard,
   button clicks). It writes screenshots and `report.json`.
+- v2.1 (`docs/v2.1/one-yank-dinner.md`): ~30% larger dishes on portrait phones (camera), WASD read by key position (AZERTY ZQSD), game-over actions sticky with the nickname box last, no midgame on Menu or (while the rewarded continue is shown) on Play again.

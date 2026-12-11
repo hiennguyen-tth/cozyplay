@@ -44,6 +44,7 @@ function played(ev) {
   ev = ev || DL.play(); mirror(); save(); if (!ev.counted) return;
   const t = [ev.milestones.length ? `🔥 ${ev.milestones[ev.milestones.length - 1]}-day streak!` : '', ev.earnedFreeze ? '❄️ Streak freeze earned' : '', ev.usedFreezes ? '❄️ A freeze saved your streak!' : ''].filter(Boolean).join(' ');
   if (t) { G.streakShown = 1; setTimeout(() => toast(t), 900); }
+  grantStreak();
 }/*</v2>*/
 if (!S.pid) { try { S.pid = (JSON.parse(localStorage.getItem('cozyplay.lb')) || {}).id || ''; } catch (e) { /* */ } if (!S.pid) S.pid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); save(); }
 Au.sound = S.sound; Au.music = S.music;
@@ -101,7 +102,7 @@ async function loadLandmarks() {
     .sort((a, b) => contIdx(a.cont) - contIdx(b.cont) || a.lon - b.lon);
   globe.setLoader(ensureBuild);
   globe.setLandmarks(LMS); globe.queueMinis(LMS); globe.setVisited(new Set(Object.keys(S.stamps)));
-  renderFilter(); renderDests(); updateHud();
+  renderFilter(); renderDests(); updateHud();/*<v2>*/ questUi(); grantStreak();/*</v2>*/
 }
 const imgCache = new Map();
 function loadImg(src) {
@@ -200,6 +201,56 @@ function nextStop(from) {
   el.querySelector('#nsGo').onclick = () => { sfx.click(); el.hidden = true; back(() => fly(nx, false)); };
   el.querySelector('#nsX').onclick = () => { sfx.click(); el.hidden = true; };
 }
+// v2.1 (#8) continent sets: stamping every landmark of a continent completes its set (gold heading in the passport) and
+// unlocks a traveller colour. (#2) streak milestones 3/7/14/30 unlock traveller colours too (granted once, DL.claim).
+// (#10) Weekly Postcard Quest: 3 landmarks seeded by the UTC week (Monday 00:00 UTC); landing at all 3 in that week
+// earns a quest ribbon. Website / CrazyGames / itch builds only (v2 blocks).
+const CSET = { 'Europe': ['hatColor', '#c79a1b', 'Gold hat'], 'Africa': ['shirt', '#e07a2e', 'Savanna shirt'], 'Asia': ['pack', '#c8102e', 'Lacquer backpack'],
+  'Oceania': ['hatColor', '#00a6c8', 'Reef hat'], 'North America': ['pack', '#2d6a4f', 'Forest backpack'], 'South America': ['shirt', '#06b38a', 'Rainforest shirt'] };
+const SREW = { 3: ['hatColor', '#ff6b35', 'Ember hat'], 7: ['pack', '#ffb400', 'Sunbeam backpack'], 14: ['shirt', '#9b5de5', 'Twilight shirt'], 30: ['pants', '#22223b', 'Midnight shorts'] };
+const contLms = (c) => LMS.filter((l) => l.cont === c);
+const setDone = (c) => { const l = contLms(c); return l.length > 0 && l.every((x) => S.stamps[x.id]); };
+if (!Array.isArray(S.gift)) S.gift = [];
+function rewards() {
+  return [...Object.entries(CSET).filter(([c]) => contLms(c).length).map(([c, r]) => ({ k: r[0], v: r[1], name: r[2], ok: setDone(c), how: `Stamp every ${c} landmark` })),
+    ...Object.entries(SREW).map(([m, r]) => ({ k: r[0], v: r[1], name: r[2], ok: S.gift.includes(+m), how: `${m}-day streak` }))];
+}
+function grantStreak() {
+  const t = []; for (const m of DL.pendingMilestones()) { const r = SREW[m]; if (!r) continue; if (!S.gift.includes(m)) S.gift.push(m); DL.claim(m); t.push(`🎁 ${r[2]} unlocked! (Passport → Traveller)`); }
+  if (t.length) { save(); setTimeout(() => toast(t.join(' ')), 1400); }
+}
+function rewardHTML() {
+  const rs = rewards(), lab = { hatColor: 'Hat', shirt: 'Shirt', pack: 'Backpack', pants: 'Shorts' };
+  return `<div class="rew"><b>Rewards</b> <small>${rs.filter((r) => r.ok).length}/${rs.length}</small><div class="sw">${rs.filter((r) => r.ok).map((r) => `<button data-k="${r.k}" data-v="${r.v}" class="${S.look[r.k] === r.v ? 'on' : ''}" style="background:${r.v}" title="${esc(r.name)}" aria-label="${esc(r.name)} (${lab[r.k]})"></button>`).join('') || '<i>none yet</i>'}</div>
+  <div class="swl">${rs.filter((r) => !r.ok).map((r) => `<button data-n="${esc(r.name)}" data-h="${esc(r.how)}" style="--c:${r.v}" aria-label="${esc(r.name)}, locked: ${esc(r.how)}">🔒<small>${esc(r.name)}</small></button>`).join('')}</div></div>`;
+}
+function setsUi(b) {
+  b.querySelectorAll('.conth').forEach((h) => { const c = Object.keys(CSET).find((k) => h.firstChild && h.firstChild.textContent.trim() === k); if (!c) return;
+    const ok = setDone(c); h.classList.toggle('set', ok); h.insertAdjacentHTML('beforeend', `<em>${ok ? '★ Set complete · ' : '🎁 '}${esc(CSET[c][2])}</em>`); });
+  b.querySelectorAll('.swl button').forEach((x) => { x.onclick = () => { sfx.click(); toast(`🔒 ${x.dataset.n}: ${x.dataset.h}`); }; });
+  const q = quest(), pp = b.querySelector('.pprog');
+  if (pp && q.ids.length) pp.insertAdjacentHTML('afterend', `<p class="pquest">🗺 <b>Weekly quest</b> ${q.got.length}/3 · ${q.ids.map((id) => { const l = LMS.find((x) => x.id === id); return `<span class="${q.got.includes(id) ? 'ok' : ''}">${q.got.includes(id) ? '✓ ' : ''}${esc(l.name)}</span>`; }).join(' · ')} · ${q.done ? '🎀 done!' : weekLeft() + ' left'} · ribbons ${S.wqr || 0}</p>`);
+}
+// weekly quest: 3 landmarks from 3 different continents when possible (seeded, same for everyone)
+const weekNo = () => Math.floor((DL.view().day + 3) / 7);
+function weekLeft() { const ms = ((weekNo() + 1) * 7 - 3) * 864e5 - Date.now(), h = Math.max(0, ms / 36e5 | 0); return h >= 24 ? `${h / 24 | 0}d ${h % 24}h` : `${h}h`; }
+function quest() {
+  const w = weekNo(); if (!S.wq || S.wq.w !== w) S.wq = { w, got: [], done: false };
+  if (!LMS.length) return { ...S.wq, ids: [] };
+  let a = (w * 2654435761) >>> 0; const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const pool = [...LMS].sort((x, y) => (x.id < y.id ? -1 : 1)), ids = [], used = new Set();
+  for (let k = 0; k < 40 && ids.length < 3; k++) { const l = pool[rnd() * pool.length | 0]; if (ids.includes(l.id) || (used.has(l.cont) && k < 30)) continue; ids.push(l.id); used.add(l.cont); }
+  return { ...S.wq, ids };
+}
+function questLand(d) {
+  const q = quest(); if (!q.ids.includes(d.id) || S.wq.got.includes(d.id)) return;
+  S.wq.got.push(d.id); if (S.wq.got.length >= 3 && !S.wq.done) { S.wq.done = true; S.wqr = (S.wqr || 0) + 1; setTimeout(() => { toast('🎀 Weekly quest complete! Ribbon earned'); confetti(); }, 3200); }
+  else setTimeout(() => toast(`🗺 Weekly quest ${S.wq.got.length}/3: ${d.name} ✓`), 3200);
+  save(); questUi();
+}
+function questUi() { const el = $('tQuest'); if (!el) return; const q = quest(); if (!q.ids.length) { el.textContent = ''; return; }
+  el.innerHTML = `🗺 <b>Weekly quest</b> ${q.got.length}/3: ${q.ids.map((id) => esc((LMS.find((x) => x.id === id) || {}).name || id)).join(' · ')} <small>${q.done ? '🎀 done · new in ' + weekLeft() : weekLeft() + ' left'}</small>`; }
+function setStampToast(d) { const c = d.cont; if (CSET[c] && setDone(c)) setTimeout(() => { toast(`🏅 ${c} set complete! ${CSET[c][2]} unlocked (Passport → Traveller)`); confetti(); }, 2600); }
 /*</v2>*/
 function confetti(x = innerWidth / 2, y = innerHeight * 0.45, n = 36) {
   if (reduce) n = 8;
@@ -348,7 +399,8 @@ function select(d) {
   const meta = [];
   if (lm) meta.push(S.stamps[d.id] ? '<span class="ok">✓ Stamped</span>' : '<span>Stamp to collect</span>', `<span>${esc(continentOf(d.lat, d.lon))}</span>`);
   else { meta.push(d.mine && d.status !== 'approved' && d.status !== 'live' ? `<span>${statusTxt(d.status)}</span>` : ''); if (!d.mine) meta.push(`<button id="cLike" class="${S.liked.includes(d.id) ? 'on' : ''}" aria-label="Like this postcard">❤ ${d.likes || 0}</button>`); }
-  if (S.countries[d.country]) meta.push('<span class="ok">Country visited</span>');
+  if (S.countries[d.country]) meta.push('<span class="ok">Country visited</span>');/*<v2>*/
+  if (lm && quest().ids.includes(d.id)) meta.push(`<span class="${S.wq.got.includes(d.id) ? 'ok' : 'q'}">🗺 Weekly quest${S.wq.got.includes(d.id) ? ' ✓' : ''}</span>`);/*</v2>*/
   $('cMeta').innerHTML = meta.join('');
   const lk = $('cLike'); if (lk) lk.onclick = () => like(d, lk);
   $('cFirst').hidden = false;
@@ -432,7 +484,7 @@ function enterDest(d, first) {
   dest.group = null; if (lm && typeof d.build === 'function') { try { dest.group = lmGroup(d); } catch (e) { /* broken landmark: empty island */ } }
   W.enter(dest, S.look);
   view = 'world'; setMode('scene'); G.dest = d;
-  S.loc = { lat: d.lat, lon: d.lon }; S.flights++;/*<v2>*/ played();/*</v2>*/
+  S.loc = { lat: d.lat, lon: d.lon }; S.flights++;/*<v2>*/ played(); if (lm) questLand(d);/*</v2>*/
   const cont = continentOf(d.lat, d.lon); if (!S.conts.includes(cont)) S.conts.push(cont);
   setTimeout(() => $('fade').classList.remove('on'), 80);
   const ban = $('banner'); ban.innerHTML = `<small>GREETINGS FROM</small><b>${esc(d.city || d.name)}</b>`; ban.classList.remove('off');
@@ -470,7 +522,7 @@ function interact(h) {
     setTimeout(() => { toast(`📮 ${d.name} stamp collected!`); updateHud(true); }, 700);
     globe.setVisited(new Set(Object.keys(S.stamps))); renderFilter();
     const n = N(); LB.submit(SLUG, 'stamps', n.total).then((r) => { if (r && r.best === n.total && !LB.name() && !G.nickAsked) { G.nickAsked = 1; setTimeout(() => toast('🏆 Set a nickname in 🏆 Leaderboards to appear on the boards!', 4200), 2500); } });
-    checkAch(); renderDests();/*<v2>*/ W.onNear(W.near); nextStop(d);/*</v2>*/
+    checkAch(); renderDests();/*<v2>*/ W.onNear(W.near); nextStop(d); setStampToast(d);/*</v2>*/
   } else if (h.type === 'photo') { W.facePhoto(); photo(true); }
   else if (h.type === 'gallery' || h.type === 'postcard') placeModal(h.place || d);
 }
@@ -550,10 +602,11 @@ function openPassport(tab = ppTab) {
   }).join('')}${S.bonus ? `<h4 class="conth">Bonus</h4><div class="stamps"><div class="st" style="--r:6deg">${stampSVG('First Class', '✈️', '× ' + S.bonus, '#c79a1b')}Bonus stamps</div></div>` : ''}</div>`;
   if (tab === 'countries') { const cs = Object.entries(S.countries); body = `<div class="book">${cs.length ? `<div class="stamps">${cs.map(([nm, v]) => `<div class="st" style="--r:${(hashN(nm) % 16) - 8}deg">${countrySVG(nm, v.code, v.ts)}</div>`).join('')}</div>` : '<p style="text-align:center;font-weight:800;color:#8a7ca8">No countries yet — fly somewhere to get your first entry stamp! ✈</p>'}</div><p style="font-weight:800;color:#7a6c98">Continents: ${S.conts.length ? esc(S.conts.join(' · ')) : '—'}</p>`; }
   if (tab === 'ach') body = `<div class="ach">${ACH.map(([id, nm, ds]) => `<div class="${S.ach.includes(id) ? 'on' : ''}"${id === 'share' ? ' data-ugc' : ''}><i>${ACH_IC[id]}</i><span>${esc(nm)}<small>${esc(ds)}</small></span></div>`).join('')}</div>`;
-  if (tab === 'look') body = lookHTML();
+  if (tab === 'look') body = lookHTML();/*<v2>*/
+  if (tab === 'look') body = body.replace(/<\/div><\/div>$/, rewardHTML() + '</div></div>');/*</v2>*/
   const b = openModal('passport', `<h2>📘 Passport</h2><p style="margin:-4px 0 10px;font-weight:800"><span class="rankp" style="--rc:${r[2]}">🎖 ${r[0]}</span> &nbsp;${n.total} stamps${nx ? ` · ${nx[1] - n.total} more for ${nx[0]}` : ''}${S.streak.n > 1 ? ` · 🔥 ${S.streak.n} days` : ''}</p>
   <div class="tabs">${tabs.map(([k, t]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`);
-  b.querySelectorAll('.tabs button').forEach((x) => { x.onclick = () => { sfx.click(); openPassport(x.dataset.t); }; });/*<v2>*/ passHead(b, n, r, nx);/*</v2>*/
+  b.querySelectorAll('.tabs button').forEach((x) => { x.onclick = () => { sfx.click(); openPassport(x.dataset.t); }; });/*<v2>*/ passHead(b, n, r, nx); setsUi(b);/*</v2>*/
   if (tab === 'look') bindLook(b);
 }
 game.openPassport = (t) => openPassport(t);
@@ -659,7 +712,8 @@ function mysteryResult(res, again) {
 async function endMystery(fromResult) {
   globe.marker('guess', null); globe.marker('answer', null); globe.arc(null); globe.setPinsVisible(true);
   setMode('globe');
-  if (fromResult) await Ads.interstitial('mystery-result');
+/*<jam>  if (fromResult) await Ads.interstitial('mystery-result');</jam>*//*<v2>*/  // v2.1: "Back to globe" is a navigation button: no midgame ad on it (CrazyGames ad rules)
+  void fromResult;/*</v2>*/
 }
 async function share(text) {
   if (window.CZ_PORTAL) return; // portal builds: no off-site links
@@ -894,4 +948,7 @@ Object.assign(game, {
   // QA: camera control + globe stats (minis built, pins shown) and the destination filter
   view(lat, lon, dist) { globe.focus(lat, lon, dist ?? globe.cam.dist, 0.01); },
   filter(cont = '', q = '') { DF.cont = cont; DF.q = fold(q); $('dCont').value = cont; $('dSearch').value = q; renderDests(); return destList().map((d) => d.id); },
-});
+});/*<v2>*/
+// v2.1 QA (read-only): screen point of a scene hotspot (to click it like a player), weekly quest, traveller rewards
+Object.assign(game, { hotspotScreen(t) { const h = W.hotspots.find((x) => x.type === t); if (!h) return null; const v = new THREE.Vector3(h.x, 1.6, h.z).project(W.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; },
+  quest: () => quest(), rewards: () => rewards().map((r) => ({ name: r.name, ok: r.ok })), look: () => ({ ...S.look }), sets: () => Object.keys(CSET).filter(setDone) });/*</v2>*/

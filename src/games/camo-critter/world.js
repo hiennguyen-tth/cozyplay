@@ -309,6 +309,10 @@ function makeDef(i,seed,diff){
 }
 export const levelDef=i=>makeDef(i,1000+i*7919,i);
 export const dailyDef=seed=>{const d=makeDef(seed%THEMES.length,seed,14);d.daily=true;d.name='Daily: '+d.name;return d;};
+// v2.1 weekly remix (#10): one seeded room per UTC week (Monday start). Same builders and maths as the levels; the seed
+// re-rolls the room's paints and patterns, the theme rotates through all 7 (3 is coprime with 7).
+export const weeklyDef=w=>{const d=makeDef((w*3+1)%THEMES.length,700001+w*104729,12);d.weekly=true;d.name='Remix: '+d.name;return d;};
+export const THEME_NAMES=THEMES.map(t=>t.name);
 export function buildRoom(def,root){
  const P=makeP(root,rng(def.seed+17),def.pPat);
  THEMES[def.theme].build(P);P.done();

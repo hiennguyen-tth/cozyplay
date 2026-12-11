@@ -36,3 +36,4 @@ arrow keys orbit, `Esc` closes panels.
 
 Source is whitespace-compacted (line structure kept) to fit the 90 KB budget.
 - v2 shared daily kit (`docs/v2/SHARED_KIT.md`): `_shared/daily.js` is the one streak and the one clock (`day()`/`untilReset()` come from it): a day counts when cheer is collected, an advent gift is collected or a Snowflake Catch ends (was: every visit). Old `streak` (local or UTC-day form) migrated once and no longer written. Milestones: toast only, unclaimed (no streak cosmetic yet). Catch result: `_shared/nextgoal.js` panel (XP to the next village level) + daily/streak chips; daily share = kit emoji line. Debug: `__game.daily`.
+- v2.1 (`docs/v2.1/snow-globe.md`): streak milestones unlock globe trims (Silver, Rose gold, Frost, Aurora; pick in Goals); Catch result buttons above the nickname prompt. Debug: `trimInfo()`.

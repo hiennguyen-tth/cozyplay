@@ -292,16 +292,19 @@ export class FX {
 // Fit the camera so the table (plus margin for the hanging cloth) fills the view. Portrait views from the short side.
 export function fitCamera(cam, aspect, orbit = 0, extra = 1) {
   cam.aspect = aspect;
-  const portrait = aspect < 0.8, az = (portrait ? -Math.PI / 2 : 0) + orbit, el = portrait ? 0.9 : 0.7;
-  cam.fov = portrait ? 50 : 40; cam.updateProjectionMatrix();
-  const corners = [];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0.4, TOP + 0.22]) corners.push(new THREE.Vector3(sx * (TW / 2 + 0.12), y, sz * (TD / 2 + 0.12)));
+  // v2.1 portrait (phones): steeper view and the table top's own edge (not the hanging cloth) sets the width, so the
+  // dishes are ~30% larger on a 390x844 screen (10 cm mug: 24 -> 31 px); the cloth's lower hem may touch the screen edge.
+  const portrait = aspect < 0.8, az = (portrait ? -Math.PI / 2 : 0) + orbit, el = portrait ? 1.25 : 0.7;
+  cam.fov = portrait ? 44 : 40; cam.updateProjectionMatrix();
+  const corners = [], m = portrait ? 0.03 : 0.12;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0.4, TOP + 0.22]) corners.push(new THREE.Vector3(sx * (TW / 2 + (y > 0.5 ? m : 0.12)), y, sz * (TD / 2 + (y > 0.5 ? m : 0.12))));
   const tgt = new THREE.Vector3(0, TOP - 0.05, 0), v = new THREE.Vector3();
+  const xMax = (c) => (!portrait ? 0.94 : c.y > 0.5 ? 0.97 : 1.2);
   let d = 1.2;
-  for (; d < 8; d += 0.04) {
+  for (; d < 8; d += 0.02) {
     cam.position.set(Math.sin(az) * Math.cos(el) * d, TOP + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d);
     cam.lookAt(tgt); cam.updateMatrixWorld();
-    if (corners.every((c) => { v.copy(c).project(cam); return Math.abs(v.x) < 0.94 && v.y < 0.62 && v.y > -0.86; })) break;
+    if (corners.every((c) => { v.copy(c).project(cam); return Math.abs(v.x) < xMax(c) && v.y < 0.62 && v.y > -0.86; })) break;
   }
   d *= extra;
   cam.position.set(Math.sin(az) * Math.cos(el) * d, TOP + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d);

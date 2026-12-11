@@ -132,7 +132,7 @@ export function newGame(seed) {
 }
 export const stop = (st) => st.stops[st.si];
 export const biomeAt = (st, d) => { let b = st.segs[0].b; for (const s of st.segs) if (s.d <= d) b = s.b; return b; };
-export const zone = (st) => (st.daily ? st.dzone + Math.floor(((stop(st) || {}).n || DAILY.length) / 4) : zoneAt(st.dist));
+export const zone = (st) => (st.daily ? st.dzone + Math.floor(((stop(st) || {}).n || seqLen(st)) / 4) : zoneAt(st.dist));
 
 // Moves the snail forward. Returns the stop when it is reached (the snail then waits for resolve()).
 export function travel(st, dt, mult = 1) {
@@ -272,6 +272,14 @@ export function makeFork(st, d) {
     routes.push({ b, d: k === 0 ? ri(st, 0, 1) : k === 1 ? ri(st, 1, 2) : ri(st, 0, 2), loot: pick(st, ['coin', 'gear', 'xp']) });
   }
   if (st.daily) routes.forEach((r) => { if (r.loot === 'gear') r.loot = 'coin'; });
+  // v2.1 (S4): never offer two identical signs (same biome, danger and loot). Fixed without extra RNG draws, so every
+  // road that had no duplicate is unchanged; a duplicate gets the next loot type, then the next danger level.
+  const key = (r) => r.b + ':' + r.d + ':' + r.loot, loots = st.daily ? ['coin', 'xp'] : ['coin', 'gear', 'xp'];
+  routes.forEach((r, k) => {
+    for (let t = 0; t < 6 && routes.slice(0, k).some((q) => key(q) === key(r)); t++) {
+      if (t < loots.length - 1) r.loot = loots[(loots.indexOf(r.loot) + 1) % loots.length]; else r.d = (r.d + 1) % 3;
+    }
+  });
   return { d, t: 'fork', routes };
 }
 function friendStop(st, d) {
@@ -394,9 +402,10 @@ export function offline(st, elapsedSec) {
 
 // ---------- Daily Road: 12 seeded stops, fixed loaner kit, score = treasure ----------
 const DAILY = ['foe', 'foe', 'fork', 'foe', 'x', 'foe', 'fork', 'foe', 'x', 'foe', 'fork', 'boss'];
-export function newDaily(seed) {
+export function newDaily(seed, seq) {
   const st = newGame(seed * 7919 + 13);
   st.daily = 1; st.seed = seed; st.lv = 6; st.score = 0; st.dzone = 4; st.pos = 0;
+  if (seq) st.seq = seq;
   st.r = (seed * 2654435761) >>> 0;
   const b0 = seed % 3;
   for (const s of SLOTS) st.gear[s] = makeItem(st, s, 4, 1, b0);
@@ -410,8 +419,9 @@ function buildDaily(st, d0) {
   // build stops from the current daily position up to and including the next fork (or the end)
   let d = d0;
   st.stops = []; st.si = 0;
-  while (st.pos < DAILY.length) {
-    const k = DAILY[st.pos++];
+  const Q = st.seq || DAILY;
+  while (st.pos < Q.length) {
+    const k = Q[st.pos++];
     d += ri(st, 26, 34);
     const B = BIOMES[st.leg.b];
     if (k === 'foe') st.stops.push({ d, t: 'foe', id: pick(st, B.foes), n: st.pos });
@@ -421,7 +431,21 @@ function buildDaily(st, d0) {
   }
 }
 export const DAILY_LEN = DAILY.length;
-export const dailyStopNo = (st) => { const s = stop(st); return s ? s.n : DAILY_LEN; };
+export const seqLen = (st) => (st.seq || DAILY).length;
+export const dailyStopNo = (st) => { const s = stop(st); return s ? s.n : seqLen(st); };
+// ---------- v2.1 Weekly Pilgrimage: a longer seeded road (16 stops) to the week's shrine, same loaner kit and rules as
+// the Daily Road (deterministic, replayable from the choice log, fully offline). Seed = UTC week number (Monday start).
+// Zone starts one lower (3) so the guardian at the shrine gate (stop 16) has the Daily boss's zone (7).
+const PILGRIM = ['foe', 'fork', 'foe', 'x', 'foe', 'fork', 'x', 'foe', 'foe', 'fork', 'foe', 'x', 'foe', 'fork', 'foe', 'boss'];
+export const PIL_LEN = PILGRIM.length;
+export const SHRINES = ['Mossy Bell', 'Dewdrop Spire', 'Old Lantern Oak', 'Sleeping Stone', 'Pebble Abbey', 'Clover Gate', 'Thistle Peak', 'Fern Hollow'];
+export const pilSeed = (week) => 900000 + week;
+export function newPilgrim(week) { const st = newDaily(pilSeed(week), PILGRIM); st.pil = 1; st.dzone = 3; return st; }
+export function replayPilgrim(week, log) {
+  const st = newPilgrim(week);
+  for (const [c, p] of log) { const s = stop(st); if (!s || st.over) break; st.dist = s.d; resolve(st, s.t === 'fork' ? +c : c, !!p); }
+  return st;
+}
 // Replays a daily run from its recorded choices (used to verify a score and to resume after reload).
 export function replayDaily(seed, log) {
   const st = newDaily(seed);

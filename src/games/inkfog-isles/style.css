@@ -122,3 +122,4 @@ button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
 }
 @media (max-height:500px){.logo{font-size:40px;flex-direction:row;gap:12px}.sub{display:none}#title{gap:6px}.daily{padding:7px 12px}.big{padding:9px;font-size:18px}.mid{padding:7px;font-size:15px}.ib{width:42px;height:42px;font-size:18px}#mini{width:150px}#comms{display:none}.m p{font-size:13.5px;margin:4px 0}.m h2{font-size:22px;margin:2px 0 4px}.pbtn{padding:9px;margin-top:6px}}
 @media (prefers-reduced-motion:reduce){.logo,.pulse,.hand,#quill,.oil.low,#vig.low,.home.urgent{animation:none!important}}
+.tally li.hd{font-weight:900;border-bottom:2px solid rgba(74,50,32,.35)}

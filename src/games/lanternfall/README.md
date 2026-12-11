@@ -47,3 +47,4 @@ one toast per run); the run summary shows a class-XP bar and the next lantern un
 once per session, and when it is on the summary, Play again / Home do not show an interstitial. New save fields:
 `runs`, `rkOk`.
 - v2 shared daily kit (website/CG/itch only, inside `/*<v2>*/` blocks): `_shared/daily.js` = title label under "Today's Descent", UTC reset, forgiving streak (**any finished run counts**, ranked or not; was: ranked starts only). The old `sv.streak` update is kept for the jam build only (`/*<jam>…</jam>*/`). Streak milestones 3/7/14/30 gift the next locked lantern colour (`sv.lanG`, cosmetic; ranked stays fair). Run summary: `_shared/nextgoal.js` panel (class levels to the next lantern) + daily/streak chips; ranked share = kit emoji line. Debug: `__game.daily`.
+- v2.1 (v2 builds only, `docs/v2.1/lanternfall.md`): compact run summary (Home | Play again row, nickname box last); Home never requests a midgame.

@@ -45,3 +45,4 @@ order at the counter, sit, sip, pet your cats and tip. Upgrade, decorate, hire s
 `index.html`, `style.css`, `game.js` (state, economy, AI, UI), `world.js` (procedural models/rooms), `audio.js` (synth).
 Sources are whitespace-compacted to stay under the 90 KB budget.
 - v2 shared daily kit (`docs/v2/SHARED_KIT.md`): `_shared/daily.js` = Rush Hour label on the title and HUD, UTC reset, forgiving streak (a day counts when the first order is served or Rush Hour ends; was: every visit). Old `streak`/`vday` migrated once and no longer written. Milestones: toast only, unclaimed (no streak cosmetic yet). Rush result: `_shared/nextgoal.js` panel (net worth to the next café rank) + daily/streak chips; Rush share = kit emoji line. Debug: `__game.daily`.
+- v2.1 (`docs/v2.1/cat-cafe.md`): streak milestones unlock cat accessories (Bell collar, Flower crown, Chef hat, Gold collar; Cats tab); Rush result buttons above the nickname prompt. Debug: `accInfo()`.

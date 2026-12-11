@@ -93,3 +93,6 @@ button:focus-visible{outline:3px solid #ffd25a;outline-offset:3px}
 .thead{display:flex;flex-direction:column;align-items:center;gap:10px}
 .spw{display:flex;flex-direction:column;align-items:center;gap:2px}.spw small{font-weight:900;font-size:11px;color:#fff4e0;text-shadow:0 1px 2px #000}
 #hud .sub{top:calc(80px + env(safe-area-inset-top))}
+/* v2.1: game-over actions stay visible in small frames (sticky inside the scrolling card); nickname box last */
+#modal .card .acts{position:sticky;bottom:-20px;background:#fff8ec;padding:8px 0 12px;margin-bottom:-8px;z-index:2}
+#modal .card .acts~.small{margin-top:12px}

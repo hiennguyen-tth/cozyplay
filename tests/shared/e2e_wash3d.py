@@ -10,6 +10,7 @@ cleared with the game's own debugCleanAll() (the completion flow itself is uncha
 output as `finish: "debugCleanAll"`.
 Time is controlled with Playwright's clock (starts 2026-12-09 10:45:30 UTC) so day changes can be tested.
 Seeds a pre-v2 save (legacy streak S.st = 6 days, last played yesterday) to test migration in the browser.
+Updated for v2.1: career jobs start from the v2 pre-job card ("Start washing ▶", real press).
 Exit 1 on any failed check or any console error/warning.
 """
 import functools, http.server, json, pathlib, socketserver, sys, threading, time
@@ -128,6 +129,15 @@ def main():
             else:
                 pg.mouse.up()
 
+        def start_career(tag):
+            # v2 (docs/v2/wash-3d.md): a returning player's career job opens the pre-job card (state 'ready') with
+            # "Start washing ▶" and the optional turbo offer; spraying (and gameplayStart) begins only after Start.
+            press("#bPlay")
+            ok = until("window.__game.state==='ready'", 60)
+            check(f"{tag}: pre-job card shown (Start washing + optional turbo)", ok and pg.evaluate("!!document.getElementById('jGo') && !!document.getElementById('jTurbo')"), pg.evaluate("window.__game.state"))
+            press("#jGo")
+            check(tag, until("window.__game.state==='playing'", 60))
+
         def finish_job(tag):
             st0 = pg.evaluate("window.__game.state")
             pct0 = pg.evaluate("window.__game.cleanPercent()")
@@ -149,8 +159,7 @@ def main():
         check("migration recorded", t["mig"] == "legacy:wash-3d")
 
         # ---- career job with real input
-        press("#bPlay")
-        check("job started by real Play press", until("window.__game.state==='playing'", 60))
+        start_career("job started by real Play press")
         pg.wait_for_timeout(1500)
         finish_job("career")
         shot("02-result-career")
@@ -220,8 +229,7 @@ def main():
         pg.wait_for_timeout(600)
         v = pg.evaluate("window.__game.daily.view()")
         check("missed day is covered by the freeze (still alive)", v["alive"] and v["freezeWillCover"] == 1, json.dumps(v))
-        press("#bPlay")
-        until("window.__game.state==='playing'", 60)
+        start_career("freeze-day job started")
         pg.wait_for_timeout(1200)
         finish_job("freeze-day")
         shot("07-result-freeze-used")

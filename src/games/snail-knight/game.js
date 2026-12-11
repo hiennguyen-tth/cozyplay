@@ -35,7 +35,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 // ---------- save ----------
 const ld = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
-const sv = Object.assign({ st: null, t: 0, set: { sfx: 1, mus: 0, auto: 0, rm: 0 }, daily: {}, streak: { n: 0, last: 0 }, tut: 0, esp: 0, best: 0 }, ld());
+const sv = Object.assign({ st: null, t: 0, set: { sfx: 1, mus: 0, auto: 0, rm: 0 }, daily: {}, pil: {}, paints: [], paint: -1, streak: { n: 0, last: 0 }, tut: 0, esp: 0, best: 0 }, ld());
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(sv)); } catch (e) { /* storage unavailable */ } };
 if (!sv.st) sv.st = L.newGame((Math.random() * 4294967296) >>> 0);
 let st = sv.st;
@@ -51,7 +51,8 @@ const hero = buildHero();
 W.scene.add(hero.root);
 W.setBiomeFn((d) => L.biomeAt(cur(), d));
 let mode = 'main', dst = null;
-const cur = () => (mode === 'daily' && dst ? dst : st);
+const isTrip = () => mode === 'daily' || mode === 'pil';
+const cur = () => (isTrip() && dst ? dst : st);
 hero.setGear(st.gear);
 
 // ---------- UI helpers ----------
@@ -100,11 +101,11 @@ function hud() {
   const c = cur(), S = L.stats(c);
   $('#hpB').style.width = Math.max(0, (c.hp / S.hp) * 100) + '%';
   $('#hpT').textContent = Math.max(0, Math.ceil(c.hp));
-  $('#coinT').textContent = fmtN(mode === 'daily' ? c.score : c.coins);
-  $('#distT').textContent = mode === 'daily' ? `Stop ${Math.min(L.DAILY_LEN, L.dailyStopNo(c))}/${L.DAILY_LEN}` : fmtD(c.dist);
+  $('#coinT').textContent = fmtN(isTrip() ? c.score : c.coins);
+  $('#distT').textContent = isTrip() ? `Stop ${Math.min(L.seqLen(c), L.dailyStopNo(c))}/${L.seqLen(c)}` : fmtD(c.dist);
   const B = L.BIOMES[L.biomeAt(c, c.dist)];
   $('#biomeT').textContent = `${B.e} ${B.n} · Zone ${L.zone(c)}`;
-  $('#lvT').textContent = c.lv; $('#xpB').style.width = (mode === 'daily' ? 100 : (c.xp / L.xpNeed(c.lv)) * 100) + '%';
+  $('#lvT').textContent = c.lv; $('#xpB').style.width = (isTrip() ? 100 : (c.xp / L.xpNeed(c.lv)) * 100) + '%';
   const bf = [];
   if (c.buff.bless > 0) bf.push('✨ Blessed ' + c.buff.bless); if (c.buff.stew > 0) bf.push('🍲 Stew ' + c.buff.stew); if (c.buff.bard > 0) bf.push('🎵 Song ' + c.buff.bard);
   if (mode === 'main' && espLeft() > 0) bf.push('☕ 2× ' + Math.ceil(espLeft() / 60) + ' min');
@@ -114,8 +115,8 @@ function hud() {
     b.textContent = it && it.k < 0 ? '🌿' : SLOT_E[b.dataset.slot];
     b.classList.toggle('empty', !it); b.style.setProperty('--rc', it ? L.RAR[it.r][1] : '#d8cfc0');
   });
-  $('#bEsp').hidden = mode === 'daily';
-  $('#bCamp').hidden = mode === 'daily';
+  $('#bEsp').hidden = isTrip();
+  $('#bCamp').hidden = isTrip();
   const e = espLeft(); $('#bEsp').classList.toggle('on', e > 0);
   $('#bEsp').querySelector('small').textContent = e > 0 ? Math.ceil(e / 60) + ' min' : '▶ 2× speed';
 }
@@ -139,14 +140,33 @@ function startMain() {
   if (!sv.tut) { later(700, () => bubble('Onward! …slowly.', hero.root, 2400)); }
   hud();
 }
-function startDaily() {
+// v2.1 Weekly Pilgrimage: same trip machinery as the Daily Road (loaner kit, treasure score, choice log + replay on
+// reload), 16 stops to the week's shrine. Reaching the shrine the first time in a week earns that week's shell paint
+// (cosmetic only: never affects stats; trips use the loaner kit). Board pilgrim-<week>. No streak (the streak is daily).
+const week = () => Math.floor((day() + 3) / 7);
+const PAINTS = [['Meadow', 0x8fd16b, 0x3f8a3a], ['Sunset', 0xffa25a, 0xc8453c], ['Lilac', 0xc9a7ff, 0x6d4fb3], ['Sea glass', 0x86e0d3, 0x2f8f8a], ['Honey', 0xffd36a, 0xb07a1e], ['Rosebud', 0xff9ec7, 0xb0406f], ['Moonstone', 0xdfe6f0, 0x6a7a90], ['Ember', 0xff7a4d, 0x5a2a2a]];
+const paintOf = (w) => w % PAINTS.length, shrineOf = (w) => L.SHRINES[w % L.SHRINES.length];
+const trip = () => (mode === 'pil' ? sv.pil : sv.daily);
+const applyPaint = () => hero.setPaint && hero.setPaint(sv.paint >= 0 && sv.paints.includes(sv.paint) ? PAINTS[sv.paint].slice(1) : null);
+function startPilgrim() { startDaily(true); }
+function startDaily(pil) {
   unlock(); tok++; playT = 0; closeModal(); $('#title').hidden = true;
-  const seed = LB.dailySeed();
-  if (sv.daily.seed !== seed) sv.daily = { seed, best: 0, runs: 0, log: null };
-  if (sv.daily.log && sv.daily.log.length && !sv.daily.fin) dst = L.replayDaily(seed, sv.daily.log);
-  else { dst = L.newDaily(seed); sv.daily.log = []; sv.daily.fin = 0; sv.daily.runs++; }
+  const seed = pil ? week() : LB.dailySeed(), key = pil ? 'pil' : 'daily';
+  if (sv[key].seed !== seed) sv[key] = { seed, best: 0, runs: 0, log: null };
+  const T = sv[key];
+  if (T.log && T.log.length && !T.fin) dst = pil ? L.replayPilgrim(seed, T.log) : L.replayDaily(seed, T.log);
+  else { dst = pil ? L.newPilgrim(seed) : L.newDaily(seed); T.log = []; T.fin = 0; T.runs++; }
   persist();
-  mode = 'daily'; W.setBiomeFn((d) => L.biomeAt(dst, d)); W.refreshAll(); W.clearActors(); actorOf.clear(); markOf.clear();
+  mode = pil ? 'pil' : 'daily'; W.setBiomeFn((d) => L.biomeAt(dst, d)); W.refreshAll(); W.clearActors(); actorOf.clear(); markOf.clear();
+  if (pil) {
+    hero.setGear(dst.gear); showHud(true); hud(); Ads.gameplayStart();
+    if (!T.seen) {
+      T.seen = 1; persist(); setState('paused');
+      modal(`<h2>🏔 Weekly Pilgrimage</h2><p>This week everyone rides the same 16 stops to the <b>Shrine of the ${shrineOf(seed)}</b>.</p><ul class="how"><li>Same loaner kit and rules as the Daily Road: your treasure is your score, fainting ends the trip.</li><li>Reach the shrine to earn this week's shell paint: <b>${PAINTS[paintOf(seed)][0]}</b> (looks only).</li><li>Ride as often as you like this week. A new road every Monday (UTC).</li></ul><button class="pbtn" id="dGo">Set off!</button>`, () => setState('playing'));
+      $('#dGo').onclick = closeModal;
+    } else setState('playing');
+    return;
+  }
   hero.setGear(dst.gear); showHud(true); hud(); Ads.gameplayStart();
   if (!sv.daily.seen) {
     sv.daily.seen = 1; persist(); setState('paused');
@@ -232,7 +252,7 @@ function openStop(s) {
   evAuto = scripted ? Infinity : sv.set.auto ? AUTO_FAST : AUTO_T;
   let head = '', opts = [], body = '';
   const rec = L.autoPick(c, s);
-  const pool = mode === 'daily' ? c.score : c.coins, cn = mode === 'daily' ? 'treasure' : '🪙';
+  const pool = isTrip() ? c.score : c.coins, cn = isTrip() ? 'treasure' : '🪙';
   if (s.t === 'foe') {
     const f = L.FOES[s.id], o = L.odds(c, s), P = Math.round(L.foePow(c, s));
     head = `<div class="ch"><span class="em">${f.e}</span><div><h3>${esc(f.n)}${s.boss ? ' (boss)' : ''}</h3><p>Power ${P} · you: ATK ${L.stats(c).atk} / DEF ${L.stats(c).def}</p></div></div>`;
@@ -306,7 +326,7 @@ function act(k, perfect) {
   if (s.t === 'foe' && k !== 'bribe') { hero.play(k === 'shell' ? 'shell' : 'charge'); k === 'shell' ? SFX.shell() : SFX.whoosh(); }
   later(s.t === 'foe' ? 420 : 150, () => {
     const out = L.resolve(c, s.t === 'fork' ? k : k, perfect);
-    if (mode === 'daily') { sv.daily.log.push([s.t === 'fork' ? k : out.choice, perfect ? 1 : 0]); }
+    if (isTrip()) { trip().log.push([s.t === 'fork' ? k : out.choice, perfect ? 1 : 0]); }
     persist();
     result(out, s, ev && ev.byPlayer);
   });
@@ -330,7 +350,7 @@ function result(out, s, byPlayer) {
   else if (s.t === 'inn') { SFX.bell(); }
   else if (s.t === 'merchant') { if (out.none) bubble('Safe travels, sir!', a || hero.root, 1400); else { SFX.coin(); float(`-${out.paid} 🪙`, 'g'); } }
   if (out.heal) float('❤ healed', 'p', null, -24);
-  if (out.coins) { later(250, () => { float(`+${out.coins} ${mode === 'daily' ? '💰' : '🪙'}`, 'g', null, -6); coinsFly(out.coins); SFX.coin(); }); }
+  if (out.coins) { later(250, () => { float(`+${out.coins} ${isTrip() ? '💰' : '🪙'}`, 'g', null, -6); coinsFly(out.coins); SFX.coin(); }); }
   if (out.xp && mode === 'main') later(450, () => float(`+${out.xp} XP`, 'x', null, 26));
   if (out.lvUp) later(700, () => { banner(`Level ${c.lv}!`, 'Stronger, tougher, still slow'); SFX.lvl(); W.burst(hp, RM() ? 10 : 30, 0x8bf06a, 3, 4); });
   if (out.finishBonus) later(400, () => float(`Finish bonus +${out.finishBonus}`, 'g', null, -50));
@@ -343,7 +363,7 @@ function result(out, s, byPlayer) {
 function resumeRide() {
   closeCard(); hint(null);
   const c = cur();
-  if (mode === 'daily' && c.over) return dailyEnd();
+  if (isTrip() && c.over) return dailyEnd();
   setState('playing'); hud();
 }
 function lootCard(it, s) {
@@ -378,7 +398,7 @@ function doLoot(eq) {
 }
 function nap(out) {
   const c = cur();
-  if (mode === 'daily') { SFX.fail(); hero.play('nap'); return later(900, () => dailyEnd()); }
+  if (isTrip()) { SFX.fail(); hero.play('nap'); return later(900, () => dailyEnd()); }
   tok++; setState('event'); ev = { s: null, opts: [], nap: 1 }; napT = L.NAP_T; hero.play('nap'); SFX.fail();
   cin.innerHTML = `<div class="ch"><span class="em">💤</span><div><h3>Sir Shelby fainted!</h3><p>He naps it off at half health${out.lostCoins ? ` and dropped ${out.lostCoins} coins` : ''}. Better gear or Camp upgrades help.</p></div></div>
     <div class="opts"><button class="opt" id="napAd"><span class="i">▶</span><b>Watch ad: wake up now</b></button></div><div class="auto"><b id="autoB"></b></div><div class="autol" id="napL">Back on the road in ${napT} s</div>`;
@@ -389,6 +409,7 @@ function wake() { hero.play(null); closeCard(); setState('playing'); bubble('I w
 
 // ---------- daily end ----------
 function dailyEnd() {
+  if (mode === 'pil') return pilgrimEnd();
   const c = dst, sc = Math.round(c.score), seed = sv.daily.seed, prev = sv.daily.best || 0;
   sv.daily.fin = 1; sv.daily.best = Math.max(prev, sc);
   const today = day();
@@ -412,7 +433,28 @@ function dailyEnd() {
   p.querySelector('#dLB').onclick = () => openLB();
   p.querySelector('#dShare').onclick = () => share(`🐌⚔️ Sir Shelby carried ${fmtN(sc)} treasure ${c.finished ? 'to the end of' : 'along'} today's Daily Road in Snail Knight!`);
   p.querySelector('#dAgain').onclick = async () => { $('#modal')._sticky = 0; closeModal(); await breakAd('daily-again', true); sv.daily.log = []; sv.daily.fin = 1; startDaily(); };
-  p.querySelector('#dHome').onclick = async () => { $('#modal')._sticky = 0; closeModal(); await breakAd('daily-home', true); toTitle(); };
+  p.querySelector('#dHome').onclick = () => { $('#modal')._sticky = 0; closeModal(); toTitle(); }; // no midgame ad on a navigation button
+}
+function pilgrimEnd() {
+  const c = dst, sc = Math.round(c.score), T = sv.pil, w = T.seed, prev = T.best || 0, pi = paintOf(w);
+  T.fin = 1; T.best = Math.max(prev, sc);
+  const got = c.finished && !sv.paints.includes(pi);
+  if (got) { sv.paints.push(pi); sv.paint = pi; applyPaint(); }
+  for (const k in c.atlas.f) st.atlas.f[k] = (st.atlas.f[k] || 0) + c.atlas.f[k];
+  persist();
+  setState(c.finished ? 'won' : 'lost'); Ads.gameplayStop();
+  submit('pilgrim-' + w, sc);
+  const p = modal(`<h2>${c.finished ? '🏔 Pilgrimage complete!' : '💤 Fainted on the way'}</h2>
+    <p>${c.finished ? `Sir Shelby reached the Shrine of the ${shrineOf(w)}.` : `Sir Shelby fainted at stop ${L.dailyStopNo(c)} of ${L.seqLen(c)}.`}</p>
+    <div class="stats"><div class="st">Treasure<b>${fmtN(sc)}</b></div><div class="st">Week's best<b>${fmtN(T.best)}</b></div><div class="st">Shell paints<b>${sv.paints.length}/${PAINTS.length}</b></div></div>
+    <p class="pil-rw">${got ? `🎨 New shell paint: <b>${PAINTS[pi][0]}</b>! Your snail wears it now (change it in Camp).` : sv.paints.includes(pi) ? `🎨 ${PAINTS[pi][0]} paint already earned this week.` : `🎨 Reach the shrine to earn the <b>${PAINTS[pi][0]}</b> paint.`}</p>
+    <button class="pbtn" id="dAgain">Ride the pilgrimage again</button><button class="pbtn ghost" id="dHome">Home</button>
+    ${!LB.name() ? `<p>Add a nickname to appear on the leaderboard:</p><div class="nick"><input id="nick" maxlength="16" placeholder="Your nickname" aria-label="Nickname"><button id="nickOk">Save</button></div>${LB.privacyNote()}` : ''}`, null);
+  $('#modal')._sticky = 1;
+  if (c.finished) { SFX.win(); W.burst(v3.copy(hero.root.position).setY(2).clone(), 40, 0xffd36a, 4, 5); }
+  const nk = p.querySelector('#nickOk'); if (nk) nk.onclick = () => { const n = LB.setName($('#nick').value); if (n.length >= 2) { submit('pilgrim-' + w, sc); nk.textContent = '✓'; toast('Saved as ' + n); } };
+  p.querySelector('#dAgain').onclick = async () => { $('#modal')._sticky = 0; closeModal(); await breakAd('pilgrim-again', true); T.log = []; T.fin = 1; startPilgrim(); };
+  p.querySelector('#dHome').onclick = () => { $('#modal')._sticky = 0; closeModal(); toTitle(); };
 }
 const tier = (v) => { let t = -1; TIERS.forEach(([, m], i) => { if (v >= m) t = i; }); return t; };
 async function share(text) {
@@ -421,7 +463,7 @@ async function share(text) {
 }
 function openLB() {
   SFX.click();
-  LB.openPanel(SLUG, [{ id: 'daily-' + LB.dailySeed(), label: "Today's Daily Road" }, { id: 'distance', label: 'Longest road', format: (v) => fmtD(v) }], { period: 'day' });
+  LB.openPanel(SLUG, [{ id: 'daily-' + LB.dailySeed(), label: "Today's Daily Road" }, { id: 'pilgrim-' + week(), label: "This week's Pilgrimage" }, { id: 'distance', label: 'Longest road', format: (v) => fmtD(v) }], { period: 'day' });
 }
 
 // ---------- panels ----------
@@ -434,8 +476,11 @@ function openCamp() {
     <div class="ups">${rows}</div>
     <p style="margin-top:12px">Standing orders at forks (used when you are away or let the timer run out):</p>
     <div class="seg" id="prefs">${prefs.map(([k, n]) => `<button data-p="${k}" aria-pressed="${st.pref === k}">${n}</button>`).join('')}</div>
-    <p class="sm">Offline: up to ${L.offCap(st) / 3600} h at ${Math.round(L.offEff(st) * 100)}% pace.</p>`, () => { resumeFromModal(); hud(); });
+    <p class="sm">Offline: up to ${L.offCap(st) / 3600} h at ${Math.round(L.offEff(st) * 100)}% pace.</p>
+    <p style="margin-top:12px">🎨 Shell paints (from Weekly Pilgrimages, looks only):</p>
+    <div class="seg paints" id="paints"><button data-pt="-1" aria-pressed="${sv.paint < 0}">Gear colours</button>${PAINTS.map((q, i) => sv.paints.includes(i) ? `<button data-pt="${i}" aria-pressed="${sv.paint === i}"><i style="background:#${q[1].toString(16).padStart(6, '0')}"></i>${q[0]}</button>` : '').join('')}${sv.paints.length ? '' : '<span class="sm"> none yet</span>'}</div>`, () => { resumeFromModal(); hud(); });
   p.querySelectorAll('[data-u]').forEach((b) => (b.onclick = () => { if (L.buyUp(st, b.dataset.u)) { SFX.coin(); persist(); hero.setGear(st.gear); openCamp(); } }));
+  p.querySelectorAll('[data-pt]').forEach((b) => (b.onclick = () => { sv.paint = +b.dataset.pt; persist(); applyPaint(); SFX.click(); p.querySelectorAll('[data-pt]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
   p.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { st.pref = b.dataset.p; persist(); SFX.click(); p.querySelectorAll('[data-p]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
 }
 function atlasPct() {
@@ -482,7 +527,7 @@ function openHow() {
 function openPause() {
   if (state !== 'playing' && state !== 'event') return;
   pauseForModal(); SFX.click();
-  const p = modal(`<h2>Paused <button class="x" aria-label="Close">✕</button></h2><button class="pbtn" id="pRes">Resume</button><button class="pbtn alt" id="pHow">How to play</button><button class="pbtn ghost" id="pSet">Settings</button><button class="pbtn ghost" id="pHome">${mode === 'daily' ? 'Leave the Daily Road (progress is kept)' : 'Home'}</button>`, () => resumeFromModal());
+  const p = modal(`<h2>Paused <button class="x" aria-label="Close">✕</button></h2><button class="pbtn" id="pRes">Resume</button><button class="pbtn alt" id="pHow">How to play</button><button class="pbtn ghost" id="pSet">Settings</button><button class="pbtn ghost" id="pHome">${mode === 'pil' ? 'Leave the Pilgrimage (progress is kept)' : mode === 'daily' ? 'Leave the Daily Road (progress is kept)' : 'Home'}</button>`, () => resumeFromModal());
   p.querySelector('#pRes').onclick = closeModal; p.querySelector('#pHow').onclick = openHow; p.querySelector('#pSet').onclick = openSettings;
   p.querySelector('#pHome').onclick = () => toTitle();
 }
@@ -501,6 +546,8 @@ function refreshTitle() {
   tb.textContent = d.best ? `Best ${fmtN(d.best)} · ${TIERS[ti][0]}` : d.log && d.log.length && !d.fin ? 'Run in progress' : 'Not ridden today';
   tb.className = 'chip badge' + (ti > 0 ? ' t' + ti : '');
   $('#bRide').textContent = st.dist > 40 ? '🐌 Ride on!' : '🐌 Start the Long Way';
+  const P = sv.pil.seed === week() ? sv.pil : {}, pw = paintOf(week());
+  $('#tPil').textContent = sv.paints.includes(pw) ? `🎨 ${PAINTS[pw][0]} earned · best ${fmtN(P.best || 0)}` : P.log && P.log.length && !P.fin ? 'Pilgrimage in progress' : `To the ${shrineOf(week())} · 🎨 ${PAINTS[pw][0]}`;
 }
 function countdown() {
   const now = new Date(), nx = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1), s = Math.floor((nx - now) / 1000);
@@ -510,7 +557,8 @@ setInterval(countdown, 1000); countdown();
 
 // ---------- buttons & keys ----------
 $('#bRide').onclick = () => { SFX.click(); fadeTo(startMain); };
-$('#bDaily').onclick = () => { SFX.click(); fadeTo(startDaily); };
+$('#bDaily').onclick = () => { SFX.click(); fadeTo(() => startDaily()); };
+$('#bPil').onclick = () => { SFX.click(); fadeTo(startPilgrim); };
 $('#bAtlas').onclick = () => openAtlas(); $('#bAtlas2').onclick = () => openAtlas();
 $('#bLB').onclick = openLB; $('#bHow').onclick = openHow; $('#bSet').onclick = openSettings;
 $('#bPause').onclick = openPause; $('#bCamp').onclick = () => { SFX.click(); openCamp(); };
@@ -602,7 +650,7 @@ function frame(now) {
   else if (!paused && $('#modal').hidden) {
     if (state === 'playing' || state === 'event') playT += dt * ts;
     if (state === 'playing') {
-      const mult = mode === 'daily' ? 2.6 : espLeft() > 0 ? 2 : 1;
+      const mult = isTrip() ? 2.6 : espLeft() > 0 ? 2 : 1;
       const s = L.travel(c, dt * ts, mult);
       moving = !s;
       if (c.newMark) { const id = c.newMark; c.newMark = null; if (mode === 'main') { banner('🗺️ ' + L.MARKS[id], st.atlas.m[id] === 1 ? 'Landmark added to your Atlas!' : 'A familiar landmark'); SFX.bell(); persist(); } }
@@ -631,7 +679,8 @@ function zz() { const [x, y] = scr(v3.copy(hero.root.position).setY(hero.root.po
 // ---------- QA hook ----------
 const G = {
   get state() { return state; }, get timeScale() { return DEBUG ? tScale : 1; }, set timeScale(v) { if (DEBUG) tScale = +v || 1; },
-  start() { startMain(); }, startDaily() { startDaily(); },
+  start() { startMain(); }, startDaily() { startDaily(); }, startPilgrim() { startPilgrim(); },
+  pilgrim() { return { week: week(), shrine: shrineOf(week()), paint: PAINTS[paintOf(week())][0], paints: sv.paints.slice(), worn: sv.paint, heroPaint: hero.paint, run: { ...sv.pil, log: (sv.pil.log || []).length } }; },
 
   info() {
     const c = cur(), s = L.stop(c);
@@ -648,6 +697,7 @@ window.__game = G;
 
 // ---------- boot ----------
 (async function boot() {
+  applyPaint();
   const lb = $('#load .lbar b');
   lb.style.width = '40%';
   placeHero(titleS); W.update(0.016, titleS, hero.root.position, {}); camera(0.016); W.render();

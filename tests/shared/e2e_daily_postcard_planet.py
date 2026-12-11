@@ -24,7 +24,7 @@ e.check("before playing: daily label 'Not played yet' with UTC countdown", t["d"
 e.check("daily button aria-label uses the long label", t["aria"] == "Daily Mystery: Today's challenge — not played yet", t["aria"])
 e.check("migrated legacy streak (6, 2026-12-08) -> at risk today", t["s"] == "Play today to keep your 🔥6", t["s"])
 e.check("migration recorded from the old save", t["mig"] == "legacy:postcard-planet", t["mig"])
-e.check("milestone 3 reached by migration, left unclaimed (no cosmetic yet)", t["ms"]["reached"] and not t["ms"]["claimed"], t["ms"])
+e.check("milestone 3 reached by migration and granted at boot (v2.1: Ember hat traveller colour)", t["ms"]["reached"] and t["ms"]["claimed"], t["ms"])
 leg = e.ev("JSON.parse(localStorage.getItem('cozyplay.postcard-planet')).streak")
 e.check("boot no longer counts a visit (S.streak mirror unchanged: 2026-12-08, 6)", leg == {"d": "2026-12-08", "n": 6}, leg)
 
