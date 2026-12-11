@@ -94,16 +94,20 @@ function v2Summary(cls, gain, lv0, lv1, ranked, sc, f, ds) {
   // CrazyGames: revive at most once per session, and never a revive offer plus an interstitial on the same screen
   const rv = panel.querySelector('#mRev');
   if (rv) { if (revOffered) rv.remove(); else revOffered = true; }
-  if (panel.querySelector('#mRev')) {
-    on('#mAgain', () => { closeModal(); startRun(ranked ? 'practice' : mode === 'ranked' ? 'practice' : mode); });
-    on('#mHome', () => { closeModal(); toTitle(); });
-  }
+  if (panel.querySelector('#mRev')) on('#mAgain', () => { closeModal(); startRun(ranked ? 'practice' : mode === 'ranked' ? 'practice' : mode); });
+  on('#mHome', () => { closeModal(); toTitle(); }); // v2.1: never a midgame ad on the Home (navigation) button
   // next goal: total class level to the next lantern colour + today's descent / streak chips
   if (NG) NG.destroy();
   NG = nextGoal({ goal: nx ? { label: 'Next lantern', name: nx[0], cur: totLv(), max: nx[2], unit: 'class levels', icon: '🏮', leftText: `${nx[2] - totLv()} more class level${nx[2] - totLv() === 1 ? '' : 's'} (any class)` } : null, daily: DL, compact: true, title: 'Next goal' });
   panel.querySelector('#mAgain').before(NG.el);
   if (msg) { const m = document.createElement('p'); m.className = 'msl'; m.textContent = msg; NG.el.before(m); }
   if (ranked) on('#mShare', () => share(sc, f, ranked, DL.share({ title: 'Lanternfall Daily', label: 'Descent', parts: [`🏮 F${f}`, `⚔️${S.kills}`, `💰${fmt(S.gold)}`, `${fmt(sc)} pts`] })));
+  // v2.1 layout: every action button in view without scrolling at 1280x720 and 390x844. Play again + Home share a row
+  // under the optional revive, Leaderboard + Share below; the optional nickname box moves to the end of the summary.
+  panel.classList.add('sum2');
+  const ag = panel.querySelector('#mAgain'), hm = panel.querySelector('#mHome'), pr = panel.querySelector('.prow'), nk = panel.querySelector('.nickw');
+  if (ag && hm) { const row = document.createElement('div'); row.className = 'arow'; ag.before(row); row.append(hm, ag); if (pr) row.after(pr); }
+  if (nk) panel.append(nk);
 }
 /*</v2>*/
 

@@ -20,9 +20,11 @@
 <div class=tbtns>
 <button id=playBtn class="big pulse"><b class=ic data-ic=play></b>Play <small id=playLv>Level 1</small></button>
 <button id=dailyBtn class="big alt"><b class=ic data-ic=cal></b>Daily Challenge <small id=dailyCd></small></button>
+<button id=weekBtn class="big alt wk"><span class=emo aria-hidden=true>🔀</span>Weekly Remix <small id=weekCd></small></button>
 <div class=row>
 <button id=lvBtn class=round><b class=ic data-ic=grid></b>Levels</button>
 <button id=skinBtn class=round><b class=ic data-ic=crit></b>Critters</button>
+<button id=stkBtn class="round stkb"><span class=emo aria-hidden=true>✨</span>Stickers<small id=stkN>0/32</small></button>
 <button id=lbBtn class=round><span class=emo aria-hidden=true>🏆</span>Ranks</button>
 <button id=howBtn class=round><b class=ic data-ic=help></b>How to</button>
 <button id=setBtn class=round><b class=ic data-ic=gear></b>Settings</button>
@@ -30,6 +32,7 @@
 <div id=hud class=hidden>
 <div class=top><div class=pill id=lvPill>Lv 1</div><div class="pill timer" id=timer><b class=ic data-ic=clock></b><b id=tval>25</b></div><button id=pauseBtn class=icon aria-label=Pause><b class=ic data-ic=pause></b></button></div>
 <div id=camo class=meter><span class=lbl>Camo</span><div class=track><i id=camoBar></i></div><b id=camoVal>0%</b><em id=camoWord>Visible!</em></div>
+<div id=stkPill class="stkp hidden" role=status></div>
 <div id=seekBar class="meter seek hidden"><b class=ic data-ic=eye></b><span class=lbl>Suspicion</span><div class=track><i id=susBar></i></div></div>
 <div id=dock>
 <div id=palette class=hidden role=group aria-label="Paint colours"></div>
@@ -45,7 +48,7 @@
 <div id=seekCtl class=hidden><button id=holdBtn class=hold aria-label="Hold still: freeze suspicion for 2 seconds, once per level"><b class=ic data-ic=hide></b><span>Hold still</span><i id=holdRing></i></button><button id=ffBtn class=ff aria-pressed=false aria-label="Fast-forward the seek">⏩ ×2</button></div>
 <div id=fx aria-hidden=true></div>
 <div id=banner class=banner aria-live=polite></div>
-<div id=tut class=hidden aria-live=polite><div class=hand></div><div class=tip></div></div>
+<div id=tut class=hidden aria-live=polite><div class=hand></div><div class=tip></div><button id=tutSkip class=tskip>Skip tutorial</button></div>
 <div id=toast role=status></div>
 <div id=winM class="modal hidden" role=dialog aria-modal=true aria-labelledby=winH><div class=card>
 <div class=ribbon id=winH>Hidden!</div>
@@ -53,6 +56,7 @@
 <p class=bignum><span id=winCamo>0</span>% camo</p>
 <p id=winBest class="best hidden">New best!</p>
 <p id=winSub class=sub></p>
+<p id=winStk class="msl stkm hidden"></p>
 <p id=winMs class="msl hidden"></p>
 <div id=winGoal></div>
 <button id=nickBox class="sec hidden">✏️ Set a nickname to join the leaderboard</button>
@@ -94,6 +98,10 @@
 </div></div>
 <div id=skinsP class="modal sheet hidden" role=dialog aria-modal=true aria-labelledby=skH><div class="card wide">
 <h2 id=skH>Critters <small id=skStars></small></h2><div id=skGrid class="grid skins"></div>
+<div class=btns><button class="primary close">Done</button></div>
+</div></div>
+<div id=stkP class="modal sheet hidden" role=dialog aria-modal=true aria-labelledby=stH><div class="card wide">
+<h2 id=stH>Sticker album <small id=stCount></small></h2><p class=sub>One sticker hides in every room. Hide on it with 80%+ camo and survive the seek to peel it. A full theme set unlocks a critter coat.</p><div id=stList></div>
 <div class=btns><button class="primary close">Done</button></div>
 </div></div>
 <script>setTimeout(function(){if(!window.__booted){document.getElementById('noglMsg').textContent='The game is taking a while to load. Check your connection and reload.';document.getElementById('nogl').classList.remove('hidden')}},20000)</script>

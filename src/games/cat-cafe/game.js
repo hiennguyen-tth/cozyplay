@@ -54,7 +54,7 @@ let PERS={Playful:[1,1,5,1,1,3],Sleepy:[6,2,.5,1,1,1],Curious:[1,1,1,5,1,3],Cudd
 let PDESC={Playful:'Chases the yarn ball all day',Sleepy:'Naps in the comfiest spot',Curious:'Loves high shelves & windows',Cuddly:'Visits every guest for pets',Sassy:'Kneads with attitude',Gentle:'Calms guests for extra tips'};
 let RANKS=[['Bronze',0,'#cd7f32'],['Silver',5e4,'#8a96a3'],['Gold',1e6,'#d49a00'],['Platinum',5e7,'#2fa892'],['Diamond',1e9,'#5a7dff']];
 let MT=[['serve','Serve {n} customers',[15,30,50]],['pet','Pet cats {n} times',[8,15,25]],['up','Upgrade stations {n} times',[3,6,10]],['earn','Earn {n} coins'],['clean','Clean {n} tables',[5,10,15]],['rush','Play Rush Hour',[1,1,1]]];
-let def=()=>({coins:0,hearts:0,earned:0,life:0,st:[1,0,0,0],cats:[0],decor:[],walls:[0],wall:0,staff:[0,0],rooms:[1,0,0],br:0,boost:0,mis:null,tut:0,last:now(),sfx:1,mus:1,served:0,pets:0,rushBest:0,streak:0,vday:0,adUp:0,bond:{}});
+let def=()=>({coins:0,hearts:0,earned:0,life:0,st:[1,0,0,0],cats:[0],decor:[],walls:[0],wall:0,staff:[0,0],rooms:[1,0,0],br:0,boost:0,mis:null,tut:0,last:now(),sfx:1,mus:1,served:0,pets:0,rushBest:0,streak:0,vday:0,adUp:0,bond:{},acc:0,accs:[]});
 let S=def();
 try{let j=JSON.parse(localStorage.getItem(KEY));if(j)S={...S,...j}}catch(e){/* storage off */}
 let save=()=>{S.last=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){/* ignore */}};
@@ -62,7 +62,17 @@ let save=()=>{S.last=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch
 // A day counts when the first order is served or Rush Hour is finished. Milestones: toast only, left unclaimed
 // (no streak cosmetic yet). NG = next-goal panel on the Rush result.
 let DL=createDaily(SLUG,{now:()=>now()}),NG=null;
-function played(ev){ev=ev||DL.play();if(!ev.counted)return;let t=[ev.milestones.length?`🔥 ${ev.milestones[ev.milestones.length-1]}-day streak!`:'',ev.earnedFreeze?'❄️ Streak freeze earned':'',ev.usedFreezes?'❄️ A freeze saved your streak!':''].filter(Boolean).join(' ');if(t)setTimeout(()=>toast(t),900)}
+// v2.1 (#2): streak milestones 3/7/14/30 unlock cat accessories (cosmetic only, no earnings effect), worn by every cat;
+// pick one in Cats. Old saves: acc 0 (none), accs [].
+let ACC={3:'Bell collar',7:'Flower crown',14:'Chef hat',30:'Gold collar'};
+function accGrant(){let t=[];for(let m of DL.pendingMilestones())if(ACC[m]){if(!S.accs.includes(m))S.accs.push(m);DL.claim(m);t.push(`🎁 ${ACC[m]} for your cats! (Cats)`)}if(t.length)save();return t.join(' ')}
+function dress(c){if(c.acc){c.m.head.remove(c.acc);c.acc=null}let k=S.accs.includes(S.acc)?S.acc:0;if(!k)return;let g=new THREE.Group(),T=new THREE.TorusGeometry(1,.2,8,20);
+if(k==3||k==30){let o=add(g,T,k==3?'#e0413c':'#f5c542',0,-.22,.03,.25,.25,.25);o.rotation.x=PI/2-.35;add(g,SPH,k==3?'#ffd36b':'#7fd3ff',0,-.3,.26,.07)}
+if(k==7)for(let j=0;j<7;j++){let a=j/7*PI*2;add(g,SPH,['#ff8fb8','#fff1a8','#ffffff'][j%3],Math.sin(a)*.17,.2,Math.cos(a)*.13-.02,.055)}
+if(k==14){add(g,new THREE.CylinderGeometry(.13,.12,.16,14),'#ffffff',0,.3,-.02);add(g,SPH,'#ffffff',0,.42,-.02,.17,.1,.17)}
+c.m.head.add(g);c.acc=g}
+function acc(k){if(k&&!S.accs.includes(k)){toast(`Keep a ${k}-day streak to unlock it`);return}S.acc=k;save();cats.forEach(dress);refresh()}
+function played(ev){ev=ev||DL.play();if(!ev.counted)return;let t=[ev.milestones.length?`🔥 ${ev.milestones[ev.milestones.length-1]}-day streak!`:'',accGrant(),ev.earnedFreeze?'❄️ Streak freeze earned':'',ev.usedFreezes?'❄️ A freeze saved your streak!':''].filter(Boolean).join(' ');if(t)setTimeout(()=>toast(t),900)}
 let tierOf=L=>L>=50?3:L>=25?2:L>=10?1:0;
 let price=i=>{let L=S.st[i];return ST[i].base*(1+.45*(L-1))*2**floor(L/10)};
 let prepT=i=>ST[i].t*max(.3,.95**(S.st[i]-1));
@@ -156,7 +166,7 @@ let turn=(e,dt,k=10)=>{let d=e.face-e.rot;d=atan2(sin(d),cos(d));e.rot+=d*min(1,
 function spawnCat(i,fx){
 let m=makeCat(BREEDS[i]);scene.add(m.root);
 let c={i,m,p:fx?V(rnd(-1,2),0,rnd(1,3)):randPt(0),st:'idle',t:rnd(.5,3),rot:rnd(0,6),face:0,blink:rnd(1,4),bt:0,ph:rnd(0,9),pet:0,pop:fx?0:1,hop:0,lift:0};
-c.face=c.rot;cats.push(c);if(bondLv(i)>=3)bow(c);return c;
+c.face=c.rot;cats.push(c);if(bondLv(i)>=3)bow(c);dress(c);return c;
 }
 function freeSpots(r){return W.spots[r].filter(s=>!s.taken&&(!s.dec||S.decor.includes(s.dec)))}
 function catThink(c){
@@ -294,8 +304,8 @@ let seed=LB.dailySeed();LB.submit(SLUG,'daily-'+seed,sc);LB.submit(SLUG,'rush',s
 let stars=(sc>=8)+(sc>=16)+(sc>=26),rk=RANKS[min(4,floor(sc/8))];
 modal(`<div class="stars">${[0,1,2].map(k=>`<i data-i style="opacity:${k<stars?1:.2}">${IC.star}</i>`).join('')}</div><h2>${nb&&sc?'New best!':'Rush Hour over!'}</h2>
 <p>You served <b>${sc}</b> customers${nb?'':` (best ${S.rushBest})`}.<br><span class="badge" style="background:${rk[2]};color:#fff">${rk[0]} Rusher</span></p>
-<div class="reward">${ic('coin')}+${fmt(reward)} &nbsp;${ic('heart')}+${hh}</div><div id="rGoal"></div>${nickHtml()}
-<button class="pbtn" data-m="lb">${ic('trophy')} Leaderboard</button><button class="pbtn" data-m="share" data-share>${ic('share')} Share</button><button class="big" data-m="back">Back to café</button>`,{back:()=>{closeModal();state='playing';clearCusts();$('hud').classList.remove('rushing');home()},share:()=>share(DL.share({title:'Purrfect Cat Café',label:'Rush Hour',parts:[`☕ ${sc} served`,'⭐'.repeat(stars)||null]})+' Can you beat me?')});
+<div class="reward">${ic('coin')}+${fmt(reward)} &nbsp;${ic('heart')}+${hh}</div><div id="rGoal"></div>
+<button class="pbtn" data-m="lb">${ic('trophy')} Leaderboard</button><button class="pbtn" data-m="share" data-share>${ic('share')} Share</button><button class="big" data-m="back">Back to café</button>${nickHtml()}`,{back:()=>{closeModal();state='playing';clearCusts();$('hud').classList.remove('rushing');home()},share:()=>share(DL.share({title:'Purrfect Cat Café',label:'Rush Hour',parts:[`☕ ${sc} served`,'⭐'.repeat(stars)||null]})+' Can you beat me?')});
 if(NG)NG.destroy();NG=nextGoal({goal:goalData(),daily:DL,compact:innerHeight<760||innerWidth<500});$('rGoal').replaceWith(NG.el);
 if(stars)confetti();
 }
@@ -409,7 +419,7 @@ let own=t=>`<button class="buy own" disabled>${t}</button>`;
 let card=(icon,title,body,btn)=>`<div class="card2"><div class="ic">${icon}</div><div class="tx"><b>${title}</b>${body}</div>${btn}</div>`;
 let R_={
 st:()=>{let a=adTarget();return(S.tut>=3&&!boostOn()?`<button class="buy ad" style="width:100%;margin:4px 0" data-a="adBoost">▶ Watch ad: 2× earnings for 5 min</button>`:'')+(a!=null&&now()>S.adUp?`<button class="buy ad" style="width:100%;margin:4px 0" data-a="adUp">▶ Watch ad: instant upgrade (${ST[a].n})</button>`:'')+ST.map((s,i)=>{let L=S.st[i],nt=[10,25,50].find(x=>x>L);return card(IC[SIC[i]],`${s.n}${L?`<span class="lv">Lv ${L}</span>`:''}`,L?`<em>${fmt(price(i)*mult())} each · ${prepT(i).toFixed(1)}s</em>${nt?`<div class="prog"><i style="width:${L/nt*100}%"></i></div><em>New look at Lv ${nt}</em>`:'<em>Max style!</em>'}`:'<em>Unlock a new treat for your menu</em>',buy('up:'+i,upCost(i),0,L?'':'Unlock ').replace('class="buy"',S.tut===2&&!i?'class="buy hl"':'class="buy"'))}).join('')},
-cats:()=>`<p class="note">${S.cats.length}/${BREEDS.length} cats · +${round((catMult()-1)*100)}% earnings · pet cats to raise bonds (♥ 3: bow, ♥ 5: photo card)</p><div class="grid">`+BREEDS.map((d,i)=>{let o=S.cats.includes(i),l=bondLv(i),pt=S.bond[i]||0;return `<div class="cat${o?'':' lockd'}${l>=5?' gold':''}">${l>=5?'<span class="pc">📸 Photo card</span>':''}${catSvg(d)}<b>${d[0]}</b>${o?`<span class="bond" title="Bond level ${l}/5"><span aria-hidden="true">${'♥'.repeat(l)}${'♡'.repeat(5-l)}</span> ${l?BN[l-1]:'New friend'}${l<5?` · ${pt}/${BL[l]}`:''}</span>`:''}${d[1]} · ${d[7]}<br><em style="font-style:normal;color:#9a6a4a">${PDESC[d[7]]}</em><br><b style="color:#3a9a5a;font-size:12px">+${d[10]}% earnings</b>${o?`<button class="buy own" data-a="pet:${i}">Pet ${d[0]}</button>`:buy('adopt:'+i,d[8],d[9]==='h','Adopt ')}</div>`}).join('')+'</div>',
+cats:()=>`<p class="note">${S.cats.length}/${BREEDS.length} cats · +${round((catMult()-1)*100)}% earnings · pet cats to raise bonds (♥ 3: bow, ♥ 5: photo card)</p><div class="accs"><b>🔥 Streak styles</b>${[0,3,7,14,30].map(k=>{let ok=!k||S.accs.includes(k),on=(S.accs.includes(S.acc)?S.acc:0)==k;return`<button class="acc${ok?'':' lockd'}${on?' on':''}" data-a="acc:${k}" aria-label="${k?ACC[k]:'No accessory'}${ok?'':', locked: '+k+'-day streak'}">${['🚫','🔔','🌸','👨‍🍳','✨'][[0,3,7,14,30].indexOf(k)]}<small>${k?ACC[k]:'None'}</small><em>${ok?(on?'Worn':'Wear'):'🔒 '+k+' days'}</em></button>`}).join('')}</div><div class="grid">`+BREEDS.map((d,i)=>{let o=S.cats.includes(i),l=bondLv(i),pt=S.bond[i]||0;return `<div class="cat${o?'':' lockd'}${l>=5?' gold':''}">${l>=5?'<span class="pc">📸 Photo card</span>':''}${catSvg(d)}<b>${d[0]}</b>${o?`<span class="bond" title="Bond level ${l}/5"><span aria-hidden="true">${'♥'.repeat(l)}${'♡'.repeat(5-l)}</span> ${l?BN[l-1]:'New friend'}${l<5?` · ${pt}/${BL[l]}`:''}</span>`:''}${d[1]} · ${d[7]}<br><em style="font-style:normal;color:#9a6a4a">${PDESC[d[7]]}</em><br><b style="color:#3a9a5a;font-size:12px">+${d[10]}% earnings</b>${o?`<button class="buy own" data-a="pet:${i}">Pet ${d[0]}</button>`:buy('adopt:'+i,d[8],d[9]==='h','Adopt ')}</div>`}).join('')+'</div>',
 decor:()=>`<p class="note">Comfort ${comfort()} → happiness ${round(happy())}% → bigger tips.</p><h3>Wallpaper</h3><div class="sw">${WALLS.map((c,k)=>`<button style="background:${c}" class="${S.wall===k?'on':''}" data-a="wall:${k}" ${S.walls.includes(k)?'':`data-c="${WCOST[k]}"`} aria-label="Wallpaper ${k+1}">${S.walls.includes(k)?'':fmt(WCOST[k])}</button>`).join('')}</div>`+DECOR.map(d=>card(IC.sofa,d.n,`<em>Comfort +${d.c}${d.sp?' · new cat spot':''}</em>`,S.decor.includes(d.id)?own('Placed ✓'):buy('decor:'+d.id,d.cost))).join(''),
 staff:()=>STAFF.map((s,k)=>{let L=S.staff[k],c=s.c[L];return card(IC[k?'smile':'chef'],`${s.n}${L?`<span class="lv">${s.lv[L-1]}</span>`:''}`,`<em>${s.d}${k?'':` · speed ×${brew().toFixed(2)}`}</em>`,c==null?own('Max ✓'):buy('hire:'+k,c,0,L?'Train ':'Hire '))}).join('')+`<p class="note">Away earnings: up to ${capH()}h (best with a barista).</p>`,
 exp:()=>ROOMS.slice(1).map((r,k)=>card(IC.house,r.n,`<em>${r.d} · income ×${r.m}</em>`,S.rooms[k+1]?own('Open ✓'):buy('room:'+(k+1),r.cost))).join('')+`<h3>New Café Branch</h3>`+card(IC.star,`Branch #${S.br+2}`,`<em>Restart with your cats & hearts for a permanent <b>×${2+S.br}</b> boost. Needs the Rooftop + ${fmt(branchReq())} earned (now ${fmt(S.earned)}).</em>`,`<button class="buy${S.rooms[2]&&S.earned>=branchReq()?'':' no'}" data-a="branch">Open</button>`),
@@ -424,7 +434,7 @@ function afford_(){document.querySelectorAll('#shB [data-c]').forEach(b=>b.class
 $('shX').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 $('shB').onclick=e=>{
 let b=e.target.closest('[data-a]');if(!b)return;const[a,v]=b.dataset.a.split(':'),n=+v;Sfx.click();
-let f={up:buyUp,adopt,wall,hire,room:unlockRoom,branch,adUp,adBoost,decor:buyDecor}[a];f&&f(a==='decor'?v:n);
+let f={up:buyUp,adopt,wall,hire,room:unlockRoom,branch,adUp,adBoost,decor:buyDecor,acc}[a];f&&f(a==='decor'?v:n);
 if(a==='pet'){let c=cats.find(c=>c.i===n);closeSheet();if(c){camTgt.set(c.p.x,0,c.p.z);setTimeout(()=>petCat(c),400)}}
 if(a==='claim'){let m=missions()[n];if(m.p>=m.n&&!m.c){m.c=1;gain(misReward());S.hearts+=5;Sfx.jingle();confetti();refresh()}}
 };
@@ -568,7 +578,7 @@ await steps(55);
 DECOR.forEach(d=>(d.sp||[]).forEach(s=>W.spots[0].push({p:V(s[0],s[1],s[2]),fl:s[3]!=null?V(s[3],0,s[4]):null,dec:d.id})));
 toy={g:new THREE.Group(),busy:null};add(toy.g,SPH,'#ff8fb0',0,.14,0,.14);add(toy.g,new THREE.TorusGeometry(.14,.015,6,20),'#fff',0,.14,0).rotation.y=1;toy.g.position.set(1,0,2.5);scene.add(toy.g);
 let pm=mat('#ffffff',{transparent:true,opacity:.7});for(let k=0;k<18;k++){let m=add(scene,SPH,pm);m.visible=false;puffs.push({mesh:m,t:0,v:0})}
-for(let i=0;i<4;i++)setStation(i);applyDecor();applyRooms();staffSync();S.cats.forEach(i=>spawnCat(i));
+for(let i=0;i<4;i++)setStation(i);applyDecor();applyRooms();staffSync();S.cats.forEach(i=>spawnCat(i));{let t=accGrant();if(t){cats.forEach(dress);setTimeout(()=>toast('🔥 Streak reward: '+t),2500)}}
 W.seats.forEach(s=>{if(s.dirty)s.cup.visible=true});
 await steps(85);placeCam();renderer.render(scene,cam);await steps(100);
 $('logoT').innerHTML=['Purrfect','Cat Café'].map((w,k)=>`<span class="${k?'l2':''}">${[...w].map((ch,j)=>`<b style="animation-delay:${(j+k*8)*.08}s">${ch===' '?'&nbsp;':ch}</b>`).join('')}</span>`).join('');
@@ -582,7 +592,7 @@ function tInfo(){let rk=rankOf(worth()),l=DL.label();$('tInfo').textContent=`${r
 // next-goal panel: net worth to the next café rank
 function goalData(){let w=worth(),n=RANKS.find(r=>r[1]>w);return n?{label:'Next café rank',name:n[0]+' café',cur:floor(w),max:n[1],unit:'coins',icon:'🏆',leftText:`${(n[1]-floor(w)).toLocaleString('en-US')} more coins of net worth`,doneText:'Rank up!'}:null}
 let findSt=s=>typeof s==='number'?s:SNAME.indexOf(s);
-window.__game={
+window.__game={accInfo:()=>({acc:S.acc,accs:S.accs.slice(),worn:cats.filter(c=>c.acc).length,cats:cats.length}),
 daily:DL,get state(){return state},start,startRush,endRush,rushServe(){let c=queue[0];if(c&&c.rush&&c.st==='ord')rushTap(c.ord[c.done.indexOf(0)]);return R.score},
 debugCoins(n){S.coins+=n;S.earned+=n;S.life+=n;return S.coins},debugHearts(n){S.hearts+=n;return S.hearts},
 upgrade(s){buyUp(findSt(s),1);return S.st},adoptCat(i){adopt(i,1);return S.cats.length},spawnCustomer:()=>!!spawnCustomer(),

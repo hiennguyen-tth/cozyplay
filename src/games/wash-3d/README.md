@@ -42,3 +42,4 @@ No ad button is ever on the spraying HUD, and a screen never offers a rewarded a
 `state`, `mode`, `jobCount`, `start()`, `loadJob(i)`, `startSpeed()`, `startDaily()`,
 `sprayAt(u,v,r)`, `sprayScreen(x,y,frames)`, `aim(x,y,on)`, `cleanPercent()`, `parts()`,
 `debugCleanAll()`, `debugWin()`, `setTool(t)`, `rotate(a)`, `tilt(e)`, `compare(x)`, `coins`, `addCoins(n)`, `daily` (kit).
+- v2.1 (`docs/v2.1/wash-3d.md`): Clean shelf (every finished job with its best stars, 4 theme sets → water colours / golden nozzle), streak milestones 3/7/14/30 unlock nozzle/water looks. No midgame on Menu. Debug: `shelfInfo()`.

@@ -208,15 +208,15 @@ function gameOver() {
 ${newBest ? '<p><span class="newbest">New best!</span></p>' : `<p class="small">Best: ${fmt(daily ? (S.dBest[seed] || 0) : S.best)}</p>`}
 <p><b>${daily ? 'Today' : rankOf(S.best)}</b> <span id="oRank" class="small"></span></p>
 <div class="stats"><span>🍽 ${run.ti} table${run.ti === 1 ? "" : "s"}</span><span>✨ ${run.cleans} clean</span><span>🛡 ${run.saved} saved</span><span>💥 ${run.broken} broken</span></div>
-${!LB.name() ? '<p class="small">Pick a nickname to join the global board:</p><div class="nick"><input id="nick" maxlength="16" placeholder="Nickname" aria-label="Nickname"><button id="nickOk">Save</button></div>' + LB.privacyNote('margin:0 0 6px') : ''}
 <div class="acts">
 <button id="oAgain" class="btn big green">${daily ? 'Try again' : 'Play again'}</button>
 ${canRevive ? '<button id="oAd" class="btn ad">▶ Watch ad: +2 spare dishes, keep going</button>' : ''}
 <div class="row"><button id="oMenu" class="btn sm">Menu</button><button id="oLB" class="btn sm" aria-label="Leaderboards">🏆</button><button id="oShare" data-share class="btn sm">Share</button></div>
-</div>`);
+</div>
+${!LB.name() ? '<p class="small">Pick a nickname to join the global board:</p><div class="nick"><input id="nick" maxlength="16" placeholder="Nickname" aria-label="Nickname"><button id="nickOk">Save</button></div>' + LB.privacyNote('margin:0 0 6px') : ''}`);
   if (newBest) { SFX.win(); fx.burst('cf', new THREE.Vector3(0, TOP + 0.5, 0), RM ? 30 : 120, [0xffd25a, 0xff6b6b, 0x7ee0a1, 0x7ab8ff], 1.6, 2.6); }
-  $('oAgain').onclick = async () => { SFX.click(); closeModal(); await Ads.interstitial('retry'); startRun(mode); };
-  $('oMenu').onclick = async () => { SFX.click(); closeModal(); await Ads.interstitial('menu'); toTitle(); };
+  $('oAgain').onclick = async () => { SFX.click(); closeModal(); if (!canRevive) await Ads.interstitial('retry'); startRun(mode); }; // one ad type per screen: no midgame when the rewarded continue is offered
+  $('oMenu').onclick = () => { SFX.click(); closeModal(); toTitle(); }; // no midgame ad on a navigation button (CrazyGames ad rules)
   $('oLB').onclick = () => LB.openPanel(SLUG, boards(), { period: daily ? 'day' : 'week' });
   $('oShare').onclick = () => share(score, daily);
   if ($('oAd')) $('oAd').onclick = async () => {
@@ -348,10 +348,12 @@ addEventListener('keydown', (e) => {
   const k = e.key;
   if (k === 'Escape' || k === 'p' || k === 'P') { if (document.getElementById('cozy-lb')) return; if (state === 'playing') { e.preventDefault(); pause(); } else if (state === 'paused') { closeModal(); resume(); } return; }
   if (state !== 'playing') return;
-  const turn = { ArrowLeft: 1, a: 1, A: 1, ArrowRight: -1, d: -1, D: -1 }[k];
+  // WASD by key position (e.code), so AZERTY players use ZQSD and other layouts work too; arrows as before
+  const c = e.code;
+  const turn = k === 'ArrowLeft' || c === 'KeyA' ? 1 : k === 'ArrowRight' || c === 'KeyD' ? -1 : 0;
   if (turn) { kb = true; keyDir += turn * Math.PI / 12; e.preventDefault(); return; }
-  if (k === 'ArrowDown' || k === 's' || k === 'S') { kb = true; keyDir = Math.PI / 2; e.preventDefault(); return; }
-  if (k === 'ArrowUp' || k === 'w' || k === 'W') { kb = true; keyDir = -Math.PI / 2; e.preventDefault(); return; }
+  if (k === 'ArrowDown' || c === 'KeyS') { kb = true; keyDir = Math.PI / 2; e.preventDefault(); return; }
+  if (k === 'ArrowUp' || c === 'KeyW') { kb = true; keyDir = -Math.PI / 2; e.preventDefault(); return; }
   if ((k === ' ' || k === 'Enter') && !e.repeat) {
     if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
     e.preventDefault(); SFX.init();
@@ -477,7 +479,7 @@ setTimeout(() => { show('load', false); state = 'title'; show('title', true); ti
 requestAnimationFrame(frame);
 
 window.__game = {
-  get state() { return state; }, get phase() { return phase; }, get mode() { return mode; },
+  get state() { return state; }, get phase() { return phase; }, get mode() { return mode; }, get keyDir() { return +keyDir.toFixed(4); },
   start() { startRun('party'); }, startDaily() { startRun('daily'); },
   yank(dir, speed) {
     if (state !== 'playing' || phase !== 'ready') return false;

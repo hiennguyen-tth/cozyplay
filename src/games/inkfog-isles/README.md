@@ -35,3 +35,4 @@ screen's "again"/"Home" buttons. The daily isle never offers ads.
   coast %, docking and stuck events. `python3 tests/tapcourse.py`: real taps on land and water.
 - `python3 tests/covers.py`: store covers to `dist/covers/inkfog-isles-*.jpg`.
 Screenshots and JSON results land in `dist/qc/inkfog-isles/`. Tests set `__game.timeScale` to 2 or 3 because headless software WebGL renders only a few frames per second here.
+- v2.1 (`docs/v2.1/inkfog-isles.md`): headline "Island mapped %" (share of the island's map points: coast, land, wonders) instead of coastline %, so spyglass use and detours count; scoring unchanged. Lamp-refill: if no ad could be shown the card stays open. No midgame on Home.

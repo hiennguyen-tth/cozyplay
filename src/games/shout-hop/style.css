@@ -172,3 +172,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 #endGoal .cz-ng{margin:6px 0 10px}
 .msl{display:inline-block;margin-top:4px;color:#c2410c;font-size:14px}
 .btn.daily.dn small{opacity:.85}
+/* v2.1: result actions stay visible in small frames (907x510, 821x462): sticky inside the scrolling card; nickname last */
+#end .btns.col{position:sticky;bottom:-22px;background:var(--card);padding:6px 0 10px;margin-bottom:-8px;z-index:2}
+@media (max-height:600px){#end .btns.col{bottom:-14px}}
+#end #nameAsk{margin-top:10px}

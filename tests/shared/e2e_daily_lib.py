@@ -60,7 +60,8 @@ class E2E:
         self.ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=self.base)
         pg = self.pg = self.ctx.new_page()
         pg.set_default_timeout(90000)
-        pg.clock.install(time=t0)
+        if t0:
+            pg.clock.install(time=t0)
         pg.on("console", self._con)
         pg.on("pageerror", lambda e: self.errors.append(f"pageerror: {e}"))
         pg.route("https://cdn.jsdelivr.net/**", cdn)

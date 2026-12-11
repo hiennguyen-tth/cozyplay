@@ -157,3 +157,24 @@ button:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #7c5cff}
 .sheet{--cz-ng-bg:#fff;--cz-ng-accent:#1fc5a6;--cz-ng-accent2:#38b6ff;--cz-ng-chip:#eef8ff;--cz-ng-radius:18px;--cz-ng-fg:#3d2b5a}
 .sheet .cz-ng{margin:2px 0 4px}
 #bDaily.dn small{opacity:1}
+
+/* v2.1 clean shelf + looks */
+.shm{margin:2px 0 4px;font-weight:900;font-size:14px;color:#1f9e86}
+.shs{text-align:left}
+.shset{background:#fff;border-radius:16px;padding:8px 10px;margin:0 0 8px;box-shadow:0 3px 0 #e6def3}
+.shset.ok{background:#fff8dc}
+.shset h4{margin:0 0 6px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.shset h4 small{color:#7a6c98}.shset h4 em{font-style:normal;font-size:12px;color:#9a7a2a;margin-left:auto}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;border-bottom:6px solid #d9b98a;padding-bottom:4px}
+.shi{display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.15;text-align:center}
+.shi img{width:56px;height:56px}.shi b{font-weight:800}
+.shi s{text-decoration:none;color:#ffb400;font-size:12px}.shi s u{text-decoration:none;color:#ddd3c4}
+.shi.no i{width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;font-weight:900;color:#c7bbd9;background:#f3eefa;border-radius:14px;border:2px dashed #ddd3ee}
+.shi.no b{color:#9a8fb0}
+.sth{margin:6px 0 4px}
+.stys{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-bottom:8px}
+.sty{background:#fff;border-radius:14px;padding:6px 4px;font-weight:900;font-size:12px;box-shadow:0 3px 0 #e6def3;display:flex;flex-direction:column;align-items:center;gap:2px}
+.sty small{font-size:10px;opacity:.75}.sty.on{outline:3px solid #38b6ff}.sty.lock{opacity:.55}
+.sty i{width:26px;height:26px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sty i.water{border-radius:50% 50% 50% 50%/60% 60% 40% 40%}
+#bShelf small{display:inline;font-size:13px;margin-left:3px;opacity:1}

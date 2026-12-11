@@ -26,7 +26,7 @@ e.check("before playing: Rush label 'Not played yet' with UTC countdown", t["r"]
 e.check("Rush button aria-label uses the long label", t["aria"] == "Daily Rush Hour: Today's challenge — not played yet", t["aria"])
 e.check("migrated legacy streak (6, vday yesterday) -> at risk today", t["i"].endswith("Play today to keep your 🔥6"), t["i"])
 e.check("migration recorded from the old save", t["mig"] == "legacy:cat-cafe", t["mig"])
-e.check("milestone 3 reached by migration, left unclaimed (no streak cosmetic yet)", t["ms"][0]["reached"] and not t["ms"][0]["claimed"], t["ms"])
+e.check("milestone 3 reached by migration and granted at boot (v2.1: Bell collar cat accessory)", t["ms"][0]["reached"] and t["ms"][0]["claimed"], t["ms"])
 leg = e.ev("JSON.parse(localStorage.getItem('cozyplay.cat-cafe'))")
 e.check("legacy streak fields not advanced on boot", leg["streak"] == 6 and leg["vday"] == 20261208, {"streak": leg["streak"], "vday": leg["vday"]})
 

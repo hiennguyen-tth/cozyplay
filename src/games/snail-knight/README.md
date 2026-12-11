@@ -32,3 +32,5 @@ save and block leaderboard submits). **Save:** `localStorage['cozyplay.snail-kni
 
 **Tests:** `node tests/sim.mjs` (pacing, offline, daily distribution, daily replay check), `python3 tests/slice.py`
 (first 60 s, real input), `python3 tests/playtest.py` (full flow, both viewports), `python3 tests/covers.py`.
+- v2.1 (`docs/v2.1/snail-knight.md`): unattended loot cards resolve by their timer again (S3), forks never offer two identical routes (S4), no midgame on the Daily result's Home.
+- v2.1 Weekly Pilgrimage: a 16-stop seeded road per UTC week to the week's shrine (Daily Road rules and loaner kit, board `pilgrim-<week>`); reaching the shrine earns the week's shell paint (looks only, switch in Camp). Debug: `startPilgrim()`, `pilgrim()`.

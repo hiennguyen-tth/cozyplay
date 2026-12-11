@@ -173,3 +173,6 @@ h2{font-size:21px;margin:2px 0 4px}
 /* v2 shared kit: next-goal panel theme (_shared/nextgoal.js), daily label on the title Rush button */
 .card{--cz-ng-bg:#fff;--cz-ng-fg:#4a2f2a;--cz-ng-muted:#6b4a42;--cz-ng-accent:#ff6f91;--cz-ng-accent2:#8b5cf6;--cz-ng-chip:#fff1e3;--cz-ng-radius:18px}
 #tRush small{display:block;font-size:12px;opacity:.85}
+.accs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 4px 10px}.accs>b{flex:1 1 100%;font-size:13px;color:#7a4a2a}
+.acc{display:flex;flex-direction:column;align-items:center;min-width:62px;padding:5px 6px;border:0;border-radius:14px;background:#fff;font:inherit;font-size:18px;box-shadow:0 2px 0 #ecd9c6}
+.acc small{font-size:11px;font-weight:800;color:#5a3a22}.acc em{font-style:normal;font-size:10px;color:#9a6a4a}.acc.on{outline:3px solid #ff8a5c}.acc.lockd{opacity:.55}

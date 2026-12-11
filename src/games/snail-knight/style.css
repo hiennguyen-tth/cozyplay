@@ -166,3 +166,8 @@ button:disabled{opacity:.45;cursor:default}
 @media (max-aspect-ratio:4/5) and (min-height:640px){#title{justify-content:space-between;padding-top:calc(40px + var(--sat))}#title .tcard{margin-top:auto}}
 @media (max-height:500px){#title{gap:6px}.logo .l1{font-size:40px}.big{padding:10px;font-size:18px}.mid{padding:8px;font-size:15px}.card{padding:7px 12px}.ib{width:42px;height:42px}.cin{padding:10px}}
 @media (prefers-reduced-motion:reduce){.pulse,.logo,#hint .hand,.lsnail{animation:none}.fl{animation-duration:.9s}}
+/* v2.1 Weekly Pilgrimage */
+#bPil{display:flex;flex-direction:column;align-items:center;line-height:1.15}#bPil small{font-size:12px;font-weight:700;opacity:.85}
+.pil-rw{font-weight:800}
+.seg.paints button i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:1px solid #0003}
+.mid.pil{background:linear-gradient(180deg,#c3b4ff,#8a76e8);box-shadow:0 5px 0 #5a46b8,0 10px 20px #5a46b833;text-shadow:0 2px 0 #3e2c96}

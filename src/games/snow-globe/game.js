@@ -63,11 +63,14 @@ setInterval(()=>dirty&&save(),4000);
 addEventListener('pagehide',save);
 // v2 shared daily kit = the ONE streak (migrates S.streak once; S.streak is kept for older builds, no longer written).
 // A day counts when the player collects cheer, finishes a Snowflake Catch or collects an advent gift.
-// Milestones (3/7/14/30) are celebrated with a toast only and left unclaimed: no streak cosmetic exists yet.
+// v2.1 (#2): milestones 3/7/14/30 unlock a globe trim (colour of the brass rings and name plate frame), picked in Goals.
 const DL=createDaily(SLUG);let NG=null;
-function played(ev,quiet){ev=ev||DL.play();if(!ev.counted)return'';const t=[ev.milestones.length?`🔥 ${ev.milestones[ev.milestones.length-1]}-day streak!`:'',ev.earnedFreeze?'❄️ Streak freeze earned':'',ev.usedFreezes?'❄️ A freeze saved your streak!':''].filter(Boolean).join(' ');if(t&&!quiet)setTimeout(()=>toast(t),900);return t;}
+const TRIM={3:['#c9d3dc','Silver'],7:['#e8a598','Rose gold'],14:['#8fc8ff','Frost'],30:['#9fe8c4','Aurora']};
+function trims(){const t=[];for(const m of DL.pendingMilestones())if(TRIM[m]){S.trims=S.trims||[];if(!S.trims.includes(m))S.trims.push(m);DL.claim(m);t.push(`🎁 ${TRIM[m][1]} globe trim unlocked! (Goals)`);dirty=true;}return t.join(' ');}
+function setTrim(){const k=S.trim&&(S.trims||[]).includes(S.trim)?TRIM[S.trim][0]:'#e2b457';brass.color.set(k);drawPlate();}
+function played(ev,quiet){ev=ev||DL.play();if(!ev.counted)return'';const t=[ev.milestones.length?`🔥 ${ev.milestones[ev.milestones.length-1]}-day streak!`:'',trims(),ev.earnedFreeze?'❄️ Streak freeze earned':'',ev.usedFreezes?'❄️ A freeze saved your streak!':''].filter(Boolean).join(' ');if(t&&!quiet)setTimeout(()=>toast(t),900);return t;}
 const G={state:'loading'};
-window.__game=G;G.daily=DL;
+window.__game=G;G.daily=DL;G.trimInfo=()=>({trims:S.trims||[],trim:S.trim||0,color:"#"+brass.color.getHexString()});
 const NEED=[0,50,150,330,620,1050,1700,2600,3800,5300,7200,9500];
 const need=(l)=>NEED[l]??9500+(l-11)*2500;
 const RANKS=[['Bronze',0],['Silver',150],['Gold',300],['Platinum',500],['Diamond',800]];
@@ -132,7 +135,7 @@ const pf=new V.Mesh(new V.PlaneGeometry(5.05,.95),new V.MeshStandardMaterial({ma
 function drawPlate(){
 const x=plateCv.getContext('2d'),w=640,h=128,g=x.createLinearGradient(0,0,0,h);
 g.addColorStop(0,'#3b2416');g.addColorStop(1,'#22140c');x.fillStyle=g;x.fillRect(0,0,w,h);
-x.strokeStyle='#e8c06a';x.lineWidth=5;x.strokeRect(10,10,w-20,h-20);
+x.strokeStyle=S.trim&&(S.trims||[]).includes(S.trim)?TRIM[S.trim][0]:'#e8c06a';x.lineWidth=5;x.strokeRect(10,10,w-20,h-20);
 x.fillStyle='#ffd77a';x.textAlign='center';x.textBaseline='middle';
 const t=(S.name||'Snow Globe')+' Village';let fs=58;x.font=`900 ${fs}px Nunito, ui-rounded, system-ui, sans-serif`;
 while(x.measureText(t).width>w-80&&fs>26){fs-=2;x.font=`900 ${fs}px Nunito, ui-rounded, system-ui, sans-serif`;}
@@ -481,8 +484,9 @@ gc.className=v>=f.g[2]?'done':'';gc.innerHTML=`<small>${v>=f.g[2]?'Goal complete
 }
 function goals(){
 const a=activeGoals();
-modal(`${X}<h2>Season Goals</h2><p>${S.gd.length} of ${GOALS.length} complete</p>${a.map(({g,i})=>{const v=min(g[1](S),g[2]);return`<div class="goal"><div>${g[0]}<div class="bar"><i style="width:${v/g[2]*100}%"></i></div><small>${fmt(v)} / ${fmt(g[2])}</small></div><button class="chip" data-g="${i}" ${v<g[2]?'disabled':''}>${svg('star')}${g[3]}</button></div>`;}).join('')||'<p>Every goal is complete!</p>'}${S.tut>=5&&S.dbl<=Date.now()?`<div class="boost"><small>Optional boost</small><button class="btn gold" id="dbl">${svg('play')} Watch ad: 2× cheer for 5 min</button></div>`:''}`,(m)=>{
+modal(`${X}<h2>Season Goals</h2><p>${S.gd.length} of ${GOALS.length} complete</p>${a.map(({g,i})=>{const v=min(g[1](S),g[2]);return`<div class="goal"><div>${g[0]}<div class="bar"><i style="width:${v/g[2]*100}%"></i></div><small>${fmt(v)} / ${fmt(g[2])}</small></div><button class="chip" data-g="${i}" ${v<g[2]?'disabled':''}>${svg('star')}${g[3]}</button></div>`;}).join('')||'<p>Every goal is complete!</p>'}<div class="trims"><small>Globe trim · 🔥 streak rewards</small><div>${[0,3,7,14,30].map((k)=>{const ok=!k||(S.trims||[]).includes(k),on=(S.trim||0)===k&&ok;return`<button class="trim${ok?'':' lock'}${on?' on':''}" data-tr="${k}" style="--c:${k?TRIM[k][0]:'#e2b457'}" aria-label="${k?TRIM[k][1]:'Brass'} trim${ok?'':', locked: '+k+'-day streak'}"><i></i>${k?TRIM[k][1]:'Brass'}<small>${ok?(on?'In use':'Use'):'🔒 '+k+' days'}</small></button>`;}).join('')}</div></div>${S.tut>=5&&S.dbl<=Date.now()?`<div class="boost"><small>Optional boost</small><button class="btn gold" id="dbl">${svg('play')} Watch ad: 2× cheer for 5 min</button></div>`:''}`,(m)=>{
 q(m,'#dbl')&&(q(m,'#dbl').onclick=(e)=>dblCheer(e.currentTarget));
+m.querySelectorAll('[data-tr]').forEach((b)=>{b.onclick=()=>{const k=+b.dataset.tr;if(k&&!(S.trims||[]).includes(k)){toast(`Keep a ${k}-day streak to unlock it`);return;}S.trim=k;dirty=true;setTrim();Au.click&&Au.click();goals();};});
 m.querySelectorAll('[data-g]').forEach((b)=>{b.onclick=()=>{const i=+b.dataset.g,r=rect(b);S.gd.push(i);addCheer(GOALS[i][3],{x:r.left,y:r.top});Au.jingle();confettiAt();if(S.gd.length===GOALS.length)fireworks(14);goalsUI();goals();};});
 });
 }
@@ -574,10 +578,10 @@ const rk=rankOf(S.best),seed=C.seed,daily=C.daily,sm=played(daily&&seed===DL.see
 const subs=[LB.submit(SLUG,'catch',sc)];if(daily)subs.push(LB.submit(SLUG,'daily-'+seed,sc));if(S.earned)LB.submit(SLUG,'cheer',S.earned);
 Au.jingle();
 modal(`<h2>${daily?'Daily Challenge':"Time's up!"}</h2><p>${C.caught} snowflakes caught</p><div class="num">${svg('flake')}${fmt(sc)}</div>${nb?'<span class="nb">New best!</span>':`<p>Best: <b>${fmt(S.best)}</b></p>`}
-  <p><span class="badge r${rk}">${RANKS[rk][0]} catcher</span> <span class="badge fire">${svg('fire')}${DL.view().n}-day streak</span></p>${sm?`<p class="msl">${sm}</p>`:''}<p id="rkTxt">&nbsp;</p><div id="cGoal"></div>
-  ${!LB.name()?'<p>Pick a nickname for the leaderboard:</p><div style="display:flex;gap:8px"><input class="txt" id="nn" maxlength="16" placeholder="Nickname"><button class="btn blue" id="ns">Save</button></div>'+LB.privacyNote():''}
+  <p><span class="badge r${rk}">${RANKS[rk][0]} catcher</span> <span class="badge fire">${svg('fire')}${DL.view().n}-day streak</span></p>${sm?`<p class="msl">${sm}</p>`:''}<p id="rkTxt" class="rkt"></p><div id="cGoal"></div>
   <p>+${reward} cheer for your village</p>
-  <div class="acts"><div class="grid2"><button class="btn" id="again">Play again</button><button class="btn blue" id="back">Village</button><button class="btn gold" id="lb">${svg('cup')} Leaders</button><button class="btn ghost" id="sh" data-share>${svg('share')} Share</button></div></div>`,(m)=>{
+  <div class="acts"><div class="grid2"><button class="btn" id="again">Play again</button><button class="btn blue" id="back">Village</button><button class="btn gold" id="lb">${svg('cup')} Leaders</button><button class="btn ghost" id="sh" data-share>${svg('share')} Share</button></div></div>
+  ${!LB.name()?'<p>Pick a nickname for the leaderboard:</p><div style="display:flex;gap:8px"><input class="txt" id="nn" maxlength="16" placeholder="Nickname"><button class="btn blue" id="ns">Save</button></div>'+LB.privacyNote():''}`,(m)=>{
 q(m,'#again').onclick=()=>startCatch(daily);
 q(m,'#back').onclick=()=>{closeModal();backToVillage();};
 q(m,'#lb').onclick=()=>openLB();
@@ -707,7 +711,7 @@ S.adv.got.forEach((d)=>spawnAdv(d));
 const away=min(8*3600,max(0,(Date.now()-S.seen)/1000));
 S.items.forEach((it)=>{it.b=min(prodCap(TYPES[it.t].p),(it.b||0)+TYPES[it.t].p*away/60);spawn(it);});
 resize();Object.assign(camS,camT,{dist:fitD*1.15,ty:fitTy+1,pitch:.38});Object.assign(camT,{dist:fitD*1.05,ty:fitTy+.6});
-applyNight(nf);hud();buildCards();goalsUI();titleChips();dailyCountdown();if(migAdv)setTimeout(()=>toast(`Your ${migAdv} advent gift${migAdv>1?'s are':' is'} now in your globe!`),2500);
+{const t=trims();if(t)setTimeout(()=>toast('🔥 Streak reward: '+t),3200);}setTrim();applyNight(nf);hud();buildCards();goalsUI();titleChips();dailyCountdown();if(migAdv)setTimeout(()=>toast(`Your ${migAdv} advent gift${migAdv>1?'s are':' is'} now in your globe!`),2500);
 await step(1);
 run(true);
 setTimeout(()=>{cl('load','gone',1);if(G.state==='loading'){cl('title','off',0);G.state='title';}snow.shake(.7);},250);

@@ -175,7 +175,11 @@ def build(target, slug):
                          "<style>.cz-portal [data-share],.cz-portal [data-ugc]{display:none!important}</style>\n" + extra)
             if target == "crazygames":
                 # CZ_PORTAL flag: games skip off-site sharing and photo uploads; CSS hides those buttons
+                # CZ_INIT: SDK init + loadingStart() run here, before the game's modules (three.js etc.) are fetched,
+                # so loadingStart/loadingStop (sent by ads.js when the game calls Ads.init()) bracket the real load
                 extra = ('<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>\n'
+                         "<script>window.CZ_INIT=(function(){var S=window.CrazyGames&&window.CrazyGames.SDK;if(!S)return Promise.resolve(false);"
+                         "return Promise.resolve().then(function(){return S.init()}).then(function(){try{S.game.loadingStart()}catch(e){}return true}).catch(function(){return false})})();</script>\n"
                          "<script>window.CZ_PORTAL='crazygames';document.documentElement.classList.add('cz-portal')</script>\n"
                          "<style>.cz-portal [data-share],.cz-portal [data-ugc]{display:none!important}</style>\n" + extra)
             s = s.replace('<script type="importmap">', extra + '<script type="importmap">', 1).replace("<script type=importmap>", extra + "<script type=importmap>", 1)

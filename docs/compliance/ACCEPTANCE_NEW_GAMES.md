@@ -146,3 +146,38 @@ Harness artefacts that are **not** game bugs:
 - Real ad fill and CrazyGames SDK behaviour (SDK blocked offline). Rewards were granted through the no-fill fallback.
 - Inkfog balance with real humans; One Yank Dinner difficulty past table 6 by hand.
 - Snail Knight 4 h / 8 h offline caps and the Frost Pass biome in real play.
+
+## 6. Re-review (2026-12-10, after the fixes to Wrap the Moon and Snail Knight)
+
+I re-checked the fixes myself and did not rely on the builders' DEVLOG notes. What I ran:
+
+- **Builds:** `python3 build.py` (minified website build in `public/play/`) and `build_portal.py crazygames jam --games wrap-the-moon,snail-knight`.
+- **Tests:** real mouse and keyboard at 1280x720 and real CDP touch at 390x844, on the minified website build, plus the jam and CrazyGames packages where noted.
+- **Evidence:** in `dist/qc/acceptance-new/`. Scripts are `scripts/rr_wtm.py`, `scripts/rr_snail.py` and `scripts/rr_loot.py`. Logs and screenshots are `wrap-the-moon/*rr-*` and `snail-knight/*rr-*`.
+- **Code state:** uncommitted working-tree changes, checked by diff. I edited no game code.
+- **Load:** the machine was still shared and slow, so game time is reported where it matters.
+
+| Item | Result | Evidence |
+|---|---|---|
+| **W1** title How to play / Settings panels | **PASS** (desk + phone, site, jam and CrazyGames builds). `#panel` is now z 12. The ✕ is the topmost element (`elementFromPoint` = `pX`), and ✕ and Esc both close the panel. After Play nothing is left over the game, and the first taps wrap (W 0 → 6). | `wrap-the-moon/rr-sheet-desk.jpg`, `rr-sheet-mob.jpg`, `*-rr-site-*.png`, `*-rr-jam-*`, `*-rr-cz-*` |
+| **W2** Pause after title panels | **PASS.** After opening both title panels, Pause shows Resume, How to play, Back to title and Reset progress. Title Settings shows no Resume. Resume, How to play, Back to title and Continue all work. | `*-rr-site-03-pause.png`, `-05-back-to-title.png`, `-06-continue.png` |
+| WTM in-game AI credit | **PASS.** "Gift-Wrap the Moon by CozyPlay · Made with AI assistance (Claude) · 3D by three.js (MIT)" appears in the Settings and Paused panels, and is readable on the phone. | same |
+| **N1** no interstitial after an auto-picked inn | **PASS.** I counted every ad-break push on the website build; this is test instrumentation only, the game code is unchanged. Inn 1 was left alone, the 9 s timer chose, and there were **0** interstitial calls. Inn 2 I clicked "Rest", and there was **1** call (`{type: next, name: inn}`). The 3-minute cap is per code only, because I saw one by-player inn. Run used `?debug=1` `timeScale=4` on localhost. | `rr_snail_inn.log`, `snail-knight/desk-rr-inn.json` |
+| **N2** debug helpers gated | **PASS.** Without `?debug=1` on 127.0.0.1 (site) the helpers are absent, and `timeScale` stays at 1 when set. A website-like hostname (`cozytest.example` resolved to this machine) with `?debug=1` also has them absent. The CrazyGames and jam packages with `?debug=1` on 127.0.0.1 have them absent too (both set `CZ_PORTAL`). With `?debug=1` on localhost they are present. | `snail-knight/rr-gating.json` |
+| N2 leaderboard blocked after cheating | **PASS.** Both runs used a nickname, rode, then Pause → Home. The control run sent 1 `POST /api/score`. After `debugCoins` there were **0** POSTs and the save was marked `dbg: 1`. | `snail-knight/desk-rr-lb-*.json` |
+| **S2** fork signpost in frame | **PASS.** A taller two-armed signpost sits behind the knight at both forks, desk and phone. The arms show green dots, not biome icons, so the card still carries the information. | `snail-knight/desk-rr-fork-02-fork-*.png`, `rr-sheet-mob.jpg` |
+| **D2** GDD acceptance checklist | **PASS.** GDD section 12 has 15 items (A1–A15), each naming a test. A3 (signpost), A10 (inn ads) and A11 (debug gating) agree with what I measured. | `src/games/snail-knight/GDD.md` |
+| Snail in-game AI credit | **PASS.** "Snail Knight by CozyPlay · Made with AI assistance (Claude)" is in Settings, and "Made with AI assistance (Claude) by CozyPlay." is in How to play, on desk and phone. | `snail-knight/*-rr-fork-01-settings-credit.png` |
+| Portal packages (minified) | **PASS.** `test_portal.py jam,crazygames wrap-the-moon,snail-knight` exits 0, with 0 errors. Jam makes no external requests; CrazyGames requests the SDK only. Zip sizes: WTM jam 456 KB / CrazyGames 449 KB; Snail jam 480 KB / CrazyGames 469 KB. | `rr_test_portal.log`, `rereview_build.log` |
+| Console | **PASS.** 0 game errors or warnings in every re-review session. Separately listed: the blocked AdSense script (`ERR_FAILED`), the 501 from my static server on the control `POST /api/score`, and SwiftShader ReadPixels notices. | `*rr-*.json` |
+
+### New finding in the re-review (not one of the fixes; pre-existing code)
+
+| # | Sev. | Item | Result | Evidence |
+|---|---|---|---|---|
+| S3 | **High** (idle game) | Snail Knight: an unattended **loot card never auto-resolves**. The card says "Auto: equip" (or "Auto: sell"), but the timer bar stays full and the knight stops riding until the player clicks or opens and closes a modal. | **FAIL** | Root cause: `lootCard()` creates `ev = { s: null, opts: [], busy: 0 }` without `t: 0` (`game.js:352`), so `ev.t += dt` gives `NaN` and the auto-pick never fires. `resumeFromModal()` resets `ev.t = 0`, which is why opening Camp unsticks it. Observed 4 times on the current build: the first idle run was stuck from 816 m for more than 2 min, and my inn run hit it at 80 m, 100 m and 1,030 m. A dedicated check saw no change in 60 s of wall time while game time advanced (`snail-knight/desk-rr-loot-current*.png/json`). The same line exists at baseline `82bf7c7` (`game.js:341`), so this was present at my first review; I missed it because my bot always clicked loot cards. My baseline browser run timed out before reaching a timed loot card, so baseline is confirmed by code only. Reloading resolves the pending item through offline `st.pend`. |
+| S4 | Low | Snail Knight fork can offer two identical routes | **NOTE** | Desk, second fork: "Mushroom Wood · Bumpy · Wisdom" twice (`desk-rr-fork-02-fork-2.png`). On the phone the second fork had the same biome and danger but different loot. |
+
+### Re-review verdict
+- **Gift-Wrap the Moon:** **ACCEPTED.** W1 and W2 are fixed and the AI credit is in game. The earlier notes remain: full-length real play is still UNVERIFIED, and the AI note is not in the store listing.
+- **Snail Knight:** N1, N2, S2, D2 and the AI credit all **PASS**. However, the newly found **S3 is a High FAIL**: idle riding halts at the first unattended loot drop. **Not accepted until S3 is fixed.** A one-line fix (`t: 0` in the loot `ev`) plus an idle playtest that never clicks a loot card would close it.

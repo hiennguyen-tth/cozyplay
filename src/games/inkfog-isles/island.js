@@ -176,6 +176,7 @@ export function cellsInRadius(x, z, r, out = []) {
 }
 
 // progress = {revealed:Uint8Array(N*N), found:Set(disc ids), casks:n, oil, returned}
+export const mapMax = (isl) => isl.cnt[2] * PTS.coast + isl.cnt[3] * PTS.land + isl.disc.reduce((a, d) => a + d.pts, 0);
 export function tally(isl, p) {
   const c = [0, 0, 0, 0];
   for (let k = 0; k < N * N; k++) if (p.revealed[k]) c[isl.T[k]]++;
@@ -190,5 +191,7 @@ export function tally(isl, p) {
   const comm = p.returned ? done.filter(Boolean).length * PTS.commission : 0;
   const oilPts = p.returned ? Math.floor(p.oil) * PTS.oil : 0;
   const total = p.returned ? raw + comm + oilPts : Math.floor(raw * 0.5);
-  return { coast: c[2], land: c[3], shallow: c[1], coastPct, landPct, wonders: wonders.length, wonderPts, raw, done, comm, oilPts, total };
+  // v2.1 headline: share of the island's map points charted (coast 15, land 4 per cell, wonders), see docs/v2.1/inkfog-isles.md
+  const mapPct = Math.round((100 * (c[2] * PTS.coast + c[3] * PTS.land + wonderPts)) / mapMax(isl));
+  return { coast: c[2], land: c[3], shallow: c[1], coastPct, landPct, mapPct, wonders: wonders.length, wonderPts, raw, done, comm, oilPts, total };
 }

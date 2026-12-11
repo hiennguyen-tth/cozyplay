@@ -10,7 +10,7 @@
 import*as THREE from'three';
 import{Ads}from'../_shared/ads.js';
 import{LB}from'../_shared/leaderboard.js';
-import{tex,match,levelDef,dailyDef,buildRoom,NLEVELS,PALETTE}from'./world.js';
+import{tex,match,levelDef,dailyDef,weeklyDef,THEME_NAMES,rng,buildRoom,NLEVELS,PALETTE}from'./world.js';
 import{makeCritter,makeBot,makeDrone,equipLight,Particles,SKINS,POSES}from'./actors.js';
 import{Sfx}from'./audio.js';
 import{createDaily,emojiBar}from'../_shared/daily.js';
@@ -27,7 +27,7 @@ const V3=THREE.Vector3,UP=new V3(0,1,0);
 const clamp=(v,a,b)=>max(a,min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(k,dt)=>1-exp(-k*dt);
 const easeOut=t=>1-pow(1-t,3),easeBack=t=>1+2.7*pow(t-1,3)+1.7*pow(t-1,2);
 const t1=new V3(),t2=new V3(),t3=new V3(),m4=new THREE.Matrix4(),nm=new THREE.Matrix3(),q1=new THREE.Quaternion();
-const save={stars:[],skin:0,sound:true,music:true,blur:true,tut:false,streak:0,sday:0,dbest:{},ff:false,gift:[]};
+const save={stars:[],skin:0,sound:true,music:true,blur:true,tut:false,streak:0,sday:0,dbest:{},ff:false,gift:[],stk:[],coat:-1,wk:{},rib:[],stHint:0};
 try{Object.assign(save,JSON.parse(localStorage.getItem(KEY))||{});}catch(e){/* storage unavailable */}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){/* ignore */}};
 // v2 shared daily kit: UTC day, forgiving streak (ANY level win counts; migrates streak/sday once), labels, share line.
@@ -39,6 +39,15 @@ const rankOf=n=>RANKS.reduce((r,x,i)=>(n>=x[1]?i:r),0);
 const streakNow=()=>DL.view().n;
 const unlocked=i=>i===0||save.stars[i-1]>0||save.stars[i]>0;
 const nextLevel=()=>{for(let i=0;i<NLEVELS;i++)if(!save.stars[i])return i;return NLEVELS-1;};
+// v2.1 (#8) sticker hunt: one sticker per room (32), grouped by the 7 themes (room i has theme i%7). Hide on it with 80%+
+// camo and survive the seek to peel it. A full theme set unlocks a critter coat (cosmetic starting paint; camo maths unchanged).
+// v2.1 (#10) weekly remix: one seeded room per UTC week (Monday 00:00 UTC), board week-<n>; surviving with 90%+ camo
+// (3 stars) earns that week's ribbon. Old saves: the new fields default to empty.
+const COATS=[['Quilt','plaid','#ff8fb1','#fff1e6'],['Gingham','checker','#7fd8c8','#ffffff'],['Ladybird','dots','#7fd66b','#ffe066'],['Candy','stripes','#ffd34d','#ff7a7a'],['Bookworm','wood','#c9a7ff','#5b3f8f'],['Deckchair','stripes','#6fa8ff','#ffffff'],['Mosaic','checker','#ff7a7a','#fff4e0']];
+const roomsOf=t=>Array.from({length:NLEVELS},(_,i)=>i).filter(i=>i%7===t);
+const setDone=t=>roomsOf(t).every(i=>save.stk.includes(i));
+const weekNo=()=>floor((DL.view().day+3)/7),weekLeft=()=>((weekNo()+1)*7-3)*864e5-Date.now();
+const fmtLeft=ms=>{const h=max(0,floor(ms/36e5));return h>=24?`${floor(h/24)}d ${h%24}h`:`${h}h ${max(0,floor(ms/6e4)%60)}m`;};
 let renderer;
 try{
  const c=$('c');if(!c.getContext('webgl2'))throw new Error('no webgl2');
@@ -131,6 +140,7 @@ function updateCamo(pop){
  const bar=$('camoBar');bar.style.width=S.camo+'%';bar.style.background=`hsl(${S.camo*1.25},70%,52%)`;
  tx('camoVal',S.camo+'%');tx('camoWord',WORDS.find(w=>S.camo<w[0])[1]);
  if(pop){const m=$('camo');m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');}
+ stkUI();
 }
 function orient(p,n,yaw){
  const f=camera.position.clone().sub(p);f.addScaledVector(n,-f.dot(n));
@@ -217,26 +227,60 @@ function buildWorld(d){
 function placeStart(){
  tweens.length=0;S.hop=false;blob.visible=false;
  crit.jig.position.set(0,0,0);crit.jig.rotation.set(0,0,0);
- S.yaw=0;S.paint={p:'plain',a:crit.skin.col,b:crit.skin.col};setCritMat(S.paint);
+ S.yaw=0;S.paint=basePaint();setCritMat(S.paint);
  crit.pose.scale.set(1,1,1);crit.setPose(POSES.ball.s);S.pose='ball';
  poseUI('ball');
  const h=cast(new V3(1.2,4,2.4),new V3(0,-1,0));
  if(h)moveTo(h,true);
 }
-function beginLevel(i,daily){
- S.daily=!!daily;S.seed=daily?LB.dailySeed():0;S.level=daily?0:clamp(i|0,0,NLEVELS-1);
- buildWorld(daily?dailyDef(LB.dailySeed()):levelDef(S.level));
- placeStart();S.ad={};
+function beginLevel(i,daily,weekly){
+ S.daily=!!daily;S.weekly=!daily&&!!weekly;S.week=S.weekly?weekNo():0;S.seed=daily?LB.dailySeed():0;S.level=daily||S.weekly?0:clamp(i|0,0,NLEVELS-1);
+ buildWorld(daily?dailyDef(LB.dailySeed()):S.weekly?weeklyDef(S.week):levelDef(S.level));
+ placeStart();S.ad={};S.gotStk=-1;S.gotRib=0;
  Object.assign(S,{state:'playing',ph:'hide',time:def.hide,sus:0,peak:0,slow:0,paused:false,busy:false,hold:0,held:false,holdTip:false});show('seekCtl',false);S.uiK='';
  ['title','winM','loseM','levelsP','skinsP','pauseP','howP'].forEach(id=>show(id,false));
  show('hud');show('dock');show('camo');show('seekBar',false);show('palette',false);setDropper(false);
  $('adTime').disabled=$('adXray').disabled=false;
- tx('lvPill',daily?def.name:`Lv ${S.level+1} · ${def.name}`);
+ tx('lvPill',daily||S.weekly?def.name:`Lv ${S.level+1} · ${def.name}`);
  cam.zoom=1;cam.dy=0;cam.dp=0;
  Sfx.music('hide');Ads.gameplayStart();
  banner(`Hide! ${def.hide}s`);sfx('whoosh');
  updateCamo();
- show('tut',false);if(!save.tut&&!daily&&S.level===0){S.tut=1;setTimeout(showTut,300);}else S.tut=0;
+ show('tut',false);if(!save.tut&&!daily&&!S.weekly&&S.level===0){S.tut=1;setTimeout(showTut,300);}else S.tut=0;
+ $('dock').classList.toggle('basic',!!S.tut);// first level: only Copy + Ready until the tutorial is skipped
+ S.stk=!daily&&!S.weekly&&!save.stk.includes(S.level)?stickerSpot(def.seed):null;stkM=null;
+ if(S.stk){stkM=new THREE.Mesh(stkGeo,stkMat);stkM.position.copy(S.stk.p).addScaledVector(S.stk.n,.012);stkM.quaternion.setFromUnitVectors(ZV,S.stk.n);stkM.renderOrder=2;roomG.add(stkM);
+  if(!save.stHint&&!S.tut){save.stHint=1;persist();setTimeout(()=>S.ph==='hide'&&toast('✨ Find the sticker: hide on it with 80%+ camo!'),1700);}}
+ stkUI();
+}
+// sticker spot: a deterministic pick (level seed) among the room's upward surfaces that allow 85%+ camo when copied,
+// at least 0.9 m from the critter's start; null if the room has none (then the room has no sticker)
+const ZV=new V3(0,0,1),stkGeo=new THREE.CircleGeometry(.16,28),stkMat=(()=>{
+ const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.beginPath();x.arc(64,64,62,0,7);x.fill();x.fillStyle='#ffcf3f';x.beginPath();x.arc(64,64,54,0,7);x.fill();
+ x.fillStyle='#fff8d8';x.beginPath();for(let i=0;i<10;i++){const r=i%2?17:40,a=i/10*PI*2-PI/2;x.lineTo(64+cos(a)*r,66+sin(a)*r);}x.fill();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ return new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2});})();
+let stkM=null;
+function stickerSpot(seed){
+ const c=[];
+ hideList.forEach(m=>{
+  if(m.isInstancedMesh)return;
+  const bb=new THREE.Box3().setFromObject(m),ct=bb.getCenter(new V3());
+  if(abs(ct.x)>3.4||abs(ct.z)>2.7||bb.max.y<-.05)return;
+  const h=cast(new V3(ct.x,bb.max.y+.4,ct.z),new V3(0,-1,0));
+  if(!h||h.object!==m)return;
+  const n=worldNormal(h);if(n.y<.8||h.point.distanceTo(S.p)<.9)return;
+  let best=0;for(const fit in POSES)best=max(best,camoAt(h.point,n,surfOf(h),fit));
+  if(best>=85)c.push({p:h.point.clone(),n});
+ });
+ return c.length?c[floor(rng(seed+99)()*c.length)]:null;
+}
+const stkNear=()=>!!S.stk&&S.p.distanceTo(S.stk.p)<.6;
+function stkUI(){
+ const on=!!S.stk&&!S.tut&&S.ph==='hide'&&(S.state==='playing'||S.state==='paused');show('stkPill',on);if(!on)return;// hidden during the first-level tutorial
+ const near=stkNear();$('stkPill').classList.toggle('on',near);
+ tx('stkPill',near?(S.camo>=80?'✨ On the sticker! Survive to peel it':'✨ On the sticker · needs 80% camo'):'✨ A sticker is hidden in this room');
 }
 function rehide(){
  seekers.forEach(s=>{
@@ -254,9 +298,9 @@ function startSeek(){
  S.ph='seek';endTut();setDropper(false);show('palette',false);show('dock',false);show('seekBar');
  clearXray();banner('Ready or not!');sfx('go');Sfx.music('seek');updateCamo();
  seekers.forEach(s=>{s.bub.style.opacity=0;});
- seekUI();
+ seekUI();stkUI();
 }
-const ffOk=()=>S.daily||totalStars()>0;
+const ffOk=()=>S.daily||S.weekly||totalStars()>0;
 function seekUI(){
  const on=S.ph==='seek'&&S.state!=='title',k=[on,S.held,S.hold>0,!S.held&&S.sus>.25,ffOk(),save.ff].join();
  if(S.hold>0||S.uiK!==k)$('holdRing').style.width=(S.hold>0?S.hold/2*100:0)+'%';
@@ -277,7 +321,12 @@ function win(){
  if(S.daily){
   const seed=LB.dailySeed();score=1000+S.camo*10;board='daily-'+seed;
   newBest=score>(save.dbest[seed]||0);save.dbest={[seed]:max(score,save.dbest[seed]||0)};
+ }else if(S.weekly){
+  const w=S.week;score=1000+S.camo*10;board='week-'+w;
+  newBest=score>(save.wk[w]||0);save.wk={[w]:max(score,save.wk[w]||0)};
+  if(stars===3&&!save.rib.includes(w)){save.rib.push(w);S.gotRib=1;}
  }else{
+  if(stkNear()&&S.camo>=80&&!save.stk.includes(S.level)){save.stk.push(S.level);S.gotStk=S.level;if(stkM)stkM.visible=false;}
   newBest=stars>(save.stars[S.level]||0);save.stars[S.level]=max(stars,save.stars[S.level]||0);
   board='stars';score=totalStars();
  }
@@ -303,6 +352,7 @@ function caught(s){
  },500);
  let score=S.camo*4;
  if(S.daily){const seed=LB.dailySeed();save.dbest={[seed]:max(score,save.dbest[seed]||0)};persist();LB.submit(SLUG,'daily-'+seed,score);}
+ else if(S.weekly){const w=S.week;save.wk={[w]:max(score,save.wk[w]||0)};persist();LB.submit(SLUG,'week-'+w,score);}
  setTimeout(()=>{S.state='lost';showLose();},1800);
 }
 const angLerp=(a,b,k)=>{let d=(b-a)%(PI*2);if(d>PI)d-=PI*2;if(d<-PI)d+=PI*2;return a+d*k;};
@@ -449,7 +499,7 @@ function tap(x,y){
 }
 addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
- if(e.key==='Escape'){if(S.state==='playing')openPause();else if(S.state==='paused')resume();return;}
+ if(e.key==='Escape'||e.code==='KeyP'){if(S.state==='playing')openPause();else if(S.state==='paused')resume();return;}// P: pause without leaving fullscreen
  if(S.state==='playing'&&S.ph==='seek'&&(e.key===' '||e.key.toLowerCase()==='h')&&e.target.tagName!=='BUTTON'){e.preventDefault();holdStill();return;}
  if(S.state!=='playing'||S.ph!=='hide'||S.busy)return;
  const k=e.key.toLowerCase();
@@ -474,7 +524,7 @@ adBtn('adXray','xray_hint',hiding,()=>{showXray();sfx('coin');tx('adXray','✓ S
 adBtn('adSecond','second_chance',()=>S.state==='lost',rehide);
 on('pauseBtn',()=>{click();openPause();});
 function openPause(){if(S.state!=='playing')return;S.prev=S.state;S.state='paused';S.paused=true;tx('pauseH','Paused');tx('resumeBtn','Resume');show('resumeBtn');show('quitBtn');
- show('helpRow',S.ph==='hide'&&(S.daily||S.level>=3));
+ show('helpRow',S.ph==='hide'&&(S.daily||S.weekly||S.level>=3));
  if(!S.ad.adTime){tx('adTime','▶ Watch ad: +10 s hiding time');$('adTime').disabled=false;}else $('adTime').disabled=true;
  if(!S.ad.adXray){tx('adXray','▶ Watch ad: X-ray seeker paths');$('adXray').disabled=false;}else $('adXray').disabled=true;
  openModal('pauseP');Sfx.suspend(true);}
@@ -484,28 +534,31 @@ on('quitBtn',()=>{resume();toTitle();});
 on('setBtn',()=>{click();show('helpRow',false);tx('pauseH','Settings');tx('resumeBtn','Close');show('resumeBtn');show('quitBtn',false);openModal('pauseP');});
 on('resetBtn',()=>{openModal('confirmP');});
 on('cfNo',()=>show('confirmP',false));
-on('cfYes',()=>{Object.assign(save,{stars:[],skin:0,tut:false,streak:0,sday:0,dbest:{},gift:[]});persist();DL.reset();crit.setSkin(SKINS[0]);show('confirmP',false);show('pauseP',false);S.paused=false;toTitle();toast('Progress reset');});
+on('cfYes',()=>{Object.assign(save,{stars:[],skin:0,tut:false,streak:0,sday:0,dbest:{},gift:[],stk:[],coat:-1,wk:{},rib:[],stHint:0});persist();DL.reset();crit.setSkin(SKINS[0]);show('confirmP',false);show('pauseP',false);S.paused=false;toTitle();toast('Progress reset');});
 [['optSound','sound'],['optMusic','music'],['optBlur','blur']].forEach(([id,k])=>{const el=$(id);el.checked=save[k];el.addEventListener('change',()=>{save[k]=el.checked;persist();Sfx.set(save.sound,save.music);});});
 Sfx.set(save.sound,save.music);
 on('pHow',()=>openModal('howP'));on('howBtn',()=>{click();openModal('howP');});
-document.querySelectorAll('.modal .close').forEach(b=>b.addEventListener('click',()=>{b.closest('.modal').classList.add('hidden');if(b.closest('#skinsP')){cam.zoom=1;S.state==='title'&&show('title');}sfx('click');}));
+document.querySelectorAll('.modal .close').forEach(b=>b.addEventListener('click',()=>{b.closest('.modal').classList.add('hidden');if(b.closest('#skinsP')||b.closest('#stkP')){cam.zoom=1;S.state==='title'&&show('title');}sfx('click');}));
 on('playBtn',()=>{sfx('pop');beginLevel(nextLevel());});
 on('dailyBtn',()=>{sfx('pop');beginLevel(0,true);});
+on('weekBtn',()=>{sfx('pop');beginLevel(0,false,true);});
+on('stkBtn',()=>{click();openStickers();});
 on('lvBtn',()=>{click();openLevels();});
 on('skinBtn',()=>{click();openSkins();});
-const boards=()=>[{id:'daily-'+LB.dailySeed(),label:'Daily',format:v=>v+' pts'},{id:'stars',label:'Total stars',format:v=>'★ '+v}];
-const openLB=()=>{click();LB.openPanel(SLUG,S.daily?boards():boards().reverse(),{onName:v=>{if(v){show('nickBox',false);LB.submit(SLUG,'stars',totalStars());}}});};
+const boards=()=>[{id:'daily-'+LB.dailySeed(),label:'Daily',format:v=>v+' pts'},{id:'stars',label:'Total stars',format:v=>'★ '+v},{id:'week-'+weekNo(),label:'Weekly Remix',format:v=>v+' pts'}];
+const openLB=()=>{click();const b=boards();LB.openPanel(SLUG,S.weekly?[b[2],b[0],b[1]]:S.daily?b:[b[1],b[0],b[2]],{onName:v=>{if(v){show('nickBox',false);LB.submit(SLUG,'stars',totalStars());}}});};
 on('lbBtn',openLB);on('nickBox',openLB);on('winLb',openLB);on('loseLb',openLB);
-on('winLv',async()=>{await Ads.interstitial('level_end');openLevels();});
-on('loseLv',async()=>{if(!S.loseOffer)await Ads.interstitial('level_end');openLevels();});
+// v2.1: no midgame ad on navigation buttons (Levels); ads only on Next / Retry (CrazyGames ad rules)
+on('winLv',()=>openLevels());
+on('loseLv',()=>openLevels());
 on('winNext',async()=>{
  show('winM',false);await Ads.interstitial('next_level');
- if(S.daily)toTitle();else if(S.level+1<NLEVELS)beginLevel(S.level+1);else{toTitle();toast('You finished every room!');}
+ if(S.daily||S.weekly)toTitle();else if(S.level+1<NLEVELS)beginLevel(S.level+1);else{toTitle();toast('You finished every room!');}
 });
-on('retryBtn',async()=>{show('loseM',false);if(!S.loseOffer)await Ads.interstitial('retry');beginLevel(S.level,S.daily);});
+on('retryBtn',async()=>{show('loseM',false);if(!S.loseOffer)await Ads.interstitial('retry');beginLevel(S.level,S.daily,S.weekly);});
 on('winShare',async()=>{
  if(window.CZ_PORTAL)return;
- const txt=S.daily?DL.share({title:'Camo Critter',parts:[`${emojiBar(S.camo/100)} ${S.camo}% camo`]})+' Can you blend in better?':`I hid at ${S.camo}% camo on level ${S.level+1} of Camo Critter (${'★'.repeat(save.stars[S.level]||1)}). Can you spot me?`;
+ const txt=S.daily?DL.share({title:'Camo Critter',parts:[`${emojiBar(S.camo/100)} ${S.camo}% camo`]})+' Can you blend in better?':S.weekly?`I hid at ${S.camo}% camo in this week's Camo Critter Remix room. Can you spot me?`:`I hid at ${S.camo}% camo on level ${S.level+1} of Camo Critter (${'★'.repeat(save.stars[S.level]||1)}). Can you spot me?`;
  try{if(navigator.share){await navigator.share({title:'Camo Critter',text:txt,url:SHARE_URL});return;}}catch(e){if(e&&e.name==='AbortError')return;}
  try{await navigator.clipboard.writeText(txt+' '+SHARE_URL);toast('Copied to clipboard!');}catch(e){toast(SHARE_URL);}
 });
@@ -530,14 +583,33 @@ function openSkins(){
  }));
  cam.zoom=.5;show('title',false);openModal('skinsP');
 }
-function applySkin(){crit.setSkin(SKINS[save.skin]||SKINS[0]);crit.setPose(POSES[S.pose].s);S.paint={p:'plain',a:crit.skin.col,b:crit.skin.col};setCritMat(S.paint);kick(8);}
+function applySkin(){crit.setSkin(SKINS[save.skin]||SKINS[0]);crit.setPose(POSES[S.pose].s);S.paint=basePaint();setCritMat(S.paint);kick(8);}
+// starting paint: the worn coat (if its sticker set is complete), else the critter's own colour
+function basePaint(){const c=save.coat>=0&&setDone(save.coat)&&COATS[save.coat];return c?{p:c[1],a:c[2],b:c[3]}:{p:'plain',a:crit.skin.col,b:crit.skin.col};}
+function openStickers(){
+ const sw=c=>`<i class=sw style="background-image:url(${tex(c[1],c[2],c[3]).image.toDataURL()})"></i>`;
+ tx('stCount',`${save.stk.length}/${NLEVELS}`);
+ $('stList').innerHTML=THEME_NAMES.map((nm,t)=>{const rs=roomsOf(t),got=rs.filter(i=>save.stk.includes(i)).length,ok=setDone(t),c=COATS[t];
+  return`<div class="stset ${ok?'done':''}"><h3>${nm} <small>${got}/${rs.length}</small></h3><div class=slots>${rs.map(i=>`<span class="sl ${save.stk.includes(i)?'on':''}" title="Room ${i+1}">${save.stk.includes(i)?'★':i+1}</span>`).join('')}</div>
+  <button class="coat ${ok?'':'lock'} ${save.coat===t&&ok?'on':''}" data-t="${t}" aria-label="${c[0]} coat${ok?'':', locked: collect all '+nm+' stickers'}">${sw(c)}${c[0]} coat<small>${ok?(save.coat===t?'Wearing ✓':'Tap to wear'):'🔒 full set'}</small></button></div>`;}).join('')
+  +`<p class="sub rib">🎀 Weekly Remix ribbons: <b>${save.rib.length}</b>${save.coat>=0?' · <button class="sec mini" id=coatOff>Plain coat</button>':''}</p>`;
+ $('stList').querySelectorAll('.coat').forEach(b=>b.addEventListener('click',()=>{const t=+b.dataset.t;
+  if(!setDone(t)){sfx('click');toast(`Peel every ${THEME_NAMES[t]} sticker to unlock this coat`);return;}
+  save.coat=save.coat===t?-1:t;persist();applySkin();sfx('pop');openStickers();}));
+ const off=$('coatOff');if(off)off.addEventListener('click',()=>{save.coat=-1;persist();applySkin();sfx('pop');openStickers();});
+ cam.zoom=.5;show('title',false);openModal('stkP');
+}
 function showWin(stars,newBest,board,score,ts0){
- tx('winH',S.daily?'Daily done!':['','Hidden!','Sneaky!','Invisible!'][stars]);
+ tx('winH',S.daily?'Daily done!':S.weekly?'Remix done!':['','Hidden!','Sneaky!','Invisible!'][stars]);
  tx('winCamo',S.camo);show('winBest',newBest);
  const sts=$('winM').querySelectorAll('.st');sts.forEach(s=>s.classList.remove('on'));
  const ts=totalStars(),r=RANKS[rankOf(ts)][0];
- tx('winSub',S.daily?`Score ${score} · ${streakNow()}-day streak`:`${ts} stars total · ${r} rank`);
- tx('winNext',S.daily?'Done':'Next ▶');
+ tx('winSub',S.daily?`Score ${score} · ${streakNow()}-day streak`:S.weekly?`Score ${score} · new room in ${fmtLeft(weekLeft())}`:`${ts} stars total · ${r} rank`);
+ tx('winNext',S.daily||S.weekly?'Done':'Next ▶');
+ let sm='';
+ if(S.gotStk>=0){const t=S.gotStk%7,rs=roomsOf(t);sm=`✨ Sticker peeled! ${THEME_NAMES[t]} ${rs.filter(i=>save.stk.includes(i)).length}/${rs.length}`+(setDone(t)?` · ${COATS[t][0]} coat unlocked! Wear it in Stickers.`:'');}
+ else if(S.weekly)sm=S.gotRib?'🎀 This week\'s Remix ribbon is yours!':save.rib.includes(S.week)?'🎀 Ribbon already earned this week':'🎀 Survive with 90%+ camo to earn this week\'s ribbon';
+ tx('winStk',sm);show('winStk',!!sm);
  show('nickBox',!LB.name());
  if(NG)NG.destroy();NG=nextGoal({goal:goalData(ts0),daily:DL,compact:innerHeight<760||innerWidth<500});$('winGoal').replaceChildren(NG.el);
  const ev=S.ev||{},msg=[ev.milestones&&ev.milestones.length?`🔥 ${ev.milestones[ev.milestones.length-1]}-day streak!${S.giftMsg||''}`:'',ev.earnedFreeze?'❄️ Streak freeze earned: a missed day won\'t break your streak':'',ev.usedFreezes?'❄️ A streak freeze saved your streak!':''].filter(Boolean).join(' ');S.giftMsg='';
@@ -545,13 +617,13 @@ function showWin(stars,newBest,board,score,ts0){
   openModal('winM');
  for(let i=0;i<stars;i++)setTimeout(()=>{sts[i].classList.add('on');sfx('star',i);},350+i*280);
  LB.submit(SLUG,board,score).then(res=>{if(res.ok&&res.rank&&S.state==='won')$('winSub').textContent+=` · #${res.rank} worldwide`;});
- if(S.daily)LB.submit(SLUG,'stars',ts);
+ if(S.daily||S.weekly)LB.submit(SLUG,'stars',ts);
 }
 const TIPS=['Tip: use the dropper on the spot you sit on to copy its exact colour.','Tip: avoid edges — your outline gives you away.','Tip: hide behind furniture so the light can\'t reach you.','Tip: Flat for flat things, Ball for round things, Tall beside books.'];
 function showLose(){
  tx('loseCamo',S.camo);
  tx('loseTip',S.camo<60?TIPS[0]:def.drones.length&&S.p.y>.5?'Tip: the lantern drone looks down — high spots aren\'t safe!':TIPS[1+(random()*3|0)]);
- const key=S.daily?'d':S.level;S.loseOffer=(S.daily||S.level>=3)&&!S.ad.adSecond&&!offered.has(key);
+ const key=S.daily?'d':S.weekly?'w':S.level;S.loseOffer=(S.daily||S.weekly||S.level>=3)&&!S.ad.adSecond&&!offered.has(key);
  if(S.loseOffer)offered.add(key);show('adSecond',S.loseOffer);$('adSecond').disabled=false;
  openModal('loseM');
 }
@@ -576,13 +648,15 @@ function updTitle(){
  const v=DL.view(),sl=DL.streakLabel(),fz=v.freezes?` · ❄️${v.freezes}`:'';$('streakChip').title=sl;
  tx('streakChip',innerWidth>=500?sl:v.n<=0?'🔥 Start a streak':v.atRisk?`🔥${v.n} · play today${fz}`:`🔥 ${v.n}-day streak${fz}`);// short form fits one chip row on phones
  tx('playLv','Level '+(nextLevel()+1));
+ const wk=save.wk[weekNo()];tx('weekCd',save.rib.includes(weekNo())?`🎀 earned · new in ${fmtLeft(weekLeft())}`:wk?`Best ${wk} · ${fmtLeft(weekLeft())} left`:`New room · ${fmtLeft(weekLeft())} left`);
+ tx('stkN',`${save.stk.length}/${NLEVELS}`);$('stkBtn').setAttribute('aria-label',`Sticker album, ${save.stk.length} of ${NLEVELS}`);
  const l=DL.label();tx('dailyCd',l.short);$('dailyBtn').setAttribute('aria-label','Daily Challenge: '+l.long);$('dailyBtn').classList.toggle('dn',l.done);
 }
 setInterval(()=>S.state==='title'&&updTitle(),1000);
 function toTitle(){
- Ads.gameplayStop();
+ if(S.state!=='loading'&&S.state!=='title')Ads.gameplayStop();// no stray stop at boot
  ['hud','winM','loseM','levelsP','pauseP','skinsP'].forEach(id=>show(id,false));
- S.state='title';S.ph='none';S.daily=false;S.tut=0;endTut();show('seekCtl',false);S.uiK='';
+ S.state='title';S.ph='none';S.daily=false;S.weekly=false;S.stk=null;show('stkPill',false);S.tut=0;endTut();show('seekCtl',false);S.uiK='';
  buildWorld(levelDef(max(0,nextLevel()-1)%7));
  placeStart();const h=cast(new V3(.2,4,.9),new V3(0,-1,0));h&&moveTo(h,true);cam.zoom=1;cam.dy=0;cam.dp=0;
  seekers.forEach(s=>{s.want=-.5;});
@@ -603,6 +677,7 @@ function tutStep(ev){
  showTut();
 }
 function endTut(){if(S.tut){save.tut=true;persist();}S.tut=0;show('tut',false);}
+on('tutSkip',()=>{click();endTut();$('dock').classList.remove('basic');toast('Tutorial skipped: all tools are open');stkUI();});
 function updTut(){
  if(!S.tut||!tutTarget)return;
  const h=$('tut').querySelector('.hand');
@@ -651,6 +726,7 @@ function loop(now){
  else if(S.state==='playing'){tx('tval',S.ph==='seek'?'Seek!':'—');$('timer').classList.remove('warn');}
   updSeekers(dt);
  if(xray)xray.material.opacity=.6+sin(T*5)*.3;
+ if(stkM&&stkM.visible){stkM.rotateZ(dt*.8);const k=1+sin(T*4)*.08;stkM.scale.set(k,k,1);}
  parts.update(dt);
  updCam(dt,raw);
  updTut();
@@ -668,6 +744,8 @@ window.__game={
  start(){beginLevel(nextLevel());return S.state;},
  loadLevel(i){beginLevel(i);return{level:S.level,name:def.name,hide:def.hide,seekers:seekers.length};},
  daily(){beginLevel(0,true);return def.name;},
+ weekly(){beginLevel(0,false,true);return{name:def.name,week:S.week,seed:def.seed};},
+ stickers(){return{have:save.stk.slice(),coat:save.coat,ribbons:save.rib.slice(),spot:S.stk?S.stk.p.toArray().map(v=>+v.toFixed(3)):null,near:stkNear()};},
  hideAt(x,y,z){
   const p=new V3(x,y,z);let h=cast(new V3(x,y+.25,z),new V3(0,-1,0),.6);
   if(!h){rc.set(camera.position,p.clone().sub(camera.position).normalize());rc.far=200;h=rc.intersectObjects(hideList,false)[0];}
@@ -681,12 +759,14 @@ window.__game={
  debugWin(){if(S.ph==='hide')startSeek();win();return S.state;},
  debugLose(){if(S.ph==='hide')startSeek();caught(seekers[0]);return S.ph;},
  camoScore(){return camoScore();},speed(n){S.speed=n;return n;},
+ scr(x,y,z){return toScreen(new V3(x,y,z)).slice(0,2).map(v=>+v.toFixed(1));},
  info(){return{state:S.state,phase:S.ph,level:S.level,camo:S.camo,sus:+S.sus.toFixed(2),time:+S.time.toFixed(1),stars:totalStars(),seekers:seekers.map(s=>({kind:s.kind,done:!!s.done,sus:+s.sus.toFixed(2)}))};},
 };
 resize();updCam(0,1);
 crit.setSkin(SKINS[save.skin]||SKINS[0]);
 grantGifts(true);
-toTitle();
+// v2.1: a first-time player (no stars, tutorial never finished) lands directly in Level 1; the title is one Pause > Quit away
+if(!save.tut&&!totalStars()&&!save.stk.length){toTitle();beginLevel(0);}else toTitle();
 renderer.compile(scene,camera);
 show('loading',false);
 requestAnimationFrame(loop);
