@@ -1,0 +1,20 @@
+{
+  "_note": "Website-only search metadata (titles <= 60 chars with the main search phrase first, descriptions <= 155). build.py reads this file; the portal builds (tools/portal) never do, and src/games/** stays untouched. A key missing here falls back to the game's content.json.",
+  "home": {
+    "title": "Free Cozy Games Online – Play 3D Browser Games | CozyPlay",
+    "description": "Play 11 free cozy 3D games in your browser: a cat café, a snow globe village, a tablecloth trick, a dungeon roguelite and more. No download, no sign-up."
+  },
+  "games": {
+    "inkfog-isles": {"title": "Inkfog Isles – Map-Making Exploration Game, Free Online"},
+    "snail-knight": {"title": "Snail Knight – Idle RPG Browser Game, Play Free Online"},
+    "one-yank-dinner": {"title": "One Yank Dinner – Tablecloth Trick Game, Play Free Online"},
+    "wrap-the-moon": {"title": "Gift-Wrap the Moon – Christmas Clicker Game, Free Online"},
+    "postcard-planet": {"title": "Postcard Planet – 3D Travel & Landmarks Game, Free Online"},
+    "camo-critter": {"title": "Camo Critter – Camouflage Hide and Seek Game, Free Online"},
+    "shout-hop": {"title": "Shout Hop – Voice-Controlled Game, Play Free Online"},
+    "wash-3d": {"title": "Satisfying Wash 3D – Relaxing Cleaning Game, Free Online"},
+    "snow-globe": {"title": "Snow Globe Village – Cozy Winter Builder Game, Free Online"},
+    "cat-cafe": {"title": "Purrfect Cat Café – Cozy Cat Café Idle Game, Free Online"},
+    "lanternfall": {"title": "Lanternfall – Daily Dungeon Roguelite, Play Free Online"}
+  }
+}

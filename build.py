@@ -18,6 +18,7 @@ import json
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "tools"))
@@ -32,6 +33,9 @@ PUB = CONFIG["adsense_client"]
 SITE = CONFIG["site_name"]
 EMAIL = CONFIG["contact_email"]
 TODAY = datetime.date.today().isoformat()
+# website-only search metadata (titles/descriptions); the portal builds never read it
+SEO = json.loads((ROOT / "src" / "seo.json").read_text(encoding="utf-8")) if (ROOT / "src" / "seo.json").exists() else {}
+OG_DEFAULT = (f"{BASE}/og/home.jpg", 1200, 630, f"{SITE}: free cozy 3D browser games")
 HEADER_RE = re.compile(r"^\s*<!--(\{.*?\})-->", re.S)
 E = html.escape
 SKIP = {"README.md", "content.json", "thumb-src.png", "preview.html", "preview.js", "PLAN.md"}
@@ -54,6 +58,7 @@ def load_games():
             continue
         c = json.loads(cj.read_text(encoding="utf-8"))
         c["slug"] = slug
+        c.update({k: v for k, v in SEO.get("games", {}).get(slug, {}).items() if k in ("title", "description")})
         c["thumb"] = (d / "thumb.webp").exists() and f"/play/{slug}/thumb.webp"
         games.append(c)
     return games
@@ -69,6 +74,32 @@ def load_pages():
         meta["body"] = raw[m.end():].strip().replace("{{EMAIL}}", EMAIL).replace("{{SITE}}", SITE)
         pages.append(meta)
     return pages
+
+
+def lastmod(*paths):
+    """Last commit date of the given source paths (sitemap <lastmod>); today if git history is unavailable."""
+    try:
+        r = subprocess.run(["git", "log", "-1", "--format=%cs", "--", *map(str, paths)], cwd=ROOT, capture_output=True, text=True, timeout=20)
+        d = r.stdout.strip()
+        return d if r.returncode == 0 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d) else TODAY
+    except Exception:
+        return TODAY
+
+
+def crumbs_ld(name, slug):
+    return {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": SITE, "item": url_for("index")},
+        {"@type": "ListItem", "position": 2, "name": name, "item": url_for(slug)}]}
+
+
+def ld_tag(o):
+    return '<script type="application/ld+json">' + json.dumps(o, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+
+
+def og_for(g):
+    if (ROOT / "src" / "static" / "og" / f"{g['slug']}.jpg").exists():
+        return (f"{BASE}/og/{g['slug']}.jpg", 480, 300, f"{g['name']} cover art")
+    return OG_DEFAULT
 
 
 def url_for(slug):
@@ -89,7 +120,7 @@ def card(g, big=False):
 ADS_TAG = f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={PUB}" crossorigin="anonymous"></script>'
 
 
-def head(title, desc, canonical, ld, robots="index,follow,max-image-preview:large", extra="", ads=True):
+def head(title, desc, canonical, ld, robots="index,follow,max-image-preview:large", extra="", ads=True, og=OG_DEFAULT):
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -105,12 +136,20 @@ def head(title, desc, canonical, ld, robots="index,follow,max-image-preview:larg
 <meta property="og:url" content="{canonical}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{SITE}">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="{og[0]}">
+<meta property="og:image:width" content="{og[1]}">
+<meta property="og:image:height" content="{og[2]}">
+<meta property="og:image:alt" content="{E(og[3])}">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{E(title)}">
+<meta name="twitter:description" content="{E(desc)}">
+<meta name="twitter:image" content="{og[0]}">
 <meta name="theme-color" content="#1b1433">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/site.js" defer></script>
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+{ld_tag(ld)}
 {extra}
 {ADS_TAG if ads else ""}
 </head>
@@ -143,12 +182,16 @@ def foot(games):
 
 def home_html(games, pages):
     intro = next((p for p in pages if p["slug"] == "index"), None)
-    ld = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE, "url": BASE + "/", "description": CONFIG["tagline"]}
+    ld = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE, "url": BASE + "/", "description": CONFIG["tagline"], "inLanguage": "en"}
+    item_list = {"@context": "https://schema.org", "@type": "ItemList", "name": f"{SITE} games", "itemListElement": [
+        {"@type": "ListItem", "position": i + 1, "url": url_for(g["slug"]), "name": g["name"]} for i, g in enumerate(games)]}
+    home_seo = SEO.get("home", {})
     feat = games[0] if games else None
     cards = "".join(card(g) for g in games)
     daily = "".join(f'<a class="dcard" href="/{g["slug"]}/#daily" style="--a:{E(g.get("accent", "#8b5cf6"))}"><b>{E(g["name"])}</b><small>Today\'s seeded challenge</small><span>Play →</span></a>' for g in games)
     hero_feat = card(feat, True) if feat else ""
-    return head(f"{SITE} — Free Cozy 3D Games Online, No Download", intro["description"] if intro else CONFIG["tagline"], url_for("index"), ld) + f"""
+    return head(home_seo.get("title", f"{SITE} — Free Cozy 3D Games Online, No Download"),
+                home_seo.get("description") or (intro["description"] if intro else CONFIG["tagline"]), url_for("index"), ld, extra=ld_tag(item_list)) + f"""
 <section class="hero"><div class="wrap hero-g">
   <div class="hero-t">
     <p class="kicker"><span class="dot"></span> New games · Global leaderboards · Daily challenges</p>
@@ -173,12 +216,15 @@ def game_html(g, games):
           "description": g["description"], "genre": g.get("genre", "Casual"), "gamePlatform": "Web browser",
           "applicationCategory": "Game", "operatingSystem": "Any", "inLanguage": "en",
           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-          "publisher": {"@type": "Organization", "name": SITE}}
+          "publisher": {"@type": "Organization", "name": SITE, "url": url_for("index")}}
+    og = og_for(g)
+    if og is not OG_DEFAULT:
+        ld["image"] = og[0]
     faq = g.get("faq", [])
     faq_ld = ""
     if faq:
-        faq_ld = '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
-            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}, ensure_ascii=False) + "</script>"
+        faq_ld = ld_tag({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]})
     steps = "".join(f"<li>{E(s)}</li>" for s in g.get("how_to_play", []))
     tips = "".join(f"<li>{E(s)}</li>" for s in g.get("tips", []))
     feats = "".join(f"<li>{E(s)}</li>" for s in g.get("features", []))
@@ -186,8 +232,9 @@ def game_html(g, games):
     faqs = "".join(f"<details><summary>{E(q)}</summary><p>{E(a)}</p></details>" for q, a in faq)
     others = "".join(card(o) for o in games if o["slug"] != slug)
     accent = g.get("accent", "#8b5cf6")
-    poster = f'<img src="{g["thumb"]}" alt="" class="poster-img">' if g.get("thumb") else ""
-    return head(g["title"], g["description"], url_for(slug), ld, extra=faq_ld) + f"""
+    poster = (f'<img src="{g["thumb"]}" alt="{E(g["name"])} cover art" class="poster-img" width="480" height="300" fetchpriority="high">'
+              if g.get("thumb") else "")
+    return head(g["title"], g["description"], url_for(slug), ld, extra=ld_tag(crumbs_ld(g["name"], slug)) + faq_ld, og=og) + f"""
 <section class="ghero" style="--a:{E(accent)}"><div class="wrap">
   <nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span>{E(g["name"])}</nav>
   <h1>{E(g["name"])}</h1>
@@ -203,7 +250,7 @@ def game_html(g, games):
   <section class="sec reveal two"><div><h2>Tips &amp; tricks</h2><ul class="ticks">{tips}</ul></div><div><h2>Features</h2><ul class="ticks">{feats}</ul></div></section>
   <section class="sec reveal"><h2>About {E(g["name"])}</h2>{about}</section>
   <section class="faq sec reveal"><h2>FAQ</h2>{faqs}</section>
-  <section class="sec reveal"><h2>More games</h2><div class="ggrid">{others}</div></section>
+  <section class="sec reveal"><h2>More free cozy games</h2><div class="ggrid">{others}</div></section>
 </div>
 """ + foot(games)
 
@@ -214,7 +261,8 @@ NO_AD_PAGES = {"404", "contact", "privacy-policy", "terms"}  # no publisher cont
 def page_html(p, games):
     ld = {"@context": "https://schema.org", "@type": "WebPage", "name": p["h1"], "url": url_for(p["slug"]), "description": p["description"]}
     robots = "noindex" if p.get("noindex") else "index,follow,max-image-preview:large"
-    return head(p["title"], p["description"], url_for(p["slug"]), ld, robots, ads=p["slug"] not in NO_AD_PAGES) + f"""
+    extra = "" if p.get("noindex") else ld_tag(crumbs_ld(p["h1"], p["slug"]))
+    return head(p["title"], p["description"], url_for(p["slug"]), ld, robots, ads=p["slug"] not in NO_AD_PAGES, extra=extra) + f"""
 <section class="ghero slim"><div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span>{E(p["h1"])}</nav><h1>{E(p["h1"])}</h1>{('<p class="lead">' + p["lead"] + '</p>') if p.get("lead") else ''}</div></section>
 <div class="wrap content prose">{p["body"]}</div>
 """ + foot(games)
@@ -279,9 +327,13 @@ def main():
         t = OUT / p["slug"] / "index.html"
         t.parent.mkdir(parents=True, exist_ok=True)
         t.write_text(page_html(p, games), encoding="utf-8")
-    urls = [url_for("index")] + [url_for(g["slug"]) for g in games] + [url_for(p["slug"]) for p in pages if p["slug"] != "index" and not p.get("noindex")]
+    # <lastmod> = last commit that touched what the page is built from (not the build date, which would change every deploy)
+    common = [ROOT / "build.py", ROOT / "src" / "seo.json", ROOT / "src" / "assets"]
+    urls = [(url_for("index"), lastmod(*common, ROOT / "src" / "pages" / "index.html", ROOT / "site.json"))]
+    urls += [(url_for(g["slug"]), lastmod(*common, GAMES_DIR / g["slug"])) for g in games]
+    urls += [(url_for(p["slug"]), lastmod(*common, ROOT / "src" / "pages" / f"{p['slug']}.html")) for p in pages if p["slug"] != "index" and not p.get("noindex")]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    sm += "".join(f"  <url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>\n" for u in urls) + "</urlset>\n"
+    sm += "".join(f"  <url><loc>{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in urls) + "</urlset>\n"
     (OUT / "sitemap.xml").write_text(sm, encoding="utf-8")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
     (OUT / "ads.txt").write_text(f"google.com, {PUB.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
